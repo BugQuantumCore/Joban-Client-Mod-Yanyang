@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -147,6 +147,24 @@
         <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td>Works out the next stop from rail progress; for the current route's list, just use <code>Vehicle::next_stop_index()</code> (already precomputed by the host)</td></tr>
       </tbody>
     </table>
+
+    <h3 id="doorleaf">DoorLeaf (door leaf, ABI 17)</h3>
+    <p><code>VehicleContext::door_leaf(i)</code> only returns leaves when a vehicle references the script through <code>door_animation_type</code> (see the <a href="script-model.html#doorhook">script model</a>). A leaf is one door model part as drawn for a position definition; it recurs for every car of the train.</p>
+    <table>
+      <thead><tr><th>Accessor</th><th>Type</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>index()</code></td><td><code>int32_t</code></td><td>Index in this frame's leaf table (the argument of <code>set_door_offset</code>)</td></tr>
+        <tr><td><code>x_multiplier()</code> / <code>z_multiplier()</code></td><td><code>float</code></td><td>The part's raw <code>doorXMultiplier</code> / <code>doorZMultiplier</code></td></tr>
+        <tr><td><code>signed_x_multiplier()</code> / <code>signed_z_multiplier()</code></td><td><code>float</code></td><td>Same, with the flipped sign convention applied (<code>flipped ? -m : m</code>)</td></tr>
+        <tr><td><code>flipped()</code> / <code>open()</code></td><td><code>bool</code></td><td>Position definition flipped / MTR has this doorway in its open set this frame</td></tr>
+        <tr><td><code>blocked()</code></td><td><code>float</code></td><td>Doorway blocked amount (0 = clear); the host keeps the "never open less than the blocked amount" floor</td></tr>
+        <tr><td><code>doorway_min()</code> / <code>doorway_max()</code></td><td><code>const float*</code> (xyz)</td><td>Model-space doorway box the part is mapped to (pixels)</td></tr>
+        <tr><td><code>door_value()</code></td><td><code>double</code></td><td>MTR's own 0..1 door progress</td></tr>
+        <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (<code>mtr::DoorState</code> 0..3)</td></tr>
+        <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>Milliseconds since the current state began (restarts on every change — the custom-duration clock) / since the previous frame</td></tr>
+      </tbody>
+    </table>
+    <p><code>DoorOffset { float x, z; bool set; }</code> is the hook's out-parameter: model-space pixel offsets, <code>set == false</code> meaning "no answer". <code>VehicleContext</code> also offers vehicle-level <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>.</p>
 
     <h2 id="stop">Stop / interchanges / exits</h2>
     <p><code>mtr::Stop</code> mirrors the JS <code>VehicleWrapper.Stop</code>:</p>
@@ -457,7 +475,7 @@ if (s.phase.changed_from_to(PHASE_IDLE, PHASE_ARRIVING)) { /* play arrival anima
       <a href="getting-started.html">Quick start</a>
       <a href="performance.html">Performance and debugging</a>
     </div>
-    JCM Yanyang scripting documentation · Matches SDK ABI 16 (2.3.0-1.0.2-beta.2) · Maintained in sync with the repository's <code>native/README.md</code>  </footer>
+    JCM Yanyang scripting documentation · Matches SDK ABI 17 (2.3.0-1.0.2-beta.3) · Maintained in sync with the repository's <code>native/README.md</code>  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

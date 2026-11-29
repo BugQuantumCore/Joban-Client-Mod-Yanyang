@@ -49,8 +49,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -95,10 +95,11 @@
       </div>
     </div>
 
-    <h2>beta.2 之新能（ABI 14–16）</h2>
+    <h2>beta.2 / beta.3 之新能（ABI 14–17）</h2>
     <table>
       <thead><tr><th>其能</th><th>一言</th></tr></thead>
       <tbody>
+        <tr><td>腳本所御之開關門動畫（ABI 17，beta.3）</td><td>車輛條目以 <code>door_animation_type</code> 指一 vehicleScripts 條目，JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> 御全車諸門之開合曲線——啟閉之久、緩急之勢、塞拉之序，皆腳本所定；<code>door.elapsedMs</code> 者自定時長之漏刻也</td></tr>
         <tr><td>天氣之 API（ABI 15，JS ＋ C++）</td><td>五類快照 / 包裝器一律讀客戶端之天氣（<code>getWeather()</code> → <code>"clear" / "rain" / "thunder"</code>），兩側所返全同</td></tr>
         <tr><td>腳本數據之府（JS ＋ C++）</td><td><code>ctx.getDataStore()</code>：按腳本 id 而域、跨重啟恆存之 JSON 鍵值存儲（防抖落盤＋原子之寫）</td></tr>
         <tr><td>方速暫緩開通 / 快車 / 隱藏之線（ABI 14/16，軟依）</td><td>停靠之狀劃線、到站快車之誌、隱藏線路之誌——無方速則恆為既有之答，腳本無須知之</td></tr>
@@ -174,7 +175,7 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
         <tr><td>Minecraft</td><td>1.17.1 – 1.20.4（Fabric / Forge）</td></tr>
         <tr><td>前置</td><td>Minecraft Transit Railway 4.0.5+（必需）；Fabric 版另需 Fabric API</td></tr>
         <tr><td>Java</td><td>16 及其上；22+ 則自啟全程零 JNI 之 FFM 平面</td></tr>
-        <tr><td>ABI</td><td>宿主所受，ABI 6–16 之模塊；今 SDK 所編出者，ABI 16 也</td></tr>
+        <tr><td>ABI</td><td>宿主所受，ABI 6–17 之模塊；今 SDK 所編出者，ABI 17 也</td></tr>
         <tr><td>工具鏈</td><td>C++17；MSVC / GCC / Clang；CMake ≥ 3.16（薦）</td></tr>
       </tbody>
     </table>
@@ -201,7 +202,7 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
       <a href="getting-started.html">入門</a>
       <a href="performance.html">疾徐與除錯</a>
     </div>
-    JCM Yanyang 腳本文檔 · 對 SDK ABI 16（2.3.0-1.0.2-beta.2）而作 · 與倉庫 <code>native/README.md</code> 同其修訂  </footer>
+    JCM Yanyang 腳本文檔 · 對 SDK ABI 17（2.3.0-1.0.2-beta.3）而作 · 與倉庫 <code>native/README.md</code> 同其修訂  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

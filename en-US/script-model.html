@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>On this page</b>
       <ol>
         <li><a href="#kinds">The eight script kinds</a></li>
+        <li><a href="#doorhook">Door animation hook</a></li>
         <li><a href="#state">State: per-instance state</a></li>
         <li><a href="#lifecycle">Lifecycle ordering</a></li>
         <li><a href="#threading">Threading model</a></li>
@@ -130,6 +131,23 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <li>All three lifecycle functions are optional overrides (the base class provides empty implementations); the parameter signatures are fixed.</li>
       <li>One translation unit registers one script; split multiple scripts across multiple module libraries.</li>
     </ul>
+
+    <h3 id="doorhook">Door animation hook (ABI 17)</h3>
+    <p>Vehicle scripts have one more, <strong>optional</strong> hook, <code>door_animation(ctx, state, vehicle, const DoorLeaf&amp;, DoorOffset&amp;)</code>: only when a vehicle references this script through <code>door_animation_type</code> in <code>mtr_custom_resources.json</code>, the SDK calls it for <strong>every door leaf</strong> right before <code>render()</code> each frame (you may also answer from <code>render()</code> with <code>ctx.set_door_offset(i, x, z)</code>). The JS twin is <code>getDoorAnimation</code>.</p>
+    <pre><code class="lang-cpp">void door_animation(VehicleContext& ctx, State& state, const Vehicle& vehicle,
+                    const DoorLeaf& door, DoorOffset& out) override {
+    // Custom duration: elapsed_millis() restarts when state() changes — use it, not door_value()
+    double t = 0;
+    switch (door.state()) {                       // mtr::DoorState
+        case mtr::DoorState::OPENING: t = easeOutCubic(door.elapsed_millis() / 2000); break;
+        case mtr::DoorState::OPEN:    t = 1;                                       break;
+        case mtr::DoorState::CLOSING: t = 1 - easeInOut(door.elapsed_millis() / 1400); break;
+        default: break;                            // CLOSED
+    }
+    out.set = true;                               // model-space pixel offsets
+    out.z = door.signed_z_multiplier() * (float)t;
+}</code></pre>
+    <p><code>ctx.door_leaf_count()</code> / <code>ctx.door_leaf(i)</code> list the leaves the host passed this frame (from the snapshot's <code>JcmDoorLeafTable</code>, see the <a href="abi.html#frame">C ABI</a> page); the <code>DoorLeaf</code> accessors are documented under <a href="data.html#doorleaf">snapshots</a>. Leaves left unanswered (<code>out.set == false</code>) stay at their closed position; MTR's blocked-doorway floor still applies. The hook ignores <code>rateLimit</code>; a module never referenced by <code>door_animation_type</code> never receives a leaf table (<code>door_leaf_count() == 0</code>).</p>
 
     <h2 id="state">State: per-instance state</h2>
     <p>Every script instance (each vehicle, each PIDS block entity, …) gets its own independent <code>State</code> block, <strong>allocated and constructed by the host</strong>:</p>
@@ -205,7 +223,7 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <a href="getting-started.html">Quick start</a>
       <a href="performance.html">Performance and debugging</a>
     </div>
-    JCM Yanyang Scripting Docs · Matches SDK ABI 16 (2.3.0-1.0.2-beta.2) · Maintained in sync with <code>native/README.md</code> in the repository  </footer>
+    JCM Yanyang Scripting Docs · Matches SDK ABI 17 (2.3.0-1.0.2-beta.3) · Maintained in sync with <code>native/README.md</code> in the repository  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -72,6 +72,7 @@
         <li><a href="#overview">Extension overview</a></li>
         <li><a href="#mixed">Mixed JS + C++ entries</a></li>
         <li><a href="#doordir">Door-opening side memory</a></li>
+        <li><a href="#dooranim">Script-driven door animation</a></li>
         <li><a href="#transporttype">Fine-grained transport types</a></li>
         <li><a href="#rawupload">Direct-write pixel upload</a></li>
         <li><a href="#parity">JS and C++ vocabulary parity</a></li>
@@ -84,6 +85,7 @@
       <tbody>
         <tr><td><a href="#mixed">Mixed JS + C++ entries</a></td><td>Declaration entries</td><td>Mix JS and C++ modules freely within one entry; both engines render at the same time</td></tr>
         <tr><td><a href="#doordir">Door-opening side memory</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>Which side the doors will open at a stop—dwell-time answers, mainline prediction, and beyond-view-distance answers remembered by the server</td></tr>
+        <tr><td><a href="#dooranim">Script-driven door animation</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>The script owns the open/close curve of every door of the train — durations, easing and plug-door choreography become script content (beta.3; C++ shares the declaration)</td></tr>
         <tr><td><a href="#weather">Weather API</a></td><td><code>wrapper.getWeather()</code></td><td>All five wrappers read the client weather, identical to C++ (beta.1)</td></tr>
         <tr><td><a href="#datastore">Script data store</a></td><td><code>ctx.getDataStore()</code></td><td>A JSON key-value store scoped to the script id, persisted across restarts (beta.1, shared with C++)</td></tr>
         <tr><td><a href="#transporttype">Fine-grained transport types</a></td><td><code>VehicleWrapper.getTransportType()</code> and friends</td><td>Fine-grained route type ids (interworking with MAGIC MTR) and the interchange extension fields</td></tr>
@@ -150,6 +152,20 @@
     if (dir == "right" || dir == "all") drawLamp(ctx, state, "right", 0x00FF00);
 }</code></pre>
     </div>
+
+    <h2 id="dooranim">Script-driven door animation (beta.3)</h2>
+    <p>MTR positions each door leaf with a closed enum (the part's <code>doorAnimationType</code>: <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code> …) driven by a fixed 3.2 s linear ramp. <code>door_animation_type</code> hands that curve to a script: open/close durations, easing, plug-then-slide choreography and per-doorway logic become pack content. It is declared exactly like <code>scriptId</code> — the value is a <code>vehicleScripts</code> entry id, JS / C++ / mixed entries all work:</p>
+    <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
+             "door_animation_type": "cst:kcx_doors" }],
+"vehicleScripts": [{ "id": "cst:kcx_doors",
+                     "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
+    <ul>
+      <li><strong>JS</strong>: implement the synchronous hook <code>getDoorAnimation(ctx, state, vehicle, door)</code> → <code>{x, z}</code>; the <code>door</code> fields are listed under <a href="js-types.html#doorhook">JS script types</a>. A script without that function gets one attributable warning in the log and its doors keep the built-in curve.</li>
+      <li><strong>C++</strong>: override <code>VehicleScript::door_animation</code> (native ABI 17); the SDK calls it for every leaf right before <code>render()</code>. The leaf table travels inside the vehicle snapshot and answers go back as <code>JCM_DOOR_OFFSET</code> records — see the <a href="abi.html#history">C ABI</a> page.</li>
+      <li><strong>Semantics</strong>: a leaf = the part's <code>doorXMultiplier</code> / <code>doorZMultiplier</code> + flipped flag + the doorway box it is mapped to, reused for every car of the train. When MTR does not consider the doorway open (<code>door.open === false</code>) the leaf is drawn closed and the hook is not called; MTR's blocked-doorway floor still applies.</li>
+      <li><strong>Timing</strong>: <code>door.elapsedMs</code> restarts whenever the <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> phase changes — drive the motion with <code>min(elapsedMs / duration, 1)</code>, not with <code>door.value</code>.</li>
+      <li><strong>Compatibility</strong>: purely additive; existing scripts and older C++ modules are unaffected. The host ABI rises to 17 (loads ABI 6–17; an ABI 16 host refuses ABI 17 modules).</li>
+    </ul>
 
     <h2 id="weather">Weather API</h2>
     <p>All five wrappers (<code>PIDSWrapper</code> / <code>VehicleWrapper</code> / <code>PSDWrapper</code> / <code>LiftWrapper</code> / <code>EyecandyBlockEntityWrapper</code>) gain <code>getWeather(): String</code>—returning <code>"clear"</code> / <code>"rain"</code> / <code>"thunder"</code>:</p>

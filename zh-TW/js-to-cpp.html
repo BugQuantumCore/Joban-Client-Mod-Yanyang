@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -153,6 +153,11 @@
         <tr><td><code>vehicle.speedKmh()</code></td><td><code>vehicle.speed_kmh()</code></td></tr>
         <tr><td><code>vehicle.doorValue</code></td><td><code>vehicle.door_value()</code></td></tr>
         <tr><td><code>vehicle.getDirectionOfDoorOpening()</code></td><td><code>vehicle.getDirectionOfDoorOpening()</code>——同名</td></tr>
+        <tr><td><code>getDoorAnimation(ctx, state, vehicle, door)</code> → <code>{x, z}</code>（<code>door_animation_type</code>，ABI 17）</td><td><code>void door_animation(ctx, state, vehicle, const DoorLeaf&amp;, DoorOffset&amp;) override</code>——置 <code>out.set = true; out.x / out.z</code>（或 <code>ctx.set_door_offset(i, x, z)</code>）</td></tr>
+        <tr><td><code>door.xMultiplier</code> / <code>door.zMultiplier</code> · <code>door.signedXMultiplier</code> / <code>door.signedZMultiplier</code></td><td><code>door.x_multiplier()</code> / <code>z_multiplier()</code> · <code>signed_x_multiplier()</code> / <code>signed_z_multiplier()</code></td></tr>
+        <tr><td><code>door.flipped</code> · <code>door.open</code> · <code>door.blocked</code> · <code>door.doorwayMinX</code>…<code>doorwayMaxZ</code></td><td><code>door.flipped()</code> · <code>door.open()</code> · <code>door.blocked()</code> · <code>door.doorway_min()[0..2]</code> / <code>doorway_max()[0..2]</code></td></tr>
+        <tr><td><code>door.value</code> · <code>door.state</code>（<code>"opening"</code>）/ <code>door.stateCode</code></td><td><code>door.door_value()</code> · <code>door.getState()</code> / <code>door.state()</code>（<code>mtr::DoorState::OPENING</code>）</td></tr>
+        <tr><td><code>door.elapsedMs</code> / <code>door.deltaMs</code></td><td><code>door.elapsed_millis()</code> / <code>door.frame_delta_millis()</code></td></tr>
         <tr><td><code>vehicle.stops</code></td><td><code>vehicle.stops()</code>（<code>StopList</code>）</td></tr>
         <tr><td><code>ctx.drawCarModel(m, car, matrices)</code></td><td><code>ctx.draw_car_model(m, car, matrices)</code></td></tr>
         <tr><td><code>ctx.getCarBogieRenderManager(...).drawModel(...)</code></td><td><code>ctx.draw_bogie_model(m, car, bogie, matrices)</code></td></tr>
@@ -265,7 +270,7 @@ MTR_REGISTER_PIDS_SCRIPT(FirstArrival)</code></pre>
       <a href="js-yanyang.html">晏陽擴充 API</a>
       <a href="getting-started.html">C++ 快速上手</a>
     </div>
-    JCM Yanyang 腳本文件 · 遷移篇 · 對應 JCM 2.3.0-1.0.2-beta.2 · 與倉庫 <code>native/docs/js-to-cpp.md</code> 同步維護
+    JCM Yanyang 腳本文件 · 遷移篇 · 對應 JCM 2.3.0-1.0.2-beta.3 · 與倉庫 <code>native/docs/js-to-cpp.md</code> 同步維護
   </footer>
 </main>
 </div>

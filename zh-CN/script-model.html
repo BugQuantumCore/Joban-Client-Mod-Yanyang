@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>本页内容</b>
       <ol>
         <li><a href="#kinds">八类脚本</a></li>
+        <li><a href="#doorhook">车门动画钩子</a></li>
         <li><a href="#state">State：逐实例状态</a></li>
         <li><a href="#lifecycle">生命周期时序</a></li>
         <li><a href="#threading">线程模型</a></li>
@@ -130,6 +131,23 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <li>三个生命周期函数全部可选 override（基类提供空实现），参数签名固定。</li>
       <li>一个翻译单元注册一个脚本；多个脚本就分成多个模块库。</li>
     </ul>
+
+    <h3 id="doorhook">车门动画钩子（ABI 17）</h3>
+    <p>车辆脚本另有一个<strong>可选</strong>钩子 <code>door_animation(ctx, state, vehicle, const DoorLeaf&amp;, DoorOffset&amp;)</code>：仅当某车辆在 <code>mtr_custom_resources.json</code> 以 <code>door_animation_type</code> 引用本脚本时，SDK 在每帧 <code>render()</code> 之前对<strong>每个车门叶片</strong>逐一调用它（亦可在 <code>render()</code> 内用 <code>ctx.set_door_offset(i, x, z)</code> 直接回答）。JS 对应 <code>getDoorAnimation</code>。</p>
+    <pre><code class="lang-cpp">void door_animation(VehicleContext& ctx, State& state, const Vehicle& vehicle,
+                    const DoorLeaf& door, DoorOffset& out) override {
+    // 自订时长：elapsed_millis() 在 state() 变化时重置——用它而非 door_value()
+    double t = 0;
+    switch (door.state()) {                       // mtr::DoorState
+        case mtr::DoorState::OPENING: t = easeOutCubic(door.elapsed_millis() / 2000); break;
+        case mtr::DoorState::OPEN:    t = 1;                                       break;
+        case mtr::DoorState::CLOSING: t = 1 - easeInOut(door.elapsed_millis() / 1400); break;
+        default: break;                            // CLOSED
+    }
+    out.set = true;                               // 模型空间像素偏移
+    out.z = door.signed_z_multiplier() * (float)t;
+}</code></pre>
+    <p><code>ctx.door_leaf_count()</code> / <code>ctx.door_leaf(i)</code> 列出宿主本帧传入的叶片（来自快照内的 <code>JcmDoorLeafTable</code>，见 <a href="abi.html#frame">C ABI</a>）；<code>DoorLeaf</code> 字段见 <a href="data.html#doorleaf">数据快照</a>。未回答（<code>out.set == false</code>）的叶片保持关闭位；MTR 的「门洞受阻下限」仍然生效。该钩子不受 <code>rateLimit</code> 影响；未被 <code>door_animation_type</code> 引用的模块永远拿不到叶片表（<code>door_leaf_count() == 0</code>）。</p>
 
     <h2 id="state">State：逐实例状态</h2>
     <p>每个脚本实例（每辆车、每个 PIDS 方块实体……）各有一块独立的 <code>State</code>，由<strong>宿主分配并构造</strong>：</p>
@@ -205,7 +223,7 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">性能与调试</a>
     </div>
-    JCM Yanyang 脚本文档 · 对应 SDK ABI 16（2.3.0-1.0.2-beta.2）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
+    JCM Yanyang 脚本文档 · 对应 SDK ABI 17（2.3.0-1.0.2-beta.3）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>本頁內容</b>
       <ol>
         <li><a href="#kinds">八類腳本</a></li>
+        <li><a href="#doorhook">車門動畫鉤子</a></li>
         <li><a href="#state">State：逐實例狀態</a></li>
         <li><a href="#lifecycle">生命週期時序</a></li>
         <li><a href="#threading">執行緒模型</a></li>
@@ -130,6 +131,23 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <li>三個生命週期函式全部可選擇性覆寫（基類提供空實作），參數簽章固定。</li>
       <li>一個轉譯單元註冊一個腳本；多個腳本就分成多個模組程式庫。</li>
     </ul>
+
+    <h3 id="doorhook">車門動畫鉤子（ABI 17）</h3>
+    <p>車輛腳本另有一個<strong>可選</strong>鉤子 <code>door_animation(ctx, state, vehicle, const DoorLeaf&amp;, DoorOffset&amp;)</code>：僅當某車輛在 <code>mtr_custom_resources.json</code> 以 <code>door_animation_type</code> 引用本腳本時，SDK 在每幀 <code>render()</code> 之前對<strong>每個車門葉片</strong>逐一調用它（亦可在 <code>render()</code> 內用 <code>ctx.set_door_offset(i, x, z)</code> 直接回答）。JS 對應 <code>getDoorAnimation</code>。</p>
+    <pre><code class="lang-cpp">void door_animation(VehicleContext& ctx, State& state, const Vehicle& vehicle,
+                    const DoorLeaf& door, DoorOffset& out) override {
+    // 自訂時長：elapsed_millis() 在 state() 變化時重置——用它而非 door_value()
+    double t = 0;
+    switch (door.state()) {                       // mtr::DoorState
+        case mtr::DoorState::OPENING: t = easeOutCubic(door.elapsed_millis() / 2000); break;
+        case mtr::DoorState::OPEN:    t = 1;                                       break;
+        case mtr::DoorState::CLOSING: t = 1 - easeInOut(door.elapsed_millis() / 1400); break;
+        default: break;                            // CLOSED
+    }
+    out.set = true;                               // 模型空間像素偏移
+    out.z = door.signed_z_multiplier() * (float)t;
+}</code></pre>
+    <p><code>ctx.door_leaf_count()</code> / <code>ctx.door_leaf(i)</code> 列出宿主本幀傳入的葉片（來自快照內的 <code>JcmDoorLeafTable</code>，見 <a href="abi.html#frame">C ABI</a>）；<code>DoorLeaf</code> 欄位見 <a href="data.html#doorleaf">資料快照</a>。未回答（<code>out.set == false</code>）的葉片保持關閉位；MTR 的「門洞受阻下限」仍然生效。該鉤子不受 <code>rateLimit</code> 影響；未被 <code>door_animation_type</code> 引用的模組永遠拿不到葉片表（<code>door_leaf_count() == 0</code>）。</p>
 
     <h2 id="state">State：逐實例狀態</h2>
     <p>每個腳本實例（每輛車、每個 PIDS 方塊實體……）各有一塊獨立的 <code>State</code>，由<strong>宿主配置並建構</strong>：</p>
@@ -205,7 +223,7 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">效能與除錯</a>
     </div>
-    JCM Yanyang 腳本文件 · 對應 SDK ABI 16（2.3.0-1.0.2-beta.2）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
+    JCM Yanyang 腳本文件 · 對應 SDK ABI 17（2.3.0-1.0.2-beta.3）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -82,7 +82,7 @@
     <table>
       <thead><tr><th>导出</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td><code>uint32_t mtrNativeAbiVersion()</code></td><td>返回编译时的 ABI 版本（当前 16）；宿主拒绝不兼容的版本——与 JCM 对 JS 脚本的版本失配重载策略一致</td></tr>
+        <tr><td><code>uint32_t mtrNativeAbiVersion()</code></td><td>返回编译时的 ABI 版本（当前 17）；宿主拒绝不兼容的版本——与 JCM 对 JS 脚本的版本失配重载策略一致</td></tr>
         <tr><td><code>const char* mtrScriptType()</code></td><td><code>"vehicle"</code> / <code>"pids"</code> / <code>"eyecandy"</code> / <code>"lift"</code> / <code>"psd"</code> / <code>"level_crossing"</code> / <code>"fare_machine"</code> / <code>"announcement"</code>（后三类自 ABI 16 起）</td></tr>
         <tr><td><code>const char* mtrScriptId()</code></td><td>脚本 id（须与资源包声明一致）</td></tr>
         <tr><td><code>size_t mtrStateSize()</code></td><td>逐实例状态块大小；宿主为每个实例分配一块</td></tr>
@@ -102,6 +102,9 @@
     const struct JcmHostServices* host;/* 渲染线程可调用的宿主服务 */
 } JcmFrameInput;</code></pre>
     <p>快照内部约定：所有 <code>*_offset</code> 字段都是相对快照首字节的字节偏移；<code>string_pool_offset/len</code> 描述共享 UTF-8 字符串池的位置。SDK 包装器替你完成了全部寻址。</p>
+
+    <h3>车门叶片表（ABI 17，车辆快照内）</h3>
+    <p>被某车辆以 <code>door_animation_type</code> 引用的脚本，其 ABI 17 车辆快照 blob 在<strong>偏移 192</strong> 处（紧随 192 字节的 <code>JcmVehicleSnapshot</code>、位于所有池之前）携带 <code>JcmDoorLeafTable</code>（48 字节头：<code>magic</code> = <code>0x4A444F52</code>、<code>abi_version</code>、<code>count</code>、<code>door_state</code> 0 closed / 1 opening / 2 open / 3 closing、<code>door_value</code>、<code>elapsed_millis</code>、<code>frame_delta_millis</code>）与其后的 <code>JcmDoorLeaf[count]</code>（40 字节 / 叶：<code>x_multiplier</code> / <code>z_multiplier</code> / <code>blocked</code> / <code>flipped</code> / <code>open</code> / <code>doorway_min[3]</code> / <code>doorway_max[3]</code>）。宿主把叶片<strong>边绘制边学习</strong>（首次出现晚一帧）；所有池偏移均为 blob 相对、由宿主计算。SDK 的 <code>VehicleContext</code> 校验 magic 后以 <code>door_leaf(i)</code> 暴露——零填充的回退快照（无实况缓冲的 dispose）magic 为 0，视为无叶片。叶片表只写入 ABI 17 布局组（<code>groupOf</code> → 17），旧模块的 blob 不含此表。</p>
 
     <h3>JcmFrameOutput（模块 → 宿主）</h3>
     <p>输出是<strong>扁平记录流 + 五个输出内存区</strong>——「内存区」（arena）指一大块预先申请的内存，帧内按顺序分配、帧末整体交还，<code>mtrRender</code> 返回后宿主立即读取并回收帧（模块间双缓冲由宿主完成）：</p>
@@ -130,6 +133,7 @@
         <tr><td><code>JCM_DRAW_TEXTURE_UPLOAD</code></td><td><code>JcmDrawTextureUpload</code></td><td><code>GraphicsTexture</code> 像素上传（BGRA8 + 脏矩形）</td></tr>
         <tr><td><code>JCM_DRAW_OUTLINE_SHAPE</code></td><td><code>JcmDrawShape</code></td><td>装饰轮廓 / 碰撞箱（每箱 6 个 float；碰撞箱上限 1.5 格）</td></tr>
         <tr><td><code>JCM_DRAW_BLOCK_EVENT</code></td><td>—</td><td>装饰 onBlockUse 事件握手</td></tr>
+        <tr><td><code>JCM_DOOR_OFFSET</code></td><td><code>JcmDoorOffset</code></td><td>脚本驱动的车门叶片动画答案（ABI 17）：<code>leaf_index</code> + <code>x</code> / <code>z</code> 模型空间像素偏移（20 字节，记录流内 8 对齐为 24）；镜像 JS <code>getDoorAnimation</code> 的返回值</td></tr>
       </tbody>
     </table>
     <p>宿主回放这些记录用的是<strong>与 JS 脚本完全相同的渲染代码路径</strong>（<code>PIDSDrawCall</code> / <code>ScriptRenderManager</code>）——画出来就是同一个东西。</p>
@@ -151,7 +155,7 @@
     </table>
 
     <h2 id="history">ABI 版本演进</h2>
-    <p>宿主接受 <strong>ABI 6–16</strong> 模块（各自按其时代的布局喂数、回报其自己的 ABI 号）。用当前 SDK 编译即产出 ABI 16：</p>
+    <p>宿主接受 <strong>ABI 6–17</strong> 模块（各自按其时代的布局喂数、回报其自己的 ABI 号）。用当前 SDK 编译即产出 ABI 17：</p>
     <table>
       <thead><tr><th>ABI</th><th>引入内容</th></tr></thead>
       <tbody>
@@ -166,6 +170,7 @@
         <tr><td>14</td><td><code>JcmStop</code> 停靠状态与车站暂缓开通（方速 RouteStopStatus 模型）：每条停靠记录的原 <code>_pad0[2]</code> 升格为 <code>stop_status</code>（0 normal / 1 disabled / 2 skipped）与 <code>station_deferred</code>——纯反射软依赖，无方速时恒为 normal / 非暂缓（与既有答案逐字节一致）。C++：<code>stop.stopStatus()</code> / <code>getStopStatus()</code> / <code>isStationDeferred()</code> / <code>isDeferredStop()</code></td></tr>
         <tr><td>15</td><td>天气字节：车辆 / PIDS / 电梯 / 装饰快照各把一处填充升格为 <code>weather</code>（0 clear / 1 rain / 2 thunder）；唯一无空字节的 <code>JcmPsdSnapshot</code> 头部 128 → 136、天气位于 128（ABI 12–14 模块只读偏移 &lt; 128，不受影响）。C++：五类包装器统一 <code>weather()</code> / <code>getWeather()</code>，与 JS 侧 <code>getWeather()</code> 返回完全一致</td></tr>
         <tr><td>16</td><td>方速快车 / 隐藏线路标志（<code>JcmArrival.flags</code> @59、<code>JcmPsdRoute.route_flags</code> @13、<code>JcmVehicleSnapshot.service_flags</code> @166——bit0 快车、bit1 隐藏线路）；车辆信号状态 <code>signal_state</code> @167（0 unknown / 1 clear / 2 caution / 3 danger，经 <code>NativeSignalState.set(vehicleId, state)</code> 公共扩展点供给）；模型记录着色（24 → 28 字节 + <code>tint</code> 与 EMISSIVE / TRANSLUCENT 标志，见「绘制记录」）；三个新脚本种类（<code>MTR_RESOURCE_LEVEL_CROSSING</code>=5 / <code>FARE_MACHINE</code>=6 / <code>ANNOUNCEMENT</code>=7）与 <code>JcmLevelCrossingSnapshot</code>（72）/ <code>JcmCrossingApproach</code>（64）/ <code>JcmFareMachineSnapshot</code>（96）/ <code>JcmAnnouncementSnapshot</code>（88）——全部纯增量，四处均为 ABI ≤ 15 布局中被写零且从未读取的填充</td></tr>
+        <tr><td>17</td><td>脚本驱动的开关门动画（<code>door_animation_type</code>）：ABI 17 车辆快照 blob 在偏移 192 处（紧随 <code>JcmVehicleSnapshot</code>、所有池之前）携带 <code>JcmDoorLeafTable</code>（48 字节：magic / abi / count / 门相位 / <code>door_value</code> / <code>elapsed_millis</code> / <code>frame_delta_millis</code>）与 <code>JcmDoorLeaf[]</code>（40 字节 / 叶：乘数 / 受阻 / 翻转 / 开启 / 门洞盒），模块以新记录 <code>JCM_DOOR_OFFSET</code>（9）回应；SDK 钩子 <code>VehicleScript::door_animation</code>。纯增量——ABI 17 模块独占布局组 17，旧模块从不产生或读取 kind 9</td></tr>
       </tbody>
     </table>
     <div class="admonition warn">
@@ -186,7 +191,7 @@
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">性能与调试</a>
     </div>
-    JCM Yanyang 脚本文档 · 对应 SDK ABI 16（2.3.0-1.0.2-beta.2）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
+    JCM Yanyang 脚本文档 · 对应 SDK ABI 17（2.3.0-1.0.2-beta.3）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

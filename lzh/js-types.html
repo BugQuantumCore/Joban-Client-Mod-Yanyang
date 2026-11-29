@@ -49,8 +49,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -72,6 +72,7 @@
       <b>本頁之目</b>
       <ol>
         <li><a href="#vehicle">車輛腳本</a></li>
+        <li><a href="#doorhook">車門動畫之鉤 getDoorAnimation</a></li>
         <li><a href="#fetch">車輛數據獲取之式</a></li>
         <li><a href="#eyecandy">裝飾腳本</a></li>
         <li><a href="#lift">電梯腳本</a></li>
@@ -146,6 +147,33 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
       <span class="admonition-title">隱原版之顯牌</span>
       <p>本乎原版模型之車輛，得以 <code>hideDisplayParts</code>（MTR 4）/ <code>hide_display_cube</code>（MTR 3）隱其自帶終點顯示之塊，改由腳本自繪。</p>
     </div>
+
+    <h3 id="doorhook"><span class="pill yy">晏陽</span> 車門動畫之鉤 getDoorAnimation（beta.3）</h3>
+    <p>車輛條目以 <code>door_animation_type</code>（非 <code>scriptId</code> 也）引此條目，則腳本御此列<strong>全車門部件</strong>開合之曲線，代部件 <code>doorAnimationType</code> 之 <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code> 諸枚舉與 MTR 固定三秒二之勻速斜坡。鉤每幀於每門葉<strong>同步</strong>一召（不受 <code>rateLimit</code> 所限；其答按葉逐幀而藏）：</p>
+    <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
+    // 自定時長：啟二秒而 ease-out，閉一秒四而 ease-in-out
+    let t = 0;
+    if (door.state === "opening") t = easeOutCubic(door.elapsedMs / 2000);
+    else if (door.state === "open") t = 1;
+    else if (door.state === "closing") t = 1 - easeInOut(door.elapsedMs / 1400);
+    return { x: 0, z: door.signedZMultiplier * t };   // 模型空間像素之偏；不答者閉
+}</code></pre>
+    <table>
+      <thead><tr><th>door 之欄</th><th>其義</th></tr></thead>
+      <tbody>
+        <tr><td><code>xMultiplier</code> · <code>zMultiplier</code></td><td>部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 之原值</td></tr>
+        <tr><td><code>signedXMultiplier</code> · <code>signedZMultiplier</code></td><td>同上而套 MTR 翻轉之號（<code>flipped ? -m : m</code>）——純滑之門，直以 <code>signedZMultiplier * 進度</code></td></tr>
+        <tr><td><code>flipped</code></td><td>此位定義翻轉與否（部件旋百八十度而繪）</td></tr>
+        <tr><td><code>open</code></td><td>MTR 此幀視此門洞為啟否；<code>false</code> 則按閉位繪而<strong>不召</strong>鉤——腳本不得強啟其門</td></tr>
+        <tr><td><code>blocked</code></td><td>門洞所阻之量（0 者無阻）；宿主仍守 MTR「啟量不減於所阻」之限</td></tr>
+        <tr><td><code>doorwayMinX</code> … <code>doorwayMaxZ</code></td><td>部件所屬門洞之盒（模型空間像素），可因前後門洞而異其序</td></tr>
+        <tr><td><code>value</code></td><td>MTR 自家之門進度 0..1（定速斜坡）</td></tr>
+        <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（0..3）</td></tr>
+        <tr><td><code>elapsedMs</code></td><td>今相伊始至今之毫秒，相變即重置——<strong>自定時長恃此而馭</strong></td></tr>
+        <tr><td><code>deltaMs</code></td><td>距前幀之毫秒</td></tr>
+      </tbody>
+    </table>
+    <p>答以 <code>{x, z}</code>（亦受 <code>[x, z]</code>，或單一之數 = 惟 Z 滑移；不答 = 閉位）。<code>x</code> / <code>z</code> 者<strong>模型空間像素</strong>之偏，加於部件閉位之上，與 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 同其量綱；一葉於全列每車廂皆復用（與內置曲線同）。鉤於渲染之緒<strong>同步</strong>而行——務令其輕；有拋錯者入四秒失敗之冷卻而按閉位繪。惟以 <code>door_animation_type</code> 引者，不復御其 <code>render()</code>（除非兼為 <code>scriptId</code>），其 <code>state</code> 與 <code>scriptId</code> 之例各立。C++ 之對應者 <code>VehicleScript::door_animation</code>，見 <a href="js-to-cpp.html#vehicle">遷移篇</a>。</p>
 
     <h2 id="fetch">車輛數據獲取之式</h2>
     <p>MTR 四代惟同步鄰近之數據，而車輛腳本往往須整趟線路之站名。JCM 乃設三級之式（<code>dataFetchMode</code> 欄）：</p>

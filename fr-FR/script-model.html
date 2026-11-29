@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>Sur cette page</b>
       <ol>
         <li><a href="#kinds">Les huit catégories de scripts</a></li>
+        <li><a href="#doorhook">Hook d’animation de portes</a></li>
         <li><a href="#state">State : l’état par instance</a></li>
         <li><a href="#lifecycle">Ordonnancement du cycle de vie</a></li>
         <li><a href="#threading">Modèle de threading</a></li>
@@ -130,6 +131,23 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <li>Les trois fonctions du cycle de vie peuvent toutes être surchargées au besoin (la classe de base fournit des implémentations vides) ; leurs signatures sont fixes.</li>
       <li>Une unité de traduction enregistre un seul script ; pour plusieurs scripts, répartissez-les dans plusieurs bibliothèques modules.</li>
     </ul>
+
+    <h3 id="doorhook">Hook d’animation de portes (ABI 17)</h3>
+    <p>Les scripts de véhicule disposent d’un hook <strong>optionnel</strong> de plus, <code>door_animation(ctx, state, vehicle, const DoorLeaf&amp;, DoorOffset&amp;)</code> : uniquement lorsqu’un véhicule référence ce script via <code>door_animation_type</code> dans <code>mtr_custom_resources.json</code>, le SDK l’appelle pour <strong>chaque battant</strong> juste avant <code>render()</code> à chaque image (vous pouvez aussi répondre depuis <code>render()</code> avec <code>ctx.set_door_offset(i, x, z)</code>). L’équivalent JS est <code>getDoorAnimation</code>.</p>
+    <pre><code class="lang-cpp">void door_animation(VehicleContext& ctx, State& state, const Vehicle& vehicle,
+                    const DoorLeaf& door, DoorOffset& out) override {
+    // Durée personnalisée : elapsed_millis() repart à zéro quand state() change — l’utiliser, pas door_value()
+    double t = 0;
+    switch (door.state()) {                       // mtr::DoorState
+        case mtr::DoorState::OPENING: t = easeOutCubic(door.elapsed_millis() / 2000); break;
+        case mtr::DoorState::OPEN:    t = 1;                                       break;
+        case mtr::DoorState::CLOSING: t = 1 - easeInOut(door.elapsed_millis() / 1400); break;
+        default: break;                            // CLOSED
+    }
+    out.set = true;                               // décalages en pixels d’espace modèle
+    out.z = door.signed_z_multiplier() * (float)t;
+}</code></pre>
+    <p><code>ctx.door_leaf_count()</code> / <code>ctx.door_leaf(i)</code> listent les battants transmis par l’hôte pour cette image (issus de la <code>JcmDoorLeafTable</code> de l’instantané, voir l’<a href="abi.html#frame">ABI C</a>) ; les accesseurs de <code>DoorLeaf</code> sont documentés dans les <a href="data.html#doorleaf">instantanés</a>. Un battant laissé sans réponse (<code>out.set == false</code>) reste à sa position fermée ; le plancher de baie bloquée de MTR s’applique toujours. Le hook ignore <code>rateLimit</code> ; un module jamais référencé par <code>door_animation_type</code> ne reçoit jamais de table de battants (<code>door_leaf_count() == 0</code>).</p>
 
     <h2 id="state">State : l’état par instance</h2>
     <p>Chaque instance de script (chaque véhicule, chaque bloc-entité PIDS…) possède son propre bloc <code>State</code> indépendant, <strong>alloué et construit par l’hôte</strong> :</p>
@@ -205,7 +223,7 @@ MTR_REGISTER_VEHICLE_SCRIPT(MyVehicleScript)</code></pre>
       <a href="getting-started.html">Démarrage rapide</a>
       <a href="performance.html">Performance et débogage</a>
     </div>
-    Documentation JCM Yanyang Scripting · correspond au SDK ABI 16 (2.3.0-1.0.2-beta.2) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
+    Documentation JCM Yanyang Scripting · correspond au SDK ABI 17 (2.3.0-1.0.2-beta.3) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

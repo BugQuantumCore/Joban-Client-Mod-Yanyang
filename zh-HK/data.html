@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -147,6 +147,24 @@
         <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td>按軌道進度推算下一站；現時路線清單請直接用 <code>Vehicle::next_stop_index()</code>（宿主已預先計算）</td></tr>
       </tbody>
     </table>
+
+    <h3 id="doorleaf">DoorLeaf（車門葉片，ABI 17）</h3>
+    <p>僅在腳本被車輛的 <code>door_animation_type</code> 引用時，<code>VehicleContext::door_leaf(i)</code> 才會返回葉片（見 <a href="script-model.html#doorhook">腳本模型</a>）。葉片 = 一個車門部件在某位置定義下的繪製記錄，整列車每節車廂複用。</p>
+    <table>
+      <thead><tr><th>訪問器</th><th>類型</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>index()</code></td><td><code>int32_t</code></td><td>本幀葉片表中的索引（<code>set_door_offset</code> 的參數）</td></tr>
+        <tr><td><code>x_multiplier()</code> / <code>z_multiplier()</code></td><td><code>float</code></td><td>部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 原值</td></tr>
+        <tr><td><code>signed_x_multiplier()</code> / <code>signed_z_multiplier()</code></td><td><code>float</code></td><td>同上並套用翻轉符號約定（<code>flipped ? -m : m</code>）</td></tr>
+        <tr><td><code>flipped()</code> / <code>open()</code></td><td><code>bool</code></td><td>位置定義翻轉 / MTR 本幀視該門洞為開啟</td></tr>
+        <tr><td><code>blocked()</code></td><td><code>float</code></td><td>門洞受阻量（0 = 無阻擋）；宿主保留「開啟量不低於受阻量」下限</td></tr>
+        <tr><td><code>doorway_min()</code> / <code>doorway_max()</code></td><td><code>const float*</code>（xyz）</td><td>部件所屬門洞盒（模型空間像素）</td></tr>
+        <tr><td><code>door_value()</code></td><td><code>double</code></td><td>MTR 自己的 0..1 門進度</td></tr>
+        <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（<code>mtr::DoorState</code> 0..3）</td></tr>
+        <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>當前相位開始至今的毫秒數（相位切換即重置，自訂時長用它驅動）/ 距上一幀毫秒數</td></tr>
+      </tbody>
+    </table>
+    <p><code>DoorOffset { float x, z; bool set; }</code> 是鉤子的出參：模型空間像素偏移，<code>set == false</code> 表示不回答。<code>VehicleContext</code> 另有整車級的 <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>。</p>
 
     <h2 id="stop">Stop / 轉乘 / 出口</h2>
     <p><code>mtr::Stop</code> 對應 JS 的 <code>VehicleWrapper.Stop</code>：</p>
@@ -457,7 +475,7 @@ if (s.phase.changed_from_to(PHASE_IDLE, PHASE_ARRIVING)) { /* 播進站動畫 */
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">效能與除錯</a>
     </div>
-    JCM Yanyang 腳本文件 · 對應 SDK ABI 16（2.3.0-1.0.2-beta.2）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
+    JCM Yanyang 腳本文件 · 對應 SDK ABI 17（2.3.0-1.0.2-beta.3）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

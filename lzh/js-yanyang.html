@@ -49,8 +49,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -74,6 +74,7 @@
         <li><a href="#overview">增補一覽</a></li>
         <li><a href="#mixed">JS 與 C++ 相雜之條</a></li>
         <li><a href="#doordir">開門方向之記</a></li>
+        <li><a href="#dooranim">腳本所御之開關門動畫</a></li>
         <li><a href="#transporttype">交通類型之細分</a></li>
         <li><a href="#rawupload">直寫像素之上傳</a></li>
         <li><a href="#parity">JS 與 C++ 詞彙之一致</a></li>
@@ -86,6 +87,7 @@
       <tbody>
         <tr><td><a href="#mixed">JS 與 C++ 相雜之條</a></td><td>宣告之條</td><td>一條之內，JS 與 C++ 模塊隨意相雜，雙引擎並時而繪</td></tr>
         <tr><td><a href="#doordir">開門方向之記</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>到站何側啟門——站台之期、正線之測，跨視距者服端為記</td></tr>
+        <tr><td><a href="#dooranim">腳本所御之開關門動畫</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>腳本御全車諸門開合之曲線：久、緩急、塞拉之序皆腳本所定（beta.3，C++ 同其聲明）</td></tr>
         <tr><td><a href="#weather">天氣之 API</a></td><td><code>wrapper.getWeather()</code></td><td>五類包裝器一律讀客戶端之天氣，與 C++ 所返全同（beta.1）</td></tr>
         <tr><td><a href="#datastore">腳本數據之府</a></td><td><code>ctx.getDataStore()</code></td><td>按腳本 id 而域、跨重啟恆存之 JSON 鍵值存儲（beta.1，C++ 共此一份之數據）</td></tr>
         <tr><td><a href="#transporttype">交通類型之細分</a></td><td><code>VehicleWrapper.getTransportType()</code> 之屬</td><td>線路細分類型之 id（與 MAGIC MTR 相連）與轉乘增益之欄</td></tr>
@@ -152,6 +154,20 @@
     if (dir == "right" || dir == "all") drawLamp(ctx, state, "right", 0x00FF00);
 }</code></pre>
     </div>
+
+    <h2 id="dooranim">腳本所御之開關門動畫（beta.3）</h2>
+    <p>MTR 以封閉之枚舉（部件 <code>doorAnimationType</code>：<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…）配固定三秒二之勻速斜坡以定每門之位。<code>door_animation_type</code> 以此曲線付之腳本：啟閉之久、緩急之勢、塞拉門先外彈而後滑移之序、因門洞而異之術，皆入資源包之內。聲明之法與 <code>scriptId</code> 無異——其值為一 <code>vehicleScripts</code> 條目之 id，JS / C++ / 混合之條目皆可：</p>
+    <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
+             "door_animation_type": "cst:kcx_doors" }],
+"vehicleScripts": [{ "id": "cst:kcx_doors",
+                     "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
+    <ul>
+      <li><strong>JS</strong>：作同步之鉤 <code>getDoorAnimation(ctx, state, vehicle, door)</code> → <code>{x, z}</code>，<code>door</code> 之欄見 <a href="js-types.html#doorhook">JS 腳本類型</a>；不具此函數之腳本，日誌得一可歸之警，其門仍循內置曲線。</li>
+      <li><strong>C++</strong>：覆寫 <code>VehicleScript::door_animation</code>（原生 ABI 17），SDK 於 <code>render()</code> 之前逐葉召之；葉表隨車輛快照而入，答以 <code>JCM_DOOR_OFFSET</code> 記錄而報，詳見 <a href="abi.html#history">C ABI</a>。</li>
+      <li><strong>其義</strong>：葉者，部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 加翻轉之位加所屬門洞之盒也，全列每車廂復用；MTR 不視門洞為啟（<code>door.open === false</code>）則按閉位繪而不召鉤；MTR「門洞所阻之限」仍行。</li>
+      <li><strong>時長</strong>：<code>door.elapsedMs</code> 於 <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> 相變之際重置——以 <code>min(elapsedMs / 時長, 1)</code> 馭之，勿用 <code>door.value</code>。</li>
+      <li><strong>相容</strong>：純有所增，舊腳本與舊 C++ 模塊無所擾；宿主 ABI 升至 17（受 ABI 6–17，ABI 16 之宿主拒 ABI 17 之模塊）。</li>
+    </ul>
 
     <h2 id="weather">天氣之 API</h2>
     <p>五類包裝器（<code>PIDSWrapper</code> / <code>VehicleWrapper</code> / <code>PSDWrapper</code> / <code>LiftWrapper</code> / <code>EyecandyBlockEntityWrapper</code>）一律增 <code>getWeather(): String</code>——所返者 <code>"clear"</code> / <code>"rain"</code> / <code>"thunder"</code>：</p>

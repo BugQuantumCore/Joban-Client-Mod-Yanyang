@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>本页内容</b>
       <ol>
         <li><a href="#vehicle">车辆脚本</a></li>
+        <li><a href="#doorhook">车门动画钩子 getDoorAnimation</a></li>
         <li><a href="#fetch">车辆数据获取模式</a></li>
         <li><a href="#eyecandy">装饰物脚本</a></li>
         <li><a href="#lift">电梯脚本</a></li>
@@ -144,6 +145,33 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
       <span class="admonition-title">隐藏原版显示牌</span>
       <p>基于原版模型的车辆可用 <code>hideDisplayParts</code>（MTR 4）/ <code>hide_display_cube</code>（MTR 3）隐藏自带的目的地显示方块，改用脚本自绘。</p>
     </div>
+
+    <h3 id="doorhook"><span class="pill yy">晏阳</span> 车门动画钩子 getDoorAnimation（beta.3）</h3>
+    <p>车辆条目以 <code>door_animation_type</code>（而非 <code>scriptId</code>）引用本条目时，脚本接管该列车<strong>全部车门部件</strong>的开合曲线，取代部件 <code>doorAnimationType</code> 的 <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code> 内置枚举与 MTR 固定 3.2 秒的匀速斜坡。钩子每帧对每个车门叶片<strong>同步</strong>调用一次（不受 <code>rateLimit</code> 限制；结果按叶片逐帧缓存）：</p>
+    <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
+    // 自订时长：2.0 秒 ease-out 开门、1.4 秒 ease-in-out 关门
+    let t = 0;
+    if (door.state === "opening") t = easeOutCubic(door.elapsedMs / 2000);
+    else if (door.state === "open") t = 1;
+    else if (door.state === "closing") t = 1 - easeInOut(door.elapsedMs / 1400);
+    return { x: 0, z: door.signedZMultiplier * t };   // 模型空间像素偏移；无返回 = 关闭位
+}</code></pre>
+    <table>
+      <thead><tr><th>door 字段</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>xMultiplier</code> · <code>zMultiplier</code></td><td>部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 原值</td></tr>
+        <tr><td><code>signedXMultiplier</code> · <code>signedZMultiplier</code></td><td>同上并套用 MTR 翻转符号约定（<code>flipped ? -m : m</code>）——纯滑门直接 <code>signedZMultiplier * 进度</code></td></tr>
+        <tr><td><code>flipped</code></td><td>该位置定义是否翻转（部件旋转 180° 绘制）</td></tr>
+        <tr><td><code>open</code></td><td>MTR 本帧是否视该门洞为开启；<code>false</code> 时按关闭位绘制且<strong>不调用</strong>钩子——脚本不能强行开门</td></tr>
+        <tr><td><code>blocked</code></td><td>门洞受阻量（0 = 无阻挡）；宿主保留 MTR 的「开启量不低于受阻量」下限</td></tr>
+        <tr><td><code>doorwayMinX</code> … <code>doorwayMaxZ</code></td><td>部件所属门洞盒（模型空间像素），可按前后门洞差异化编排</td></tr>
+        <tr><td><code>value</code></td><td>MTR 自己的 0..1 门进度（固定速率斜坡）</td></tr>
+        <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（0..3）</td></tr>
+        <tr><td><code>elapsedMs</code></td><td>当前相位开始至今的毫秒数，相位切换即重置——<strong>自订时长用它驱动</strong></td></tr>
+        <tr><td><code>deltaMs</code></td><td>距上一帧的毫秒数</td></tr>
+      </tbody>
+    </table>
+    <p>返回 <code>{x, z}</code>（亦可 <code>[x, z]</code>，或单个数字 = 仅 Z 滑移；不返回 = 关闭位）。<code>x</code> / <code>z</code> 为<strong>模型空间像素</strong>偏移，加在部件关闭位置上，与 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 同一量纲；同一叶片在整列车每节车厢复用（与内置曲线一致）。钩子在渲染线程同步执行——保持轻量；抛错进入 4 秒失败冷却并按关闭位绘制。仅以 <code>door_animation_type</code> 引用的脚本不会再被驱动 <code>render()</code>（除非同时是 <code>scriptId</code>），其 <code>state</code> 与 <code>scriptId</code> 实例互相独立。C++ 对应 <code>VehicleScript::door_animation</code>，见 <a href="js-to-cpp.html#vehicle">迁移篇</a>。</p>
 
     <h2 id="fetch">车辆数据获取模式</h2>
     <p>MTR 4 只同步附近数据，而车辆脚本往往要整趟线路的车站名。JCM 的三级模式（<code>dataFetchMode</code> 字段）：</p>

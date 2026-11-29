@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>Sur cette page</b>
       <ol>
         <li><a href="#vehicle">Scripts de véhicule</a></li>
+        <li><a href="#doorhook">Hook d’animation de portes getDoorAnimation</a></li>
         <li><a href="#fetch">Modes de récupération des données du véhicule</a></li>
         <li><a href="#eyecandy">Scripts d’eyecandy</a></li>
         <li><a href="#lift">Scripts d’ascenseur</a></li>
@@ -144,6 +145,33 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
       <span class="admonition-title">Masquer les afficheurs vanilla</span>
       <p>Pour les véhicules bâtis sur les modèles vanilla, <code>hideDisplayParts</code> (MTR 4) / <code>hide_display_cube</code> (MTR 3) masque les blocs d’affichage de destination intégrés, à remplacer par votre propre dessin de script.</p>
     </div>
+
+    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Hook d’animation de portes getDoorAnimation (beta.3)</h3>
+    <p>Lorsqu’une entrée de véhicule référence ce script via <code>door_animation_type</code> (au lieu de <code>scriptId</code>), le script possède la courbe d’ouverture/fermeture de <strong>toutes les pièces de porte</strong> du train, à la place de l’énumération fermée <code>doorAnimationType</code> de la pièce (<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code>…) et de la rampe linéaire fixe de 3,2 s de MTR. Le hook est appelé <strong>de manière synchrone</strong> une fois par battant et par image (sans <code>rateLimit</code> ; les réponses sont mises en cache par battant et par image) :</p>
+    <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
+    // Durées personnalisées : 2,0 s en ease-out à l’ouverture, 1,4 s en ease-in-out à la fermeture
+    let t = 0;
+    if (door.state === "opening") t = easeOutCubic(door.elapsedMs / 2000);
+    else if (door.state === "open") t = 1;
+    else if (door.state === "closing") t = 1 - easeInOut(door.elapsedMs / 1400);
+    return { x: 0, z: door.signedZMultiplier * t };   // décalages en pixels d’espace modèle ; pas de retour = fermé
+}</code></pre>
+    <table>
+      <thead><tr><th>Champ de door</th><th>Signification</th></tr></thead>
+      <tbody>
+        <tr><td><code>xMultiplier</code> · <code>zMultiplier</code></td><td>Valeurs brutes de <code>doorXMultiplier</code> / <code>doorZMultiplier</code> de la pièce</td></tr>
+        <tr><td><code>signedXMultiplier</code> · <code>signedZMultiplier</code></td><td>Idem avec la convention de signe de retournement de MTR (<code>flipped ? -m : m</code>) — une simple coulisse vaut <code>signedZMultiplier * progression</code></td></tr>
+        <tr><td><code>flipped</code></td><td>La définition de position est-elle retournée (pièce dessinée pivotée de 180°)</td></tr>
+        <tr><td><code>open</code></td><td>MTR considère-t-il cette baie comme ouverte à cette image ; si <code>false</code>, le battant est dessiné fermé et le hook <strong>n’est pas appelé</strong> — un script ne peut pas forcer une porte</td></tr>
+        <tr><td><code>blocked</code></td><td>Quantité de blocage de la baie (0 = libre) ; l’hôte conserve le plancher de MTR « jamais moins ouvert que la quantité bloquée »</td></tr>
+        <tr><td><code>doorwayMinX</code> … <code>doorwayMaxZ</code></td><td>Boîte de baie (pixels d’espace modèle) associée à la pièce — permet de différencier baies avant/arrière</td></tr>
+        <tr><td><code>value</code></td><td>Progression de porte 0..1 de MTR (rampe à vitesse fixe)</td></tr>
+        <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (0..3)</td></tr>
+        <tr><td><code>elapsedMs</code></td><td>Millisecondes écoulées depuis le début de l’état courant ; repart à zéro à chaque changement — <strong>pilotez les durées personnalisées avec</strong></td></tr>
+        <tr><td><code>deltaMs</code></td><td>Millisecondes depuis l’image précédente</td></tr>
+      </tbody>
+    </table>
+    <p>Retournez <code>{x, z}</code> (acceptés aussi : <code>[x, z]</code>, ou un simple nombre = coulisse en Z seulement ; rien = position fermée). <code>x</code> / <code>z</code> sont des décalages en <strong>pixels d’espace modèle</strong> ajoutés à la position fermée de la pièce — mêmes unités que <code>doorXMultiplier</code> / <code>doorZMultiplier</code> ; un battant se répète pour chaque voiture du train (comme les courbes intégrées). Le hook s’exécute <strong>de manière synchrone</strong> sur le fil de rendu — gardez-le léger ; un hook qui lève entre dans le temps de refroidissement d’échec de 4 s et les battants restent fermés. Un script référencé uniquement via <code>door_animation_type</code> ne voit pas son <code>render()</code> piloté (sauf s’il est aussi le <code>scriptId</code>) ; son <code>state</code> est distinct de celui de l’instance <code>scriptId</code>. Équivalent C++ : <code>VehicleScript::door_animation</code>, voir le <a href="js-to-cpp.html#vehicle">guide de migration</a>.</p>
 
     <h2 id="fetch">Modes de récupération des données du véhicule</h2>
     <p>MTR 4 ne synchronise que les données proches, alors que les scripts de véhicule veulent souvent les noms de stations de toute la desserte. D’où les trois niveaux de JCM (champ <code>dataFetchMode</code>) :</p>

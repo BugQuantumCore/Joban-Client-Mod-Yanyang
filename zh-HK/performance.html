@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -145,7 +145,7 @@
       <li>確認用的是 <strong>Release 或 Complete Build jar</strong>——快速 CI 產物不含原生橋，日誌會寫 <code>native bridge unavailable</code>（這不是你的模組的問題）。</li>
       <li>查平台目錄：現時系統只會載入對應平台的程式庫；無副檔名 stem 宣告會自動展開為各平台路徑（見<a href="getting-started.html#package">打包</a>）。</li>
       <li>查 <code>ID</code> 與宣告項目的 <code>id</code> 是否逐字一致。</li>
-      <li>查 ABI：宿主接受 6–16；ABI 8+ 程式庫需要 2.3.0-beta-2.yanyang.7 及以上宿主，ABI 16 程式庫需要 2.3.0-1.0.2-beta.2 及以上宿主。</li>
+      <li>查 ABI：宿主接受 6–17；ABI 8+ 程式庫需要 2.3.0-beta-2.yanyang.7 及以上宿主，ABI 16 程式庫需要 2.3.0-1.0.2-beta.2 及以上宿主，ABI 17 程式庫（腳本驅動的車門動畫）需要 2.3.0-1.0.2-beta.3 及以上宿主。</li>
     </ol>
     <h3>螢幕出現佔位方框（tofu）？</h3>
     <p>CJK 字形在宿主字型不覆蓋該碼點時退化——給 <code>Text::font()</code> / <code>Gfx2D</code> 建構傳資源字型 id（如 <code>jsblock:shanghai</code>），或檢查所用字型集是否包含這些字元。</p>
@@ -168,7 +168,7 @@
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">效能與除錯</a>
     </div>
-    JCM Yanyang 腳本文件 · 對應 SDK ABI 16（2.3.0-1.0.2-beta.2）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
+    JCM Yanyang 腳本文件 · 對應 SDK ABI 17（2.3.0-1.0.2-beta.3）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -47,8 +47,8 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 16<br>
-    JCM 2.3.0-1.0.2-beta.2<br>
+    SDK ABI 17<br>
+    JCM 2.3.0-1.0.2-beta.3<br>
     MTR 4.0.5+ · MC 1.17.1–1.20.4
   </div>
 </aside>
@@ -70,6 +70,7 @@
       <b>On this page</b>
       <ol>
         <li><a href="#vehicle">Vehicle scripts</a></li>
+        <li><a href="#doorhook">Door animation hook getDoorAnimation</a></li>
         <li><a href="#fetch">Vehicle data fetch modes</a></li>
         <li><a href="#eyecandy">Eyecandy scripts</a></li>
         <li><a href="#lift">Lift scripts</a></li>
@@ -144,6 +145,33 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
       <span class="admonition-title">Hiding the built-in destination sign</span>
       <p>Vehicles built on the stock models can use <code>hideDisplayParts</code> (MTR 4) / <code>hide_display_cube</code> (MTR 3) to hide the bundled destination display cube and draw their own instead.</p>
     </div>
+
+    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Door animation hook getDoorAnimation (beta.3)</h3>
+    <p>When a vehicle entry references this script through <code>door_animation_type</code> (instead of <code>scriptId</code>), the script owns the open/close curve of <strong>every door part</strong> of that train, replacing the part's built-in <code>doorAnimationType</code> (<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code> …) and MTR's fixed 3.2 s linear ramp. The hook is called <strong>synchronously</strong> once per door leaf per frame (not subject to <code>rateLimit</code>; answers are cached per leaf per frame):</p>
+    <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
+    // Custom durations: 2.0 s ease-out opening, 1.4 s ease-in-out closing
+    let t = 0;
+    if (door.state === "opening") t = easeOutCubic(door.elapsedMs / 2000);
+    else if (door.state === "open") t = 1;
+    else if (door.state === "closing") t = 1 - easeInOut(door.elapsedMs / 1400);
+    return { x: 0, z: door.signedZMultiplier * t };   // model-space pixel offsets; no return = closed
+}</code></pre>
+    <table>
+      <thead><tr><th>door field</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>xMultiplier</code> · <code>zMultiplier</code></td><td>The part's raw <code>doorXMultiplier</code> / <code>doorZMultiplier</code></td></tr>
+        <tr><td><code>signedXMultiplier</code> · <code>signedZMultiplier</code></td><td>Same, with MTR's flipped sign convention applied (<code>flipped ? -m : m</code>) — a plain slide is just <code>signedZMultiplier * progress</code></td></tr>
+        <tr><td><code>flipped</code></td><td>Whether the position definition is flipped (part drawn rotated 180°)</td></tr>
+        <tr><td><code>open</code></td><td>Whether MTR has this doorway in its open set this frame; when <code>false</code> the leaf is drawn closed and the hook is <strong>not called</strong> — a script cannot force a door open</td></tr>
+        <tr><td><code>blocked</code></td><td>Doorway blocked amount (0 = clear); the host keeps MTR's "never open less than the blocked amount" floor</td></tr>
+        <tr><td><code>doorwayMinX</code> … <code>doorwayMaxZ</code></td><td>Model-space doorway box the part is mapped to (pixels) — lets front/rear doorways differ</td></tr>
+        <tr><td><code>value</code></td><td>MTR's own 0..1 door progress (fixed-rate ramp)</td></tr>
+        <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (0..3)</td></tr>
+        <tr><td><code>elapsedMs</code></td><td>Milliseconds since the current state began; restarts on every change — <strong>drive custom durations with this</strong></td></tr>
+        <tr><td><code>deltaMs</code></td><td>Milliseconds since the previous frame</td></tr>
+      </tbody>
+    </table>
+    <p>Return <code>{x, z}</code> (also accepted: <code>[x, z]</code>, or a bare number = Z slide only; nothing = closed position). <code>x</code> / <code>z</code> are <strong>model-space pixel</strong> offsets added to the part's closed position — the same units as <code>doorXMultiplier</code> / <code>doorZMultiplier</code>; one leaf recurs for every car of the train (like the built-in curves). The hook runs synchronously on the render thread — keep it cheap; a throwing hook enters the usual 4 s fail cooldown and leaves are drawn closed meanwhile. A script referenced only through <code>door_animation_type</code> does not get <code>render()</code> driven (unless it is also the <code>scriptId</code>); its <code>state</code> is separate from the <code>scriptId</code> instance's. C++ twin: <code>VehicleScript::door_animation</code>, see the <a href="js-to-cpp.html#vehicle">migration guide</a>.</p>
 
     <h2 id="fetch">Vehicle data fetch modes</h2>
     <p>MTR 4 only synchronises nearby data, whilst vehicle scripts often want station names for the whole route. JCM's three levels (the <code>dataFetchMode</code> field):</p>
