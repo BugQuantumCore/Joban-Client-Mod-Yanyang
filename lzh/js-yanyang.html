@@ -158,7 +158,8 @@
     <h2 id="dooranim">腳本所御之開關門動畫（beta.3）</h2>
     <p>MTR 以封閉之枚舉（部件 <code>doorAnimationType</code>：<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…）配固定三秒二之勻速斜坡以定每門之位。<code>door_animation_type</code> 以此曲線付之腳本：啟閉之久、緩急之勢、塞拉門先外彈而後滑移之序、因門洞而異之術，皆入資源包之內。聲明之法與 <code>scriptId</code> 無異——其值為一 <code>vehicleScripts</code> 條目之 id，JS / C++ / 混合之條目皆可：</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
-             "door_animation_type": "cst:kcx_doors" }],
+             "door_animation_type": "cst:kcx_doors",
+             "door_animation_time": { "open": 2000, "close": 1400 } }],
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
@@ -166,6 +167,7 @@
       <li><strong>C++</strong>：覆寫 <code>VehicleScript::door_animation</code>（原生 ABI 17），SDK 於 <code>render()</code> 之前逐葉召之；葉表隨車輛快照而入，答以 <code>JCM_DOOR_OFFSET</code> 記錄而報，詳見 <a href="abi.html#history">C ABI</a>。</li>
       <li><strong>其義</strong>：葉者，部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 加翻轉之位加所屬門洞之盒也，全列每車廂復用；MTR 不視門洞為啟（<code>door.open === false</code>）則按閉位繪而不召鉤；MTR「門洞所阻之限」仍行。</li>
       <li><strong>時長</strong>：<code>door.elapsedMs</code> 於 <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> 相變之際重置——以 <code>min(elapsedMs / 時長, 1)</code> 馭之，勿用 <code>door.value</code>。</li>
+      <li><strong>自定時長，以及發車之所待</strong>：可選 <code>"door_animation_time": {"open": 2000, "close": 1400}</code>（毫秒；亦可一數兼用於開閉；限於 200–20000；不設則 3200，即 MTR 原速），以告 MTR 車門動作之久——客戶端使 MTR 門值依此時長而進（門聲、屏蔽門 / APG、<code>door.value</code> 皆與自定動畫相合），<strong>伺服器</strong>（須裝 JCM；客戶端入世之時以全表付之）則於停站將盡之前「關門時長加一秒」下關門之令而留列車，<strong>車門既全閉，再候 MTR 原有一秒之安，方乃發車</strong>，非若 MTR 固定「關門之令後三秒二」也。此數亦以 <code>door.openDurationMs</code> / <code>door.closeDurationMs</code> 付之腳本，動畫與 MTR 所計之時長乃一。不設則 MTR 之時序不改。</li>
       <li><strong>相容</strong>：純有所增，舊腳本與舊 C++ 模塊無所擾；宿主 ABI 升至 17（受 ABI 6–17，ABI 16 之宿主拒 ABI 17 之模塊）。</li>
     </ul>
 

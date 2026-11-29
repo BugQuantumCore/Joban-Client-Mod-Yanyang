@@ -168,6 +168,7 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
         <tr><td><code>value</code></td><td>MTR 自己的 0..1 门进度（固定速率斜坡）</td></tr>
         <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（0..3）</td></tr>
         <tr><td><code>elapsedMs</code></td><td>当前相位开始至今的毫秒数，相位切换即重置——<strong>自订时长用它驱动</strong></td></tr>
+        <tr><td><code>openDurationMs</code> · <code>closeDurationMs</code></td><td>车辆声明的 <code>door_animation_time</code>（缺省 3200）——客户端门值斜坡与服务端发车扣留用的正是这组数字；用 <code>elapsedMs / openDurationMs</code> 驱动动画</td></tr>
         <tr><td><code>deltaMs</code></td><td>距上一帧的毫秒数</td></tr>
       </tbody>
     </table>

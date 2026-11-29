@@ -168,6 +168,7 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
         <tr><td><code>value</code></td><td>Progression de porte 0..1 de MTR (rampe à vitesse fixe)</td></tr>
         <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (0..3)</td></tr>
         <tr><td><code>elapsedMs</code></td><td>Millisecondes écoulées depuis le début de l’état courant ; repart à zéro à chaque changement — <strong>pilotez les durées personnalisées avec</strong></td></tr>
+        <tr><td><code>openDurationMs</code> · <code>closeDurationMs</code></td><td>Les durées <code>door_animation_time</code> déclarées (3200 par défaut) — exactement les nombres qu’utilisent la rampe de porte du client et le maintien au départ du serveur ; pilotez le mouvement avec <code>elapsedMs / openDurationMs</code></td></tr>
         <tr><td><code>deltaMs</code></td><td>Millisecondes depuis l’image précédente</td></tr>
       </tbody>
     </table>

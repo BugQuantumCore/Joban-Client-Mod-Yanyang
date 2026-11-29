@@ -162,6 +162,7 @@
         <tr><td><code>door_value()</code></td><td><code>double</code></td><td>MTR's own 0..1 door progress</td></tr>
         <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (<code>mtr::DoorState</code> 0..3)</td></tr>
         <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>Milliseconds since the current state began (restarts on every change — the custom-duration clock) / since the previous frame</td></tr>
+        <tr><td><code>open_millis()</code> / <code>close_millis()</code></td><td><code>double</code></td><td>The declared opening / closing durations (<code>door_animation_time</code>, default 3200) — the numbers the client door-value ramp and the server departure hold use</td></tr>
       </tbody>
     </table>
     <p><code>DoorOffset { float x, z; bool set; }</code> is the hook's out-parameter: model-space pixel offsets, <code>set == false</code> meaning "no answer". <code>VehicleContext</code> also offers vehicle-level <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>.</p>

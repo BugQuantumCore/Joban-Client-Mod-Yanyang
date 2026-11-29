@@ -170,6 +170,7 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
         <tr><td><code>value</code></td><td>MTR 自家之門進度 0..1（定速斜坡）</td></tr>
         <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（0..3）</td></tr>
         <tr><td><code>elapsedMs</code></td><td>今相伊始至今之毫秒，相變即重置——<strong>自定時長恃此而馭</strong></td></tr>
+        <tr><td><code>openDurationMs</code> · <code>closeDurationMs</code></td><td>車輛所聲明之 <code>door_animation_time</code>（不設則 3200）——客戶端門值之進、伺服器發車之留，皆用此數；以 <code>elapsedMs / openDurationMs</code> 馭動畫</td></tr>
         <tr><td><code>deltaMs</code></td><td>距前幀之毫秒</td></tr>
       </tbody>
     </table>

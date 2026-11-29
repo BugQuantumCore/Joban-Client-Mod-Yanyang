@@ -156,7 +156,8 @@
     <h2 id="dooranim">脚本驱动的开关门动画（beta.3）</h2>
     <p>MTR 用一个封闭枚举（部件 <code>doorAnimationType</code>：<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…）配固定 3.2 秒匀速斜坡定位每扇车门。<code>door_animation_type</code> 把这条曲线交给脚本：开关门时长、缓动、塞拉门「先外弹再滑移」编排、按门洞差异化逻辑都成为资源包内容。声明方式与 <code>scriptId</code> 完全相同——值是一个 <code>vehicleScripts</code> 条目 id，JS / C++ / 混合条目皆可：</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
-             "door_animation_type": "cst:kcx_doors" }],
+             "door_animation_type": "cst:kcx_doors",
+             "door_animation_time": { "open": 2000, "close": 1400 } }],
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
@@ -164,6 +165,7 @@
       <li><strong>C++</strong>：覆写 <code>VehicleScript::door_animation</code>（原生 ABI 17），SDK 在 <code>render()</code> 之前对每个叶片逐一调用；叶片表随车辆快照传入，答案以 <code>JCM_DOOR_OFFSET</code> 记录回报，详见 <a href="abi.html#history">C ABI</a>。</li>
       <li><strong>语义</strong>：叶片 = 部件 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> + 翻转位 + 所属门洞盒，整列车每节车厢复用；MTR 未视门洞开启（<code>door.open === false</code>）时按关闭位绘制且不调用钩子；MTR 的「门洞受阻下限」仍然生效。</li>
       <li><strong>时长</strong>：<code>door.elapsedMs</code> 在 <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> 相位切换时重置——用 <code>min(elapsedMs / 时长, 1)</code> 驱动，而不是 <code>door.value</code>。</li>
+      <li><strong>自定时长与发车</strong>：可选的 <code>"door_animation_time": {"open": 2000, "close": 1400}</code>（毫秒；亦可单个数字同时用于开关；夹取至 200–20000，缺省 3200 = MTR 原速）告诉 MTR 本身车门要动多久——客户端把 MTR 的门值按该时长斜坡（车门音效、屏蔽门 / APG、<code>door.value</code> 与自定动画一致），<strong>服务端</strong>（需安装 JCM，客户端加入世界时把整张时长表交给服务端）则在停站末端前「关门时长 + 1 秒」下发关门指令并扣留列车，<strong>车门完全关闭后再等 MTR 原有的 1 秒安全延时才发车</strong>，而不是 MTR 固定的「关门指令后 3.2 秒」。同一组数字以 <code>door.openDurationMs</code> / <code>door.closeDurationMs</code> 交给脚本，动画与 MTR 的时序规划才是同一个时长。不声明则 MTR 时序完全不变。</li>
       <li><strong>兼容</strong>：纯增量，旧脚本与旧 C++ 模块不受影响；宿主 ABI 升至 17（加载 ABI 6–17，ABI 16 宿主拒绝 ABI 17 模块）。</li>
     </ul>
 

@@ -164,6 +164,7 @@
         <tr><td><code>door_value()</code></td><td><code>double</code></td><td>MTR 自家之門進度 0..1</td></tr>
         <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（<code>mtr::DoorState</code> 0..3）</td></tr>
         <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>今相伊始至今之毫秒（相變即重置，自定時長恃此而馭）/ 距前幀之毫秒</td></tr>
+        <tr><td><code>open_millis()</code> / <code>close_millis()</code></td><td><code>double</code></td><td>車輛所聲明開閉之時長（<code>door_animation_time</code>，不設則 3200）——客戶端門值之進、伺服器發車之留，皆用此數</td></tr>
       </tbody>
     </table>
     <p><code>DoorOffset { float x, z; bool set; }</code> 者鉤之所出：模型空間像素之偏，<code>set == false</code> 謂不答。<code>VehicleContext</code> 別有全車之 <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>。</p>

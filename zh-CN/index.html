@@ -97,7 +97,7 @@
     <table>
       <thead><tr><th>能力</th><th>一句话</th></tr></thead>
       <tbody>
-        <tr><td>脚本驱动的开关门动画（ABI 17，beta.3）</td><td>车辆条目以 <code>door_animation_type</code> 指定一个 vehicleScripts 条目，JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> 接管全车车门的开关曲线——开关门时长、缓动、塞拉门编排皆为脚本内容；<code>door.elapsedMs</code> 是自订时长的时钟</td></tr>
+        <tr><td>脚本驱动的开关门动画（ABI 17，beta.3）</td><td>车辆条目以 <code>door_animation_type</code> 指定一个 vehicleScripts 条目，JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> 接管全车车门的开关曲线——开关门时长、缓动、塞拉门编排皆为脚本内容；<code>door.elapsedMs</code> 是自订时长的时钟；声明 <code>door_animation_time</code> 后服务端在车门完全关闭 + 1 秒后才发车</td></tr>
         <tr><td>天气 API（ABI 15，JS + C++）</td><td>五类快照 / 包装器统一读客户端天气（<code>getWeather()</code> → <code>"clear" / "rain" / "thunder"</code>），两侧返回完全一致</td></tr>
         <tr><td>脚本数据存储（JS + C++）</td><td><code>ctx.getDataStore()</code>：按脚本 id 作用域、跨重启持久化的 JSON 键值存储（防抖落盘 + 原子写）</td></tr>
         <tr><td>方速暂缓开通 / 快车 / 隐藏线路（ABI 14/16，软依赖）</td><td>停靠状态划线、到站快车标志、隐藏线路标志——无方速时恒为既有默认答案，脚本无需感知</td></tr>

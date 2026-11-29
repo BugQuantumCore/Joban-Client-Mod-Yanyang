@@ -162,6 +162,7 @@
         <tr><td><code>door_value()</code></td><td><code>double</code></td><td>MTR 自己的 0..1 门进度</td></tr>
         <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code>（<code>mtr::DoorState</code> 0..3）</td></tr>
         <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>当前相位开始至今的毫秒数（相位切换即重置，自订时长用它驱动）/ 距上一帧毫秒数</td></tr>
+        <tr><td><code>open_millis()</code> / <code>close_millis()</code></td><td><code>double</code></td><td>车辆声明的开 / 关时长（<code>door_animation_time</code>，缺省 3200）——客户端门值斜坡与服务端发车扣留用的正是这组数字</td></tr>
       </tbody>
     </table>
     <p><code>DoorOffset { float x, z; bool set; }</code> 是钩子的出参：模型空间像素偏移，<code>set == false</code> 表示不回答。<code>VehicleContext</code> 另有整车级的 <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>。</p>

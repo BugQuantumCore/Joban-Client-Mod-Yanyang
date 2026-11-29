@@ -156,7 +156,8 @@
     <h2 id="dooranim">Script-driven door animation (beta.3)</h2>
     <p>MTR positions each door leaf with a closed enum (the part's <code>doorAnimationType</code>: <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code> …) driven by a fixed 3.2 s linear ramp. <code>door_animation_type</code> hands that curve to a script: open/close durations, easing, plug-then-slide choreography and per-doorway logic become pack content. It is declared exactly like <code>scriptId</code> — the value is a <code>vehicleScripts</code> entry id, JS / C++ / mixed entries all work:</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
-             "door_animation_type": "cst:kcx_doors" }],
+             "door_animation_type": "cst:kcx_doors",
+             "door_animation_time": { "open": 2000, "close": 1400 } }],
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
@@ -164,6 +165,7 @@
       <li><strong>C++</strong>: override <code>VehicleScript::door_animation</code> (native ABI 17); the SDK calls it for every leaf right before <code>render()</code>. The leaf table travels inside the vehicle snapshot and answers go back as <code>JCM_DOOR_OFFSET</code> records — see the <a href="abi.html#history">C ABI</a> page.</li>
       <li><strong>Semantics</strong>: a leaf = the part's <code>doorXMultiplier</code> / <code>doorZMultiplier</code> + flipped flag + the doorway box it is mapped to, reused for every car of the train. When MTR does not consider the doorway open (<code>door.open === false</code>) the leaf is drawn closed and the hook is not called; MTR's blocked-doorway floor still applies.</li>
       <li><strong>Timing</strong>: <code>door.elapsedMs</code> restarts whenever the <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> phase changes — drive the motion with <code>min(elapsedMs / duration, 1)</code>, not with <code>door.value</code>.</li>
+      <li><strong>Custom durations reach MTR itself</strong>: the optional <code>"door_animation_time": {"open": 2000, "close": 1400}</code> (ms; a single number sets both; clamped to 200–20000; default 3200 = MTR's rate) tells MTR how long the doors take — the client ramps MTR's door value over exactly that long (door sounds, PSD/APG doors and <code>door.value</code> agree with the animation), and the <strong>server</strong> (with JCM installed; the client hands it the table on join) commands the close "close duration + 1 s" before the end of dwell and holds the train, so it <strong>departs only once the doors are fully closed plus MTR's 1 s safety delay</strong> instead of MTR's fixed 3.2 s after the close command. The same numbers reach the script as <code>door.openDurationMs</code> / <code>door.closeDurationMs</code>. Without a declaration MTR's timing is unchanged.</li>
       <li><strong>Compatibility</strong>: purely additive; existing scripts and older C++ modules are unaffected. The host ABI rises to 17 (loads ABI 6–17; an ABI 16 host refuses ABI 17 modules).</li>
     </ul>
 

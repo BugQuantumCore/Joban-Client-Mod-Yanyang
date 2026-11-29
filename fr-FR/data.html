@@ -162,6 +162,7 @@
         <tr><td><code>door_value()</code></td><td><code>double</code></td><td>Progression de porte 0..1 de MTR</td></tr>
         <tr><td><code>getState()</code> / <code>state()</code></td><td><code>StrView</code> / <code>DoorState</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (<code>mtr::DoorState</code> 0..3)</td></tr>
         <tr><td><code>elapsed_millis()</code> / <code>frame_delta_millis()</code></td><td><code>double</code></td><td>Millisecondes depuis le début de l’état courant (repart à zéro à chaque changement — l’horloge des durées personnalisées) / depuis l’image précédente</td></tr>
+        <tr><td><code>open_millis()</code> / <code>close_millis()</code></td><td><code>double</code></td><td>Les durées d’ouverture / fermeture déclarées (<code>door_animation_time</code>, 3200 par défaut) — les nombres qu’utilisent la rampe de porte du client et le maintien au départ du serveur</td></tr>
       </tbody>
     </table>
     <p><code>DoorOffset { float x, z; bool set; }</code> est le paramètre de sortie du hook : décalages en pixels d’espace modèle, <code>set == false</code> signifiant « pas de réponse ». <code>VehicleContext</code> offre aussi au niveau du véhicule <code>door_leaf_count()</code> / <code>has_door_leaves()</code> / <code>door_state()</code> / <code>getDoorState()</code> / <code>door_elapsed_millis()</code>.</p>

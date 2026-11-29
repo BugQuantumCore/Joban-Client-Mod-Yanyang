@@ -156,7 +156,8 @@
     <h2 id="dooranim">Animation de portes pilotée par script (beta.3)</h2>
     <p>MTR positionne chaque battant avec une énumération fermée (le <code>doorAnimationType</code> de la pièce : <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…) pilotée par une rampe linéaire fixe de 3,2 s. <code>door_animation_type</code> confie cette courbe à un script : durées d’ouverture/fermeture, easing, chorégraphie plug-puis-coulisse et logique par baie deviennent du contenu de pack. La déclaration est identique à <code>scriptId</code> — la valeur est l’id d’une entrée <code>vehicleScripts</code>, JS / C++ / mixte :</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
-             "door_animation_type": "cst:kcx_doors" }],
+             "door_animation_type": "cst:kcx_doors",
+             "door_animation_time": { "open": 2000, "close": 1400 } }],
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
@@ -164,6 +165,7 @@
       <li><strong>C++</strong> : surchargez <code>VehicleScript::door_animation</code> (ABI natif 17) ; le SDK l’appelle pour chaque battant juste avant <code>render()</code>. La table des battants voyage dans l’instantané du véhicule et les réponses reviennent en enregistrements <code>JCM_DOOR_OFFSET</code> — voir <a href="abi.html#history">l’ABI C</a>.</li>
       <li><strong>Sémantique</strong> : un battant = <code>doorXMultiplier</code> / <code>doorZMultiplier</code> de la pièce + indicateur de retournement + boîte de baie associée, réutilisé pour chaque voiture du train. Quand MTR ne considère pas la baie ouverte (<code>door.open === false</code>), le battant est dessiné fermé et le hook n’est pas appelé ; le plancher de baie bloquée de MTR s’applique toujours.</li>
       <li><strong>Timing</strong> : <code>door.elapsedMs</code> repart à zéro à chaque changement de phase <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> — pilotez le mouvement avec <code>min(elapsedMs / durée, 1)</code>, pas avec <code>door.value</code>.</li>
+      <li><strong>Les durées personnalisées atteignent MTR lui-même</strong> : le champ optionnel <code>"door_animation_time": {"open": 2000, "close": 1400}</code> (ms ; un seul nombre vaut pour les deux ; borné à 200–20000 ; 3200 par défaut = vitesse de MTR) indique à MTR la durée du mouvement des portes — le client fait progresser la valeur de porte de MTR sur exactement cette durée (sons de porte, portes PSD/APG et <code>door.value</code> s’accordent avec l’animation), et le <strong>serveur</strong> (avec JCM installé ; le client lui transmet la table à la connexion) commande la fermeture « durée de fermeture + 1 s » avant la fin de l’arrêt et retient le train, qui <strong>ne repart qu’une fois les portes entièrement fermées plus le délai de sécurité de 1 s de MTR</strong>, au lieu des 3,2 s fixes après l’ordre de fermeture. Les mêmes nombres parviennent au script via <code>door.openDurationMs</code> / <code>door.closeDurationMs</code>. Sans déclaration, le timing de MTR est inchangé.</li>
       <li><strong>Compatibilité</strong> : purement additif ; les scripts existants et les modules C++ plus anciens ne sont pas affectés. L’ABI de l’hôte passe à 17 (accepte l’ABI 6–17 ; un hôte ABI 16 refuse les modules ABI 17).</li>
     </ul>
 

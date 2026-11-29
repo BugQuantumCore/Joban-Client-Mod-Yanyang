@@ -168,6 +168,7 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
         <tr><td><code>value</code></td><td>MTR's own 0..1 door progress (fixed-rate ramp)</td></tr>
         <tr><td><code>state</code> · <code>stateCode</code></td><td><code>"closed"</code> / <code>"opening"</code> / <code>"open"</code> / <code>"closing"</code> (0..3)</td></tr>
         <tr><td><code>elapsedMs</code></td><td>Milliseconds since the current state began; restarts on every change — <strong>drive custom durations with this</strong></td></tr>
+        <tr><td><code>openDurationMs</code> · <code>closeDurationMs</code></td><td>The declared <code>door_animation_time</code> (default 3200) — the very numbers the client door-value ramp and the server departure hold use; drive the motion with <code>elapsedMs / openDurationMs</code></td></tr>
         <tr><td><code>deltaMs</code></td><td>Milliseconds since the previous frame</td></tr>
       </tbody>
     </table>

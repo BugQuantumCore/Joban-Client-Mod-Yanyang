@@ -158,6 +158,7 @@
         <tr><td><code>door.flipped</code> · <code>door.open</code> · <code>door.blocked</code> · <code>door.doorwayMinX</code>…<code>doorwayMaxZ</code></td><td><code>door.flipped()</code> · <code>door.open()</code> · <code>door.blocked()</code> · <code>door.doorway_min()[0..2]</code> / <code>doorway_max()[0..2]</code></td></tr>
         <tr><td><code>door.value</code> · <code>door.state</code> (<code>"opening"</code>) / <code>door.stateCode</code></td><td><code>door.door_value()</code> · <code>door.getState()</code> / <code>door.state()</code> (<code>mtr::DoorState::OPENING</code>)</td></tr>
         <tr><td><code>door.elapsedMs</code> / <code>door.deltaMs</code></td><td><code>door.elapsed_millis()</code> / <code>door.frame_delta_millis()</code></td></tr>
+        <tr><td><code>door.openDurationMs</code> / <code>door.closeDurationMs</code> (<code>door_animation_time</code>)</td><td><code>door.open_millis()</code> / <code>door.close_millis()</code></td></tr>
         <tr><td><code>vehicle.stops</code></td><td><code>vehicle.stops()</code> (a <code>StopList</code>)</td></tr>
         <tr><td><code>ctx.drawCarModel(m, car, matrices)</code></td><td><code>ctx.draw_car_model(m, car, matrices)</code></td></tr>
         <tr><td><code>ctx.getCarBogieRenderManager(...).drawModel(...)</code></td><td><code>ctx.draw_bogie_model(m, car, bogie, matrices)</code></td></tr>
