@@ -46,6 +46,12 @@ configure(subprojects.findAll {it.name != 'rhino'}) {
         repositories {
                 mavenCentral()
                 maven { url "https://jitpack.io" }
+                // Official Fabric maven: intermediary, fabric-loader and
+                // fabric-api resolve from their canonical home instead of
+                // relying on repo.sleeping.town transparently proxying them
+                // (a hidden dependency that breaks any network where that
+                // host is unreachable — loom itself declares no repositories).
+                maven { url "https://maven.fabricmc.net/" }
                 // Offline/sandbox builds resolve kaleido-config from a locally
                 // rebuilt shadow jar (see local-maven/); in that case the
                 // network-blocked repo.sleeping.town must be excluded entirely,

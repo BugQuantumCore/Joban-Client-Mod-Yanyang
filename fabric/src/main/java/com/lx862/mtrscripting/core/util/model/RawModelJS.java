@@ -18,6 +18,23 @@ import java.util.Locale;
 public class RawModelJS {
     public final RawModel rawModel;
     public String renderType;
+    /**
+     * Source location tag for scripts (jsblock API compatibility).
+     *
+     * <p>Packs commonly tag a loaded/copy-modified model with the resource
+     * location it was loaded from (e.g.
+     * {@code model.sourceLocation = "mtr:k9ka/models/body.obj"}) — on a
+     * build without this member Rhino's {@code NativeJavaObject.put} fails
+     * with
+     * {@code EvaluatorException: RawModelJS has no public instance field or
+     * method named "sourceLocation"}, which aborts the whole vehicle
+     * script's parse and takes every scripted element of that pack with it
+     * (real-world report: K9KA pack, body.js line 13). The value is purely
+     * script-side bookkeeping as far as this engine is concerned — it is
+     * stored, echoed back to scripts and carried through copies, and never
+     * interpreted.</p>
+     */
+    public String sourceLocation;
 
     public RawModelJS() {
         this.rawModel = new RawModel();
@@ -69,7 +86,10 @@ public class RawModelJS {
             newModel.append(newMesh);
         });
 
-        return new RawModelJS(newModel);
+        final RawModelJS copy = new RawModelJS(newModel);
+        copy.renderType = this.renderType;
+        copy.sourceLocation = this.sourceLocation;
+        return copy;
     }
 
     public RawModelJS copyForMaterialChanges() {
@@ -85,7 +105,10 @@ public class RawModelJS {
             newModel.append(newMesh);
         });
 
-        return new RawModelJS(newModel);
+        final RawModelJS copy = new RawModelJS(newModel);
+        copy.renderType = this.renderType;
+        copy.sourceLocation = this.sourceLocation;
+        return copy;
     }
 
     public void replaceTexture(String oldTexture, String newTexture) {
