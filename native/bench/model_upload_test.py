@@ -156,7 +156,12 @@ public class ShaderInstance { }''',
     'net/minecraft/client/renderer/CompiledShaderProgram.java': '''package net.minecraft.client.renderer;
 public class CompiledShaderProgram { }''',
     'net/minecraft/client/renderer/MultiBufferSource.java': '''package net.minecraft.client.renderer;
-public interface MultiBufferSource { }''',
+public interface MultiBufferSource {
+        /* OptimizedModelWrapper's inline replay path begins a batch through
+           the frame's buffer source; headless, that path is never taken (the
+           frame context is only live inside MainRenderer.render). */
+        com.mojang.blaze3d.vertex.VertexConsumer getBuffer(RenderType renderType);
+}''',
     'org/mtr/mapping/tool/DummyClass.java': '''package org.mtr.mapping.tool;
 public class DummyClass { public static void logException(Exception e) {} }''',
     'com/lx862/jcm/mixin/mtrscripting/RawMeshAccessor.java': '''package com.lx862.jcm.mixin.mtrscripting;
@@ -263,6 +268,10 @@ def main():
     sources.append(fixture)
     for name in ('Face.java', 'Vertex.java', 'MaterialProperties.java', 'ShaderType.java', 'RawModel.java', 'OptimizedModelWrapper.java'):
         sources.append(mesh / name)
+    # OptimizedModelWrapper's inline replay path reads the live frame context
+    # published by the mtrpatch MainRendererMixin hook; headless, the context
+    # is never live so the deferred scheduleRender path is what compiles in.
+    sources.append(base / 'com/lx862/jcm/mod/render' / 'FrameRenderContext.java')
     model = base / 'com/lx862/mtrscripting/core/util/model'
     for name in ('ModelJS.java', 'RawModelJS.java', 'RawMeshBuilderJS.java'):
         sources.append(model / name)

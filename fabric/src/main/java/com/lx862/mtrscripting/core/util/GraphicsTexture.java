@@ -42,6 +42,9 @@ public class GraphicsTexture implements Closeable {
             new java.util.concurrent.atomic.AtomicBoolean();
     /** Yanyang/diag: log-only counter for texture registrations. */
     private static final java.util.concurrent.atomic.AtomicInteger DIAG_TEXTURES = new java.util.concurrent.atomic.AtomicInteger();
+    /** Yanyang/diag (build.130+): one-shot per texture for the first native upload sample. */
+    private static final java.util.Set<String> DIAG_SAMPLES =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     public final ResourceLocation identifier;
 
     public final BufferedImage bufferedImage;
@@ -64,33 +67,52 @@ public class GraphicsTexture implements Closeable {
         // GlStateManager/NativeImage/TextureManager calls stay — VulkanMod patches those.
         this.swapChannelsInSoftware = org.mtr.client.VulkanCompat.isVulkanModActive();
 
-        Minecraft.getInstance().execute(() -> {
-            if (!swapChannelsInSoftware) {
-                // Use GL Swizzle to remap color. MC's NativeImage is BGRA
-                int prevTextureBinding = GL33.glGetInteger(GL33.GL_TEXTURE_BINDING_2D);
-                GlStateManager._bindTexture(this.dynamicTexture.getId());
-                GL33.glTexParameteriv(GL33.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_RGBA,
-                        new int[] { GL33.GL_BLUE, GL33.GL_GREEN, GL33.GL_RED, GL33.GL_ALPHA });
-                GlStateManager._bindTexture(prevTextureBinding);
-            }
-
-            // Register the texture to MC!
-            Minecraft.getInstance().getTextureManager().register(identifier, this.dynamicTexture);
-            /* Yanyang/diag: one-shot breadcrumb proving the texture object
-               reached the TextureManager (a script drawing against an
-               unregistered identifier renders as missingno, not nothing —
-               but a never-executed registration task IS invisible). */
-            if (DIAG_TEXTURES.incrementAndGet() <= 3) {
-                com.lx862.jcm.mod.util.JCMLogger.info(
-                        "[JCM][diag] GraphicsTexture #{} registered: {} ({}x{}, swizzle={})",
-                        DIAG_TEXTURES.get(), identifier, width, height,
-                        swapChannelsInSoftware ? "software" : "gl");
-            }
-        });
+        /* Register synchronously when already on the render thread (the
+           native vehicle path creates its canvases from an FFM upcall that
+           runs exactly there). A queued Minecraft.execute task leaves the
+           texture unregistered for the rest of THIS frame — every RenderType
+           bound to the identifier in that window resolves through
+           TextureManager.getTexture, which eagerly registers a SimpleTexture
+           (a pack resource lookup) under our id and swaps in the missing
+           texture. Although a later register() overwrites the entry, the draw
+           that raced samples the missing texture, and any mid-frame
+           task-pump hiccup stretches that window arbitrarily. Off the render
+           thread (JS scripts on executor threads) the task indirection is
+           still required. */
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
+            registerWithMinecraft();
+        } else {
+            Minecraft.getInstance().execute(this::registerWithMinecraft);
+        }
         bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         graphics = bufferedImage.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+    }
+
+    /** Render-thread side of the constructor: GL swizzle (non-Vulkan backends) + TextureManager registration. */
+    private void registerWithMinecraft() {
+        if (!swapChannelsInSoftware) {
+            // Use GL Swizzle to remap color. MC's NativeImage is BGRA
+            int prevTextureBinding = GL33.glGetInteger(GL33.GL_TEXTURE_BINDING_2D);
+            GlStateManager._bindTexture(this.dynamicTexture.getId());
+            GL33.glTexParameteriv(GL33.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_RGBA,
+                    new int[] { GL33.GL_BLUE, GL33.GL_GREEN, GL33.GL_RED, GL33.GL_ALPHA });
+            GlStateManager._bindTexture(prevTextureBinding);
+        }
+
+        // Register the texture to MC!
+        Minecraft.getInstance().getTextureManager().register(identifier, this.dynamicTexture);
+        /* Yanyang/diag: one-shot breadcrumb proving the texture object
+           reached the TextureManager (a script drawing against an
+           unregistered identifier renders as missingno, not nothing —
+           but a never-executed registration task IS invisible). */
+        if (DIAG_TEXTURES.incrementAndGet() <= 3) {
+            com.lx862.jcm.mod.util.JCMLogger.info(
+                    "[JCM][diag] GraphicsTexture #{} registered: {} ({}x{}, swizzle={})",
+                    DIAG_TEXTURES.get(), identifier, width, height,
+                    swapChannelsInSoftware ? "software" : "gl");
+        }
     }
 
     public GraphicsTexture fullAA() {
@@ -300,6 +322,17 @@ public class GraphicsTexture implements Closeable {
         final int[] pixels = ((DataBufferInt) bufferedImage.getRaster().getDataBuffer()).getData();
         com.lx862.jcm.nativeapi.NativePixelBuffer.copy(source, byteOffset, sourceStride,
                 sourceX, sourceY, pixels, width, dstX, dstY, w, h);
+        /* Yanyang/diag (build.130+): one-shot per texture — sample the centre
+           of the first uploaded rect AFTER the copy. entityCutout discards
+           alpha < 0.1, so a canvas whose painted pixels carry alpha 0 renders
+           as nothing while every pipeline breadcrumb stays green; this line
+           makes the actual content visible in the log. */
+        if (DIAG_SAMPLES.add(identifier.toString())) {
+            final int sx = Math.min(width - 1, Math.max(0, dstX + w / 2));
+            final int sy = Math.min(height - 1, Math.max(0, dstY + h / 2));
+            JCMLogger.info("[JCM][diag] GraphicsTexture first upload sample: {} rect=({},{},{}x{}) centreARGB={}",
+                    identifier, dstX, dstY, w, h, String.format("%08X", pixels[sy * width + sx]));
+        }
         upload(dstX, dstY, w, h);
     }
 

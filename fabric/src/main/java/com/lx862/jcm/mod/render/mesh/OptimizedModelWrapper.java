@@ -1,14 +1,18 @@
 package com.lx862.jcm.mod.render.mesh;
 
+import com.lx862.jcm.mod.render.FrameRenderContext;
 import com.lx862.jcm.mod.util.JCMLogger;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Vector3f;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.model.NewOptimizedModel;
 import org.mtr.model.StoredVertexData;
 import org.mtr.render.MainRenderer;
+import org.mtr.render.MoreRenderLayers;
 import org.mtr.render.QueuedRenderLayer;
 import org.mtr.render.StoredMatrixTransformations;
 import org.mtr.resource.RenderStage;
@@ -19,44 +23,38 @@ import org.mtr.resource.RenderStage;
  * the batched map produced by {@link NewOptimizedModelGroup#build}, rendered
  * through {@link MainRenderer#renderModel}.
  *
- * <h2>Buffered replay and the QUADS-mode root cause (2026-11-27)</h2>
+ * <h2>Inline emission (2026-11-30) and the QUADS-mode fix (2026-11-27)</h2>
  *
  * <p>Script models are TRIANGLES-mode streams (3 vertices per face, 6 with the
  * double-sided reverse copy — see {@link RawMesh#upload}). MTR's scheduled
- * render path, however, resolves every {@code QueuedRenderLayer} to a
- * QUADS-mode {@code RenderType} ({@code RenderType.entityCutout} &amp; co.
- * via {@code MoreRenderLayers}), and a {@code BufferBuilder} in QUADS mode
- * interprets its vertex stream in groups of four. A raw 3-vertices-per-face
- * triangle stream appended there is regrouped into 4-vertex chunks — the
- * first quad spans two triangles and everything after is sheared fragments,
- * which is the same corruption MTR-Yanyang 4.1.0-beta-2.yanyang.19's
- * multi-instance batching inflicted on its own OBJ rails (fixed upstream in
- * yanyang.20 by replaying OBJ meshes as degenerate quads and probing the
- * layer mode at runtime).</p>
+ * render path resolves every {@code QueuedRenderLayer} to a QUADS-mode
+ * {@code RenderType} ({@code RenderType.entityCutout} &amp; co. via
+ * {@code MoreRenderLayers}), and a {@code BufferBuilder} in QUADS mode
+ * interprets its vertex stream in groups of four — a raw triangle stream
+ * appended there is sheared into fragments. The replay therefore emits each
+ * triangle as a <b>degenerate quad</b> (v0, v1, v2, v2), exactly like MTR
+ * yanyang.20's own {@code QuadReplayRecorder} does for its multi-instance
+ * OBJ meshes.</p>
  *
- * <p>That mode mismatch is the root cause of the "scripts load, replay,
- * queue — but nothing displays" reports on EVERY backend:</p>
- * <ul>
- *   <li><b>Plain OpenGL</b> (Sodium/Iris/vanilla): the buffered replay
- *   appended raw triangle streams into those QUADS-mode consumers — the
- *   buffered path itself was broken from the day it shipped;</li>
- *   <li><b>VulkanMod + Beryl</b>: the [wrvk] native recorder stays off under
- *   Beryl, so {@code MainRenderer.renderModel}'s GL drain draws the models —
- *   and yanyang.19's multi-instance batching (engaged from 3 instances — a
- *   6-car train queues every script model 6 times) replays the same triangle
- *   streams into the same QUADS-mode scheduled buffers.</li>
- * </ul>
+ * <p><b>Inline vs deferred.</b> The 2026-11-27 deferred replay (emitting
+ * inside {@code MainRenderer.scheduleRender} callbacks drained at the tail of
+ * {@code MainRenderer.render}) was verified end-to-end against the actual
+ * yanyang.20 bytecode — callbacks invoked, no failures logged, emission
+ * contract-identical to MTR's own — yet the reporting setup (VulkanMod +
+ * Beryl, yanyang.20) still showed zero script pixels, on this path (build.129)
+ * exactly as on the immediate {@code renderModel} path before it (build.124).
+ * The one structural difference left between a script quad and every draw
+ * that provably renders on that setup (vanilla entities, MTR's own vehicle
+ * models) was <b>when</b> the draw is issued: mid-frame, synchronously, from
+ * inside the render call — not re-entered from a deferred callback after the
+ * entity phase. The replay now emits <b>inline</b>, through the frame's own
+ * {@code MultiBufferSource} captured by {@link FrameRenderContext}, at the
+ * moment the replay runs (inside {@code RenderVehicles.render}); the deferred
+ * scheduled path remains as the fallback (context absent, or
+ * {@code -Djsblock.forceDeferredModelPath=true}).</p>
  *
- * <p>The replay now emits each triangle as a <b>degenerate quad</b>
- * (v0, v1, v2, v2 — the zero-area tail triangle is discarded by the
- * rasterizer), mirroring MTR's own yanyang.20 fix, and the buffered path is
- * used on every backend except Radiance (whose captured drain tessellates
- * the model's own TRIANGLES mode and is proven correct). The vertices land
- * in the frame's {@code MultiBufferSource} exactly like every MTR-scheduled
- * quad and every vanilla entity — the path Sodium/Iris/ImmediatelyFast-style
- * stacks and VulkanMod's translated pipelines are built to handle. The GL
- * models are still built and closed exactly as before (dual-path). Pass
- * {@code -Djsblock.forceImmediateModelPath=true} to A/B test against the
+ * <p>The GL models are still built and closed exactly as before (dual-path).
+ * {@code -Djsblock.forceImmediateModelPath=true} A/B tests against the legacy
  * {@code renderModel} path.</p>
  */
 public final class OptimizedModelWrapper {
@@ -80,6 +78,11 @@ public final class OptimizedModelWrapper {
                         java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
         /** Yanyang/diag (build.122+): one-shot proof that the drain actually INVOKED a scheduled emission. */
         private static final java.util.Set<String> DIAG_DRAINED_LOGGED =
+                        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+        /** Yanyang/diag (build.130+): one-shot proof of an INLINE emission, with the
+         * world-space position of the first vertex — pinpoints placement from the
+         * log alone if anything is still invisible. */
+        private static final java.util.Set<String> DIAG_INLINE_LOGGED =
                         java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
         public OptimizedModelWrapper(Object2ObjectOpenHashMap<RenderStage, ObjectArrayList<NewOptimizedModel>> models) {
@@ -112,7 +115,7 @@ public final class OptimizedModelWrapper {
 
         /**
          * @return true when script models should replay through the frame's
-         * scheduled buffer source instead of {@code MainRenderer.renderModel}'s
+         * buffer source instead of {@code MainRenderer.renderModel}'s
          * VAO/captured drain. That is every backend EXCEPT Radiance: plain
          * OpenGL (the raw VAO draw fights Sodium/Iris-style stacks) and the
          * whole VulkanMod family — with Beryl active the [wrvk] recorder is
@@ -137,7 +140,7 @@ public final class OptimizedModelWrapper {
                         if (!decisionLogged) {
                                 decisionLogged = true;
                                 JCMLogger.info("[JCM][diag] model draw path decision: {} (radiance={}, vulkanMod={})",
-                                                decision ? "buffered (scheduled QUADS-safe replay)" : "immediate (renderModel)",
+                                                decision ? "buffered (QUADS-safe replay)" : "immediate (renderModel)",
                                                 org.mtr.client.VulkanCompat.isRadianceActive(),
                                                 org.mtr.client.VulkanCompat.isVulkanModActive());
                         }
@@ -146,17 +149,59 @@ public final class OptimizedModelWrapper {
         }
 
         /**
-         * Buffered replay: one scheduled render per (stage, texture) bucket,
-         * each emitting its retained vertices through the frame's
-         * {@code VertexConsumer} against the caller's transform — the same
-         * drain every MTR-scheduled quad takes (see MainRenderer's
-         * CURRENT_RENDERS flush).
+         * The RenderType a queued render layer resolves to — the exact mapping
+         * MTR's own drain pass uses (verified against the yanyang.18 source
+         * and the yanyang.20 bytecode; the enum's declaration order changed
+         * between the two, so this MUST switch on the value, never the
+         * ordinal).
+         */
+        private static RenderType renderLayerFor(QueuedRenderLayer queuedRenderLayer, ResourceLocation texture) {
+                switch (queuedRenderLayer) {
+                        case LIGHT:
+                                return MoreRenderLayers.getLight(texture, false);
+                        case LIGHT_TRANSLUCENT:
+                                return MoreRenderLayers.getLight(texture, true);
+                        case LIGHT_2:
+                                return MoreRenderLayers.getLight2(texture);
+                        case INTERIOR:
+                                return MoreRenderLayers.getInterior(texture);
+                        case INTERIOR_TRANSLUCENT:
+                                return MoreRenderLayers.getInteriorTranslucent(texture);
+                        case EXTERIOR:
+                                return MoreRenderLayers.getExterior(texture);
+                        case EXTERIOR_TRANSLUCENT:
+                                return MoreRenderLayers.getExteriorTranslucent(texture);
+                        case LINES:
+                        default:
+                                /* Unreachable for model data (RenderStage never maps to
+                                 * LINES), and RenderType.lines() is LINES-mode with the
+                                 * POSITION_COLOR_NORMAL format — emitting NEW_ENTITY
+                                 * vertices into it would throw mid-frame. Fall back to a
+                                 * format-compatible layer instead of crashing. */
+                                return MoreRenderLayers.getExterior(texture);
+                }
+        }
+
+        /**
+         * Buffered replay: one draw per (stage, texture) bucket, each emitting
+         * its retained vertices through the frame's {@code VertexConsumer}
+         * against the caller's transform.
          *
-         * <p><b>Primitive-mode contract:</b> the scheduled flush resolves the
-         * bucket's {@link QueuedRenderLayer} to a QUADS-mode {@code RenderType}
-         * (entityCutout &amp; co.), and a QUADS {@code BufferBuilder} groups its
-         * stream in fours. The retained lists are TRIANGLES streams (3
-         * vertices per face, 6 with the double-sided reverse copy), so each
+         * <p><b>Inline first:</b> when the replay runs synchronously inside
+         * {@code MainRenderer.render} (the vehicle path does — the replay is
+         * invoked from {@code RenderVehicles.render}), the quads are emitted
+         * immediately through the frame's own buffer source, mirroring the
+         * timing of every draw that provably works on the reporting setup
+         * (vanilla entities, MTR's own vehicle models). Otherwise (or with
+         * {@code -Djsblock.forceDeferredModelPath=true}) the vertices are
+         * emitted from a {@link MainRenderer#scheduleRender} callback drained
+         * at the tail of {@code MainRenderer.render} — the previous
+         * behaviour, kept as the fallback and for A/B testing.</p>
+         *
+         * <p><b>Primitive-mode contract:</b> the resolved RenderType is
+         * QUADS-mode (entityCutout &amp; co.), and a QUADS {@code BufferBuilder}
+         * groups its stream in fours. The retained lists are TRIANGLES streams
+         * (3 vertices per face, 6 with the double-sided reverse copy), so each
          * triangle is emitted as a <b>degenerate quad</b> (v0, v1, v2, v2) —
          * the same replay MTR yanyang.20 uses for its own OBJ meshes. The
          * zero-area v0v2v2 tail triangle is discarded by the rasterizer, and
@@ -166,26 +211,76 @@ public final class OptimizedModelWrapper {
                 bufferedVertices.forEach((renderStage, textures) -> {
                         final QueuedRenderLayer queuedRenderLayer = renderStage.queuedRenderLayer;
                         final int bakedLight = renderStage.isFullBrightness ? LightTexture.FULL_BRIGHT : toPackedLight(light);
+                        final boolean inline = FrameRenderContext.isLive()
+                                        && !Boolean.getBoolean("jsblock.forceDeferredModelPath")
+                                        && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
                         textures.forEach((texture, vertices) -> {
-                                if (DIAG_PATH_LOGGED.add(renderStage + ":" + texture)) {
-                                        JCMLogger.info("[JCM][diag] model draw path: buffered (degenerate-quad replay, doubleSided={}) — stage={}, texture={}, triangles={}({} vertices)",
-                                                        com.lx862.jcm.mod.render.mesh.RawMesh.isDoubleSidedEmission(), renderStage, texture, vertices.size() / 3, vertices.size());
+                                if (inline) {
+                                        emitInline(renderStage, texture, vertices, storedMatrixTransformations, bakedLight);
+                                } else {
+                                        emitDeferred(renderStage, queuedRenderLayer, texture, vertices, storedMatrixTransformations, bakedLight);
                                 }
-                                MainRenderer.scheduleRender(texture, false, queuedRenderLayer, (poseStack, vertexConsumer, offset) -> {
-                                        if (DIAG_DRAINED_LOGGED.add(renderStage + ":" + texture)) {
-                                                JCMLogger.info("[JCM][diag] model draw path: buffered DRAINED (degenerate-quad replay, doubleSided={}) — stage={}, texture={}, triangles={}({} vertices)",
-                                                                com.lx862.jcm.mod.render.mesh.RawMesh.isDoubleSidedEmission(), renderStage, texture, vertices.size() / 3, vertices.size());
-                                        }
-                                        storedMatrixTransformations.transform(poseStack, offset);
-                                        try {
-                                                final com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
-                                                emitTriangleStreamAsDegenerateQuads(pose, vertexConsumer, vertices, bakedLight);
-                                        } finally {
-                                                poseStack.popPose();
-                                        }
-                                });
                         });
                 });
+        }
+
+        /**
+         * Inline emission: transform, emit, restore — against the frame's live
+         * matrix stack and buffer source. The buffer the {@code getBuffer}
+         * call begins stays pending exactly like a vanilla entity's batch and
+         * is flushed by the frame's normal {@code endBatch} (or by the next
+         * different-type batch begun through the same source).
+         */
+        private static void emitInline(RenderStage renderStage, ResourceLocation texture,
+                        ObjectArrayList<StoredVertexData> vertices, StoredMatrixTransformations storedMatrixTransformations, int bakedLight) {
+                final RenderType renderLayer = renderLayerFor(renderStage.queuedRenderLayer, texture);
+                final com.mojang.blaze3d.vertex.PoseStack poseStack = FrameRenderContext.matrixStack();
+                poseStack.pushPose();
+                try {
+                        storedMatrixTransformations.transform(poseStack, FrameRenderContext.offset());
+                        final com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
+                        if (DIAG_INLINE_LOGGED.add(renderStage + ":" + texture)) {
+                                JCMLogger.info("[JCM][diag] model draw path: INLINE (degenerate-quad, doubleSided={}) — stage={}, texture={}, triangles={}({} vertices), firstVertexWorld={}",
+                                                RawMesh.isDoubleSidedEmission(), renderStage, texture,
+                                                vertices.size() / 3, vertices.size(), describeWorldVertex(pose, vertices));
+                        }
+                        emitTriangleStreamAsDegenerateQuads(pose, FrameRenderContext.consumers().getBuffer(renderLayer), vertices, bakedLight);
+                } finally {
+                        poseStack.popPose();
+                }
+        }
+
+        /** Deferred emission — the scheduleRender callback drained at MainRenderer.render's tail. */
+        private static void emitDeferred(RenderStage renderStage, QueuedRenderLayer queuedRenderLayer, ResourceLocation texture,
+                        ObjectArrayList<StoredVertexData> vertices, StoredMatrixTransformations storedMatrixTransformations, int bakedLight) {
+                if (DIAG_PATH_LOGGED.add(renderStage + ":" + texture)) {
+                        JCMLogger.info("[JCM][diag] model draw path: buffered (deferred degenerate-quad replay, doubleSided={}) — stage={}, texture={}, triangles={}({} vertices)",
+                                        RawMesh.isDoubleSidedEmission(), renderStage, texture, vertices.size() / 3, vertices.size());
+                }
+                MainRenderer.scheduleRender(texture, false, queuedRenderLayer, (poseStack, vertexConsumer, offset) -> {
+                        if (DIAG_DRAINED_LOGGED.add(renderStage + ":" + texture)) {
+                                JCMLogger.info("[JCM][diag] model draw path: buffered DRAINED (deferred degenerate-quad replay, doubleSided={}) — stage={}, texture={}, triangles={}({} vertices)",
+                                                RawMesh.isDoubleSidedEmission(), renderStage, texture, vertices.size() / 3, vertices.size());
+                        }
+                        storedMatrixTransformations.transform(poseStack, offset);
+                        try {
+                                final com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
+                                emitTriangleStreamAsDegenerateQuads(pose, vertexConsumer, vertices, bakedLight);
+                        } finally {
+                                poseStack.popPose();
+                        }
+                });
+        }
+
+        /** Diagnostic: the first retained vertex transformed into world (camera-relative) space. */
+        private static String describeWorldVertex(com.mojang.blaze3d.vertex.PoseStack.Pose pose, ObjectArrayList<StoredVertexData> vertices) {
+                if (vertices.isEmpty()) {
+                        return "(empty)";
+                }
+                final StoredVertexData first = vertices.get(0);
+                final Vector3f world = new Vector3f(first.x(), first.y(), first.z());
+                pose.pose().transformPosition(world);
+                return String.format(java.util.Locale.ROOT, "(%.2f, %.2f, %.2f)", world.x, world.y, world.z);
         }
 
         /**
