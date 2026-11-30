@@ -127,7 +127,12 @@ public class Vec3 {
     'com/mojang/blaze3d/vertex/PoseStack.java': '''package com.mojang.blaze3d.vertex;
 import net.minecraft.world.phys.Vec3;
 public class PoseStack {
-        public static final class Pose { }
+        /* pose() feeds OptimizedModelWrapper's placement diagnostic
+           (firstVertexWorld); joml is on the test classpath. */
+        public static final class Pose {
+                private final org.joml.Matrix4f matrix = new org.joml.Matrix4f();
+                public org.joml.Matrix4f pose() { return matrix; }
+        }
         public void pushPose() {}
         public void popPose() {}
         public void translate(double x, double y, double z) {}
