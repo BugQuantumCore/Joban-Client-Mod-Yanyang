@@ -235,7 +235,15 @@ public final class OptimizedModelWrapper {
                         ObjectArrayList<StoredVertexData> vertices, StoredMatrixTransformations storedMatrixTransformations, int bakedLight) {
                 final RenderType renderLayer = renderLayerFor(renderStage.queuedRenderLayer, texture);
                 final com.mojang.blaze3d.vertex.PoseStack poseStack = FrameRenderContext.matrixStack();
-                poseStack.pushPose();
+                /* transform() pushes exactly ONE pose and the caller pops it — the
+                   contract of every drain inside MTR itself (MainRenderer.renderModel
+                   and the scheduleRender drain both pair each transform with a
+                   single popPose; QuadDrawCall's scheduled path pairs them the same
+                   way). The pushPose that used to be here added a SECOND, unpaired
+                   push per emission: one leaked pose per quad on the frame's own
+                   PoseStack, so the first frame with an inline emission tripped
+                   vanilla's end-of-renderLevel "Pose stack not empty" check and
+                   crashed the client (the build.144 entry-world report). */
                 try {
                         storedMatrixTransformations.transform(poseStack, FrameRenderContext.offset());
                         final com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
