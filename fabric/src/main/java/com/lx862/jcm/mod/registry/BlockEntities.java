@@ -26,7 +26,13 @@ public final class BlockEntities {
     public static final ObjectHolder<BlockEntityType<KCRStationNameSignBlockEntity>> KCR_STATION_NAME_SIGN_STATION_COLOR = JCMRegistry.registerBlockEntity("kcr_name_sign_station_color", (blockPos, blockState) -> new KCRStationNameSignBlockEntity(blockPos, blockState, true), Blocks.KCR_STATION_NAME_SIGN_STATION_COLOR);
     public static final ObjectHolder<BlockEntityType<LCDPIDSBlockEntity>> LCD_PIDS = JCMRegistry.registerBlockEntity("pids_4a", LCDPIDSBlockEntity::new, Blocks.LCD_PIDS);
     public static final ObjectHolder<BlockEntityType<PIDSProjectorBlockEntity>> PIDS_PROJECTOR = JCMRegistry.registerBlockEntity("pids_projector", PIDSProjectorBlockEntity::new, Blocks.PIDS_PROJECTOR);
-    public static final ObjectHolder<BlockEntityType<PIDS1ABlockEntity>> PIDS_1A = JCMRegistry.registerBlockEntity("pids_4", PIDS1ABlockEntity::new, Blocks.PIDS_1A);
+    // MTR 4.1 registers addon content through RegistryServer, which places every id in the
+    // mtr: namespace (MTRNeoForge.BLOCK_ENTITY_TYPES / BuiltInRegistries under MTR.MOD_ID).
+    // MTR's own vertical PIDS already owns "pids_4" (BlockEntityTypes.PIDS_VERTICAL_1), so
+    // reusing it here made NeoForge's DeferredRegister throw "Duplicate registration pids_4"
+    // at startup (crash report 2026-12-02) and silently clobbered the type on Fabric.
+    // "pids_1a" matches this block's registry id and cannot collide with MTR's pids_1..4 set.
+    public static final ObjectHolder<BlockEntityType<PIDS1ABlockEntity>> PIDS_1A = JCMRegistry.registerBlockEntity("pids_1a", PIDS1ABlockEntity::new, Blocks.PIDS_1A);
     public static final ObjectHolder<BlockEntityType<RVPIDSBlockEntity>> RV_PIDS = JCMRegistry.registerBlockEntity("pids_5", RVPIDSBlockEntity::new, Blocks.RV_PIDS);
     public static final ObjectHolder<BlockEntityType<RVPIDSSIL1BlockEntity>> RV_PIDS_SIL_1 = JCMRegistry.registerBlockEntity("pids_rv_sil", RVPIDSSIL1BlockEntity::new, Blocks.RV_PIDS_SIL_1);
     public static final ObjectHolder<BlockEntityType<RVPIDSSIL2BlockEntity>> RV_PIDS_SIL_2 = JCMRegistry.registerBlockEntity("pids_rv_sil_2", RVPIDSSIL2BlockEntity::new, Blocks.RV_PIDS_SIL_2);
