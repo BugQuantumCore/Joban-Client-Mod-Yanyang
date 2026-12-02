@@ -1,17 +1,19 @@
-JCM Yanyang **2.3.0-1.0.0 正式版**，基于上游 JCM v2.3.0。
+JCM Yanyang **2.3.0-1.0.2**：首个同时覆盖 MTR 4.0.x 与 4.1.x 的版本，两个系列的全部 jar 发布在同一个 Release 中，文件名已注明对应的 MTR 系列。
 
-## 主要更新
+## 更新内容
 
-- 新增屏蔽门 JS / C++ 脚本：玻璃与顶部面板可绑定专用脚本或脚本化 PIDS 预设，支持连续面板画布、服务端保存与同步，以及车站、线路、到站和门状态数据。
-- 修复屏蔽门朝向与上下半块分组、长段画布、门状态匹配、绑定同步和切换世界后的缓存问题；改进背板边界、渲染异常恢复与资源重载清理。
-- 加固脚本资源生命周期、文件访问与原生桥边界校验，修复重复站台、终点信息及模型向量顶点坐标，并改善文档站点的导航、复制与移动端交互。
+- 新增 MTR 4.1.x 支持（MC 1.21.1 / 1.21.4，Fabric / NeoForge），依赖 MTR-Yanyang 4.1.0-beta-2.yanyang.20
+- 修复车辆脚本内容渲染到列车下方且倒置的问题（4.1.x）
+- 修复进入世界首帧 "Pose stack not empty" 崩溃（4.1.x）
+- 修复进入世界或远距离传送后脚本仅能获取有限停站数据的问题（两个系列）
+- MTR 4.0.x 新增：天气 API、脚本数据存储、快车/隐藏线路/信号 API、自定义开关门动画（door_animation_time）、模型着色、脚本热重载等
+- 多项网络包与脚本引擎稳定性加固
 
 ## 下载与兼容
 
-提供 **12 个 jar**：Minecraft **1.17.1、1.18.2、1.19.2、1.19.4、1.20.1、1.20.4**，各含 Fabric / Forge 版本；另附 **native SDK zip**。
+- `*-mtr4.0.x+<MC 版本>.jar`：MTR 4.0.x（Fabric / Forge，MC 1.17.1–1.20.4）
+- `*-mtr4.1.x+<MC 版本>.jar`：MTR 4.1.x（Fabric / NeoForge，MC 1.21.1 / 1.21.4）
 
-每个 jar 内置八个平台的原生桥：Windows、Linux、macOS 的 x64 / ARM64，以及 Android ARM64、iOS ARM64。C++ 资源包需提供对应平台的脚本模块。
-
-依赖 **MTR 4.0.5 ≤ 版本 < 4.1**；Fabric 版另需 Fabric API。与原版 JCM 共用 `jsblock`，**只能安装其中一个**。实际画面仍受资源包、光影及运行环境影响。
+与原版 JCM 共用 `jsblock`，**只能安装其中一个**；Fabric 版另需 Fabric API。
 
 [开发文档](https://bugquantumcore.github.io/Joban-Client-Mod-Yanyang/) · [完整更新日志](https://github.com/BugQuantumCore/Joban-Client-Mod-Yanyang/blob/main/CHANGELOG.md)
