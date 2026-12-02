@@ -100,15 +100,13 @@ jobs:
             platform: android-arm64
             cross: android
             cmake-arch: -DCMAKE_ANDROID_ABI=arm64-v8a
-          # iOS cross-compiles against the iPhoneOS SDK, which ships in the
-          # arm runner's Xcode too — and ctest is already skipped for cross
-          # legs. The 2026-10-28/30 macos-latest (arm) provisioning outage
-          # that forced the macos-15-intel pin has cleared; build on the arm
-          # image again (user-requested runner).
-          - os: macos-latest
-            platform: ios-arm64
-            cross: ios
-            cmake-arch: -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          # ios-arm64 is built once, by the macos-15-intel cross leg above
+          # (same matrix as main's Release Build). A second ios-arm64 leg on
+          # macos-latest used to sit here; it produced the identical
+          # native-ios-arm64 artifact and only added a dependency on the
+          # hosted macOS ARM fleet, which in the 2026-11-25..12-02 outage
+          # never received a runner — the queued job was cancelled after
+          # 15 minutes and skipped build/sdk/publish (run 46917836938).
     runs-on: ${{ matrix.os }}
     env:
       NATIVE_TEST_PLATFORM: ${{ matrix.platform }}
