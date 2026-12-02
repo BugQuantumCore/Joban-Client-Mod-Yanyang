@@ -679,6 +679,14 @@ public final class NativeVehicleDriver {
         if (world == null) return;
         if (!TRACED.contains(TRACE_REPLAYING)) traceOnce(TRACE_REPLAYING, "id=" + vehicle.getHexId(), "car=" + carNumber);
         final StoredMatrixTransformations transform = storedMatrixTransformations.copy();
+        /* Cancel MTR 4.1's extra car-body X flip — see the same comment in
+           BuiltVehicleModelHolderMixin. MTR 4.1's RenderVehicles appends one
+           more rotateXDegrees(180) to the car transform than 4.0.5 did, and
+           the script replay chain below it (translate + the RenderDrawCall
+           ±180 script-space wrap + build-time-negated vertices) is the
+           4.0.5 convention; without this cancel every native panel renders
+           below the car and upside down (the 2026-12-02 report). */
+        transform.add(gh -> gh.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180)));
         transform.add(gh -> gh.translate(0, -1, 0));
         manager.invoke(world, transform, Direction.NORTH, light);
         State state=STATES.get(key(vehicle.getHexId(),scriptId));

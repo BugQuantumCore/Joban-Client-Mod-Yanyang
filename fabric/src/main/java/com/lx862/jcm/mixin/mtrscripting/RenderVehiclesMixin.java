@@ -233,7 +233,20 @@ public class RenderVehiclesMixin {
         VehicleCar vehicleCar = vehicle.vehicleExtraData.immutableVehicleCars.get(carNumber);
         String scriptGroupId = MtrScriptingResourceManager.vehicle.getVehicleScriptEntryId(vehicleCar.getVehicleId());
         if(scriptGroupId == null) return;
-        com.lx862.jcm.nativeapi.NativeVehicleDriver.invokeBogie(vehicle,scriptGroupId,carNumber,bogieIndex,storedMatrixTransformations,absoluteVehicleCarPositionAndRotation.light);
+
+        /* Cancel MTR 4.1's extra bogie X flip — same reasoning as the car-body
+           cancel in BuiltVehicleModelHolderMixin: the captured bogie
+           StoredMatrixTransformations local carries one more
+           rotateXDegrees(180) than MTR 4.0.5's bogie transform did (MTR 4.1's
+           RenderVehicles adds it right after getStoredMatrixTransformations,
+           before queueBogie), while the script replay chain below is the
+           4.0.5 convention. Without the cancel, bogie script content renders
+           mirrored through the bogie's X axis — below the bogie and upside
+           down. rotX(180) twice is the identity. */
+        final StoredMatrixTransformations bogieTransform = storedMatrixTransformations.copy();
+        bogieTransform.add(gh -> gh.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180)));
+
+        com.lx862.jcm.nativeapi.NativeVehicleDriver.invokeBogie(vehicle,scriptGroupId,carNumber,bogieIndex,bogieTransform,absoluteVehicleCarPositionAndRotation.light);
 
         ScriptInstance<?> scriptInstance = MTRContentScripting.getScriptManager().getInstanceManager().getInstance(new UniqueKey("vehicle", vehicle.getHexId(), scriptGroupId));
         if(!(scriptInstance instanceof VehicleScriptInstance)) return;
@@ -241,7 +254,7 @@ public class RenderVehiclesMixin {
         Level world = (Level)Minecraft.getInstance().level;
         List<ScriptRenderManager> bogieRenderManagers = ((VehicleScriptInstance)scriptInstance).capturedScriptCalls.carBogieRenderers.get(carNumber);
         if(bogieRenderManagers != null && bogieIndex < bogieRenderManagers.size()) {
-            bogieRenderManagers.get(bogieIndex).invoke(world, storedMatrixTransformations.copy(), Direction.NORTH, absoluteVehicleCarPositionAndRotation.light);
+            bogieRenderManagers.get(bogieIndex).invoke(world, bogieTransform.copy(), Direction.NORTH, absoluteVehicleCarPositionAndRotation.light);
         }
     }
 }

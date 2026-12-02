@@ -62,6 +62,18 @@ public abstract class BuiltVehicleModelHolderMixin {
         ScriptSoundManager carSoundManager = ((VehicleScriptInstance) scriptInstance).capturedScriptCalls.carSoundManagers.get(carNumber);
 
         StoredMatrixTransformations newTransform = storedMatrixTransformations.copy();
+        /* Cancel MTR 4.1's extra car-body X flip. MTR 4.0.x's car transform
+           (getStoredMatrixTransformations) ended at rotZ; MTR 4.1's
+           RenderVehicles appends Drawing.rotateXDegrees(matrixStack, 180)
+           after it (one more 180-degree X rotation than 4.0.5), and MTR's own
+           4.1 model pipeline compensates at model build. The script replay
+           chain (this copy + translate + the RenderDrawCall ±180 script-space
+           wrap + build-time-negated script vertices) is the 4.0.5 convention,
+           so without cancelling that flip here every scripted panel renders
+           mirrored through the car's X axis — below the car and upside down
+           (the 2026-12-02 report). rotX(180) twice is the identity, so this
+           restores the exact 4.0.5 net transform. */
+        newTransform.add(gh -> gh.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180)));
         newTransform.add(gh -> gh.translate(0, -1, 0)); // Replicate behaviour from MTR 3
 
         Level world = Minecraft.getInstance().level;
