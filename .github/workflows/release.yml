@@ -69,10 +69,29 @@ jobs:
             platform: macos-x64
             java-arch: x64
             cmake-arch: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          - os: macos-latest
+          # 2026-12-02: the 2026-11-25 hosted macOS ARM64 capacity outage is
+          # still ongoing (run 46887469924: both macos-latest legs received
+          # "The runner has received a shutdown signal" mid-build and were
+          # auto-cancelled). Use the same mitigation main's Release Build
+          # shipped on 2026-11-25: cross-compile from the intel image —
+          # CMAKE_OSX_ARCHITECTURES=arm64 produces the identical dylib from
+          # either host. Marked cross so the JVM ctest suite is skipped (an
+          # x64 host cannot execute arm64 images); ARM64 JVM integration
+          # stays covered natively by the linux-arm64 leg. Restore the arm
+          # runner once the fleet recovers.
+          - os: macos-15-intel
             platform: macos-arm64
-            java-arch: aarch64
+            cross: osx-arm64
+            java-arch: x64
             cmake-arch: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          # iOS cross-compiles against the iPhoneOS SDK, which ships in the
+          # intel image's Xcode too — and ctest is already skipped for cross
+          # legs. macos-15-intel pin: same macOS ARM64 fleet outage as the
+          # macos-arm64 leg above (same mitigation as 2026-10-28).
+          - os: macos-15-intel
+            platform: ios-arm64
+            cross: ios
+            cmake-arch: -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
           # Cross builds: the produced image cannot run on the build host,
           # so the JVM ctest suite is skipped there (source-level checks
           # still run on the six native-platform jobs). Compilation itself
