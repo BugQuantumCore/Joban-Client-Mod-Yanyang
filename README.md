@@ -1,7 +1,7 @@
 # Develop-Documentation-Website — JCM Yanyang 脚本开发文档（网页版）
 
 本分支存放 **Joban Client Mod — Yanyang**（晏阳技术组修改版）的脚本开发文档静态站点，与仓库
-`native/README.md` / `native/include/mtr/` 的 SDK（ABI 17，对应 2.3.0-1.0.2-beta.3）同步维护，
+`native/README.md` / `native/include/mtr/` 的 SDK（mtr4.0.x 线 ABI 17、mtr4.1.x 线 ABI 13，对应 2.3.0-1.0.2）同步维护，
 并收录上游 JCM（v2.3，对应 https://jcm.joban.org/v2.3/ 的 For Content Authors）JavaScript 脚本体系的完整开发文档。
 - **在线地址**：<https://bugquantumcore.github.io/Joban-Client-Mod-Yanyang/>
 - **浅色 / 深色主题**：全站支持，首次访问跟随系统偏好，手动切换后记住选择（`localStorage`）
@@ -26,7 +26,7 @@ zh-CN/  zh-HK/  zh-TW/  lzh/  en-US/  en-GB/  fr-FR/
   ├── js-getting-started.html  JS 脚本入门：注册、生命周期、调试辅助、撰写守则、NTE 关系
   ├── js-api.html         JS 公共 API：资源 / 文件 / 数学 / 渲染 / 模型 / 动态纹理 / 声音 / 网络 / MTR 数据 / Minecraft 环境 / 工具类
   ├── js-types.html       JS 脚本类型：车辆（含 getDoorAnimation 车门动画钩子）/ 装饰物 / 电梯 / PIDS / 屏蔽门专属 API、DisplayHelper
-  └── js-yanyang.html     晏阳扩展 API：混合 JS+C++ 条目、开门方向记忆、脚本驱动的开关门动画（door_animation_type，beta.3）、交通类型细分、直写像素上传
+  └── js-yanyang.html     晏阳扩展 API：混合 JS+C++ 条目、开门方向记忆、脚本驱动的开关门动画（door_animation_type，2.3.0-1.0.2）、交通类型细分、直写像素上传
 ```
 
 术语约定：

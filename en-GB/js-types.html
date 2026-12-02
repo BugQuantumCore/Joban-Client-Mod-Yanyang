@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -146,7 +146,7 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
       <p>Vehicles built on the stock models can use <code>hideDisplayParts</code> (MTR 4) / <code>hide_display_cube</code> (MTR 3) to hide the bundled destination display cube and draw their own instead.</p>
     </div>
 
-    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Door animation hook getDoorAnimation (beta.3)</h3>
+    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Door animation hook getDoorAnimation (2.3.0-1.0.2, mtr4.0.x line only)</h3>
     <p>When a vehicle entry references this script through <code>door_animation_type</code> (instead of <code>scriptId</code>), the script owns the open/close curve of <strong>every door part</strong> of that train, replacing the part's built-in <code>doorAnimationType</code> (<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code> …) and MTR's fixed 3.2 s linear ramp. The hook is called <strong>synchronously</strong> once per door leaf per frame (not subject to <code>rateLimit</code>; answers are cached per leaf per frame):</p>
     <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
     // Custom durations: 2.0 s ease-out opening, 1.4 s ease-in-out closing
@@ -371,7 +371,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">JS common APIs</a>
       <a href="js-yanyang.html">Yanyang extensions</a>
     </div>
-    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.0-1.0.2-beta.2 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.0-1.0.2 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

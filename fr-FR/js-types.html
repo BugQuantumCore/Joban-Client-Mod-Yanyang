@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -146,7 +146,7 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
       <p>Pour les véhicules bâtis sur les modèles vanilla, <code>hideDisplayParts</code> (MTR 4) / <code>hide_display_cube</code> (MTR 3) masque les blocs d’affichage de destination intégrés, à remplacer par votre propre dessin de script.</p>
     </div>
 
-    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Hook d’animation de portes getDoorAnimation (beta.3)</h3>
+    <h3 id="doorhook"><span class="pill yy">Yanyang</span> Hook d’animation de portes getDoorAnimation (2.3.0-1.0.2, ligne mtr4.0.x uniquement)</h3>
     <p>Lorsqu’une entrée de véhicule référence ce script via <code>door_animation_type</code> (au lieu de <code>scriptId</code>), le script possède la courbe d’ouverture/fermeture de <strong>toutes les pièces de porte</strong> du train, à la place de l’énumération fermée <code>doorAnimationType</code> de la pièce (<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code>…) et de la rampe linéaire fixe de 3,2 s de MTR. Le hook est appelé <strong>de manière synchrone</strong> une fois par battant et par image (sans <code>rateLimit</code> ; les réponses sont mises en cache par battant et par image) :</p>
     <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
     // Durées personnalisées : 2,0 s en ease-out à l’ouverture, 1,4 s en ease-in-out à la fermeture
@@ -371,7 +371,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">API communes JS</a>
       <a href="js-yanyang.html">Extensions Yanyang</a>
     </div>
-    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.0-1.0.2-beta.2 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.0-1.0.2 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

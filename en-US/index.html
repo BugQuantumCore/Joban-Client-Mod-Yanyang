@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -93,11 +93,15 @@
       </div>
     </div>
 
-    <h2>beta.2 / beta.3 capabilities (ABI 14–17)</h2>
+    <h2>2.3.0-1.0.2 capabilities (ABI 14–17)</h2>
+    <div class="admonition note">
+      <span class="admonition-title">Note</span>
+      <p>Since 2.3.0-1.0.2 one release covers both MTR lines — mtr4.0.x (MTR 4.0.5+) and mtr4.1.x (MTR-Yanyang 4.1.x, MC 1.21.1 / 1.21.4) — with the line stated in the filename. Everything in this section (ABI 14–17) is currently <strong>mtr4.0.x-line only</strong>: the mtr4.1.x host is at ABI 13. See Compatibility below and Get the SDK for the details.</p>
+    </div>
     <table>
       <thead><tr><th>Capability</th><th>In one sentence</th></tr></thead>
       <tbody>
-        <tr><td>Script-driven door animation (ABI 17, beta.3)</td><td>A vehicle entry's <code>door_animation_type</code> names a vehicleScripts entry whose JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> hook owns the open/close curve of every door leaf of the train — durations, easing and plug-door choreography become script content; <code>door.elapsedMs</code> is the custom-duration clock; with <code>door_animation_time</code> declared the server departs only once the doors are fully closed + 1 s</td></tr>
+        <tr><td>Script-driven door animation (ABI 17)</td><td>A vehicle entry's <code>door_animation_type</code> names a vehicleScripts entry whose JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> hook owns the open/close curve of every door leaf of the train — durations, easing and plug-door choreography become script content; <code>door.elapsedMs</code> is the custom-duration clock; with <code>door_animation_time</code> declared the server departs only once the doors are fully closed + 1 s</td></tr>
         <tr><td>Weather API (ABI 15, JS + C++)</td><td>All five snapshots / wrappers uniformly read the client weather (<code>getWeather()</code> → <code>"clear" / "rain" / "thunder"</code>); both sides return exactly the same</td></tr>
         <tr><td>Script data store (JS + C++)</td><td><code>ctx.getDataStore()</code>: a JSON key-value store scoped to the script id and persisted across restarts (debounced flushes + atomic writes)</td></tr>
         <tr><td>FangSu deferred openings / express / hidden routes (ABI 14/16, soft dependency)</td><td>Struck-through stop statuses, express flags on arrivals, hidden-route flags — without FangSu the answers stay at the existing defaults, scripts never need to notice</td></tr>
@@ -170,10 +174,10 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
     <table>
       <thead><tr><th>Item</th><th>Requirement</th></tr></thead>
       <tbody>
-        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4 (Fabric / Forge)</td></tr>
-        <tr><td>Prerequisites</td><td>Minecraft Transit Railway 4.0.5+ (required); the Fabric build also needs Fabric API</td></tr>
-        <tr><td>Java</td><td>16 or newer; 22+ automatically enables the end-to-end zero-JNI FFM plane</td></tr>
-        <tr><td>ABI</td><td>The host accepts ABI 6–17 modules; the current SDK builds ABI 17</td></tr>
+        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4 (Fabric / Forge) · 1.21.1 / 1.21.4 (Fabric / NeoForge)</td></tr>
+        <tr><td>Prerequisites</td><td>MTR 4.0.5+ (mtr4.0.x line) or MTR-Yanyang 4.1.x (mtr4.1.x line, 4.1.0-beta-2.yanyang.20 or newer); the Fabric build also needs Fabric API</td></tr>
+        <tr><td>Java</td><td>16 or newer (mtr4.0.x) / 21 or newer (mtr4.1.x); 22+ automatically enables the end-to-end zero-JNI FFM plane</td></tr>
+        <tr><td>ABI</td><td>The host accepts ABI 6–17 modules (6–13 on the mtr4.1.x line); the two lines' SDKs build ABI 17 / 13</td></tr>
         <tr><td>Toolchain</td><td>C++17; MSVC / GCC / Clang; CMake ≥ 3.16 (recommended)</td></tr>
       </tbody>
     </table>
@@ -200,7 +204,7 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
       <a href="getting-started.html">Quick start</a>
       <a href="performance.html">Performance and debugging</a>
     </div>
-    JCM Yanyang Scripting Docs · Matches SDK ABI 17 (2.3.0-1.0.2-beta.3) · Maintained in sync with <code>native/README.md</code> in the repository  </footer>
+    JCM Yanyang Scripting Docs · Matches JCM 2.3.0-1.0.2 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · Maintained in sync with <code>native/README.md</code> in the repository  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

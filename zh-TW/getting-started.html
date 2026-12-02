@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -94,8 +94,8 @@
     </div>
 
     <h2 id="sdk">取得 SDK</h2>
-    <p>SDK 隨每個 Release 發布為 <code>jcm-native-sdk-&lt;版本&gt;.zip</code>（見 GitHub Releases 附件），內容即儲存庫 <code>native/</code> 目錄的原始碼：</p>
-    <pre><code class="lang-bash">jcm-native-sdk-2.3.0-1.0.2-beta.3/
+    <p>SDK 隨每個 Release 發布，檔名註明 MTR 系列：<code>jcm-native-sdk-&lt;版本&gt;-mtr4.0.x.zip</code>（ABI 17）與 <code>jcm-native-sdk-&lt;版本&gt;-mtr4.1.x.zip</code>（ABI 13）——按遊戲內 MTR 版本選擇，內容即儲存庫 <code>native/</code> 目錄的原始碼：</p>
+    <pre><code class="lang-bash">jcm-native-sdk-2.3.0-1.0.2-mtr4.0.x/
 ├── include/mtr/          # 全部 SDK 標頭檔（script.hpp 是總入口）
 │   ├── mtr_native.h      # C ABI：匯出函式、快照、繪製記錄、宿主服務
 │   ├── script.hpp        # 腳本基類 + 註冊巨集（#include 這一個就夠）
@@ -110,6 +110,10 @@
 ├── examples/             # 四個最小範例模組（含 psd_glass.cpp）
 ├── bench/                # 測試與工具
 └── CMakeLists.txt</code></pre>
+    <div class="admonition note">
+      <span class="admonition-title">兩條 MTR 線</span>
+      <p>同一 Release 同時發布兩條線的 jar 與 SDK：<strong>mtr4.0.x</strong> = MTR 4.0.5+（MC 1.17.1–1.20.4，Fabric / Forge，SDK ABI 17）；<strong>mtr4.1.x</strong> = MTR-Yanyang 4.1.x（4.1.0-beta-2.yanyang.20 及以上，MC 1.21.1 / 1.21.4，Fabric / NeoForge，SDK ABI 13）。ABI 14–17 的特性（天氣、快車 / 隱藏線路 / 號誌、方塊腳本、模型著色、腳本驅動的車門動畫等）目前僅在 mtr4.0.x 線提供；mtr4.1.x SDK 亦不含 <code>template/</code>、<code>docs/</code> 與 <code>tools/</code>。按遊戲內的 MTR 版本選擇 SDK 與 jar。</p>
+    </div>
     <div class="admonition tip">
       <span class="admonition-title">CMake 起始範本</span>
       <p>SDK 的 <code>template/</code> 目錄（隨 SDK zip 發布）內建可編譯骨架：<code>cmake -B build -DJCM_SDK=&lt;sdk目錄&gt;</code> 一鍵生成含 PIDS / 車輛（含 ABI 16 著色模型與號誌範例）/ 道口三個骨架的工程；模組程式庫目標自動處理 Windows 無前綴 / macOS lib 前綴 + <code>dynamic_lookup</code> / Android 16KB 頁對齊的 JCM 載入約定。</p>
@@ -274,7 +278,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可選：跑 SD
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">效能與除錯</a>
     </div>
-    JCM Yanyang 腳本文件 · 對應 SDK ABI 17（2.3.0-1.0.2-beta.3）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
+    JCM Yanyang 腳本文件 · 對應 JCM 2.3.0-1.0.2（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

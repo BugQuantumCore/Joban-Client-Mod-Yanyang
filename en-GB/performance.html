@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -145,7 +145,7 @@
       <li>Confirm you are using a <strong>Release or Complete Build jar</strong>—fast CI artefacts lack the native bridge, and the log will say <code>native bridge unavailable</code> (that is not your module's fault).</li>
       <li>Check the platform directory: the current system loads only the library for its own platform; extension-less stem declarations expand automatically to per-platform paths (see <a href="getting-started.html#package">Packaging</a>).</li>
       <li>Check that <code>ID</code> and the declaration entry's <code>id</code> match verbatim.</li>
-      <li>Check the ABI: the host accepts 6–17; ABI 8+ libraries need a 2.3.0-beta-2.yanyang.7 or newer host, ABI 16 libraries need a 2.3.0-1.0.2-beta.2 or newer host, and ABI 17 libraries (script-driven door animation) need a 2.3.0-1.0.2-beta.3 or newer host.</li>
+      <li>Check the ABI: the host accepts 6–17 (the mtr4.1.x-line host is at ABI 13 and will not load ABI 14+ modules); ABI 8+ libraries need a 2.3.0-beta-2.yanyang.7 or newer host, ABI 16 libraries need a 2.3.0-1.0.2-beta.2 or newer host, and ABI 17 libraries (script-driven door animation) need a 2.3.0-1.0.2-beta.3 or newer host — the public release being 2.3.0-1.0.2.</li>
     </ol>
     <h3>Placeholder boxes (tofu) appear on screen?</h3>
     <p>CJK glyphs degrade when the host font does not cover the code point—pass a resource font id to <code>Text::font()</code> / the <code>Gfx2D</code> constructor (e.g. <code>jsblock:shanghai</code>), or check that the font set you use contains these characters.</p>
@@ -168,7 +168,7 @@
       <a href="getting-started.html">Quick start</a>
       <a href="performance.html">Performance and debugging</a>
     </div>
-    JCM Yanyang scripting documentation · Matches SDK ABI 17 (2.3.0-1.0.2-beta.3) · Maintained in sync with the repository's <code>native/README.md</code>  </footer>
+    JCM Yanyang scripting documentation · Matches JCM 2.3.0-1.0.2 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · Maintained in sync with the repository's <code>native/README.md</code>  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

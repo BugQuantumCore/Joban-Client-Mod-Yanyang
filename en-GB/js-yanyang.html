@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -85,7 +85,7 @@
       <tbody>
         <tr><td><a href="#mixed">Mixed JS + C++ entries</a></td><td>Declaration entries</td><td>Mix JS and C++ modules freely within one entry; both engines render at the same time</td></tr>
         <tr><td><a href="#doordir">Door-opening side memory</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>Which side the doors will open at a stop—dwell-time answers, mainline prediction, and beyond-view-distance answers remembered by the server</td></tr>
-        <tr><td><a href="#dooranim">Script-driven door animation</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>The script owns the open/close curve of every door of the train — durations, easing and plug-door choreography become script content (beta.3; C++ shares the declaration)</td></tr>
+        <tr><td><a href="#dooranim">Script-driven door animation</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>The script owns the open/close curve of every door of the train — durations, easing and plug-door choreography become script content (2.3.0-1.0.2, mtr4.0.x line only; C++ shares the declaration)</td></tr>
         <tr><td><a href="#weather">Weather API</a></td><td><code>wrapper.getWeather()</code></td><td>All five wrappers read the client weather, identical to C++ (beta.1)</td></tr>
         <tr><td><a href="#datastore">Script data store</a></td><td><code>ctx.getDataStore()</code></td><td>A JSON key-value store scoped to the script id, persisted across restarts (beta.1, shared with C++)</td></tr>
         <tr><td><a href="#transporttype">Fine-grained transport types</a></td><td><code>VehicleWrapper.getTransportType()</code> and friends</td><td>Fine-grained route type ids (interworking with MAGIC MTR) and the interchange extension fields</td></tr>
@@ -153,7 +153,7 @@
 }</code></pre>
     </div>
 
-    <h2 id="dooranim">Script-driven door animation (beta.3)</h2>
+    <h2 id="dooranim">Script-driven door animation (2.3.0-1.0.2, mtr4.0.x line only)</h2>
     <p>MTR positions each door leaf with a closed enum (the part's <code>doorAnimationType</code>: <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code> …) driven by a fixed 3.2 s linear ramp. <code>door_animation_type</code> hands that curve to a script: open/close durations, easing, plug-then-slide choreography and per-doorway logic become pack content. It is declared exactly like <code>scriptId</code> — the value is a <code>vehicleScripts</code> entry id, JS / C++ / mixed entries all work:</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
              "door_animation_type": "cst:kcx_doors",
@@ -267,7 +267,7 @@
       <a href="js-types.html">JS script types</a>
       <a href="js-api.html">JS common APIs</a>
     </div>
-    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.0-1.0.2-beta.2 · Extensions by the Yanyang technical team
+    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.0-1.0.2 · Extensions by the Yanyang technical team
   </footer>
 </main>
 </div>

@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -146,7 +146,7 @@ function dispose(ctx, state, vehicle) { /* 退場：釋放紋理 */ }</code></pr
       <p>基於原版模型的車輛可用 <code>hideDisplayParts</code>（MTR 4）/ <code>hide_display_cube</code>（MTR 3）隱藏內建的目的地顯示方塊，改用腳本自繪。</p>
     </div>
 
-    <h3 id="doorhook"><span class="pill yy">晏陽</span> 車門動畫鉤子 getDoorAnimation（beta.3）</h3>
+    <h3 id="doorhook"><span class="pill yy">晏陽</span> 車門動畫鉤子 getDoorAnimation（2.3.0-1.0.2，僅 mtr4.0.x 線）</h3>
     <p>車輛條目以 <code>door_animation_type</code>（而非 <code>scriptId</code>）引用本條目時，腳本接管該列車<strong>全部車門部件</strong>的開合曲線，取代部件 <code>doorAnimationType</code> 的 <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_*</code> 內置枚舉與 MTR 固定 3.2 秒的勻速斜坡。鉤子每幀對每個車門葉片<strong>同步</strong>調用一次（不受 <code>rateLimit</code> 限制；結果按葉片逐幀快取）：</p>
     <pre><code class="lang-js">function getDoorAnimation(ctx, state, vehicle, door) {
     // 自訂時長：2.0 秒 ease-out 開門、1.4 秒 ease-in-out 關門
@@ -371,7 +371,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">JS 公用 API</a>
       <a href="js-yanyang.html">晏陽擴充 API</a>
     </div>
-    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.0-1.0.2-beta.2 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.0-1.0.2 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -99,7 +99,7 @@
     <div class="admonition note">
       <span class="admonition-title">术语：MTR 3 的 train → MTR 4 的 vehicle</span>
       <p>MTR 4 统一以 <strong>vehicle</strong> 称呼载具（资源包声明键 <code>vehicleScripts</code>、Java 侧 <code>VehicleWrapper</code>），本 SDK 的数据包装类因此命名为 <code>mtr::Vehicle</code>。更早版本的 SDK 曾按 MTR 3 习惯命名为 <code>mtr::Train</code>，该名称现保留为<strong>源码兼容别名</strong>——两种写法均可编译，行为完全一致。</p>
-    <p>注意：<code>mtr::Vehicle</code> 命名已进入仓库 SDK 源码，将随下一版本的 zip 发布；若你的工程使用 2.3.0-beta-2.yanyang.7 及更早的 SDK zip，请以 <code>mtr::Train</code> 引用该类（新 SDK 中两种写法均可编译）。</p></div>
+    <p>注意：<code>mtr::Vehicle</code> 命名已进入仓库 SDK 源码，并已随 2.3.0-1.0.2 的 SDK zip 发布；若你的工程使用 2.3.0-beta-2.yanyang.7 及更早的 SDK zip，请以 <code>mtr::Train</code> 引用该类（新 SDK 中两种写法均可编译）。</p></div>
     <p>由 <code>mtr::Vehicle</code> 提供，镜像 JS 的 <code>VehicleWrapper</code> + <code>NTETrainWrapper</code>：</p>
     <table>
       <thead><tr><th>访问器</th><th>类型</th><th>说明</th></tr></thead>
@@ -476,7 +476,7 @@ if (s.phase.changed_from_to(PHASE_IDLE, PHASE_ARRIVING)) { /* 播进场动画 */
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">性能与调试</a>
     </div>
-    JCM Yanyang 脚本文档 · 对应 SDK ABI 17（2.3.0-1.0.2-beta.3）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
+    JCM Yanyang 脚本文档 · 对应 JCM 2.3.0-1.0.2（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -49,9 +49,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -87,7 +87,7 @@
       <tbody>
         <tr><td><a href="#mixed">JS 與 C++ 相雜之條</a></td><td>宣告之條</td><td>一條之內，JS 與 C++ 模塊隨意相雜，雙引擎並時而繪</td></tr>
         <tr><td><a href="#doordir">開門方向之記</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>到站何側啟門——站台之期、正線之測，跨視距者服端為記</td></tr>
-        <tr><td><a href="#dooranim">腳本所御之開關門動畫</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>腳本御全車諸門開合之曲線：久、緩急、塞拉之序皆腳本所定（beta.3，C++ 同其聲明）</td></tr>
+        <tr><td><a href="#dooranim">腳本所御之開關門動畫</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>腳本御全車諸門開合之曲線：久、緩急、塞拉之序皆腳本所定（2.3.0-1.0.2，惟 mtr4.0.x 之線，C++ 同其聲明）</td></tr>
         <tr><td><a href="#weather">天氣之 API</a></td><td><code>wrapper.getWeather()</code></td><td>五類包裝器一律讀客戶端之天氣，與 C++ 所返全同（beta.1）</td></tr>
         <tr><td><a href="#datastore">腳本數據之府</a></td><td><code>ctx.getDataStore()</code></td><td>按腳本 id 而域、跨重啟恆存之 JSON 鍵值存儲（beta.1，C++ 共此一份之數據）</td></tr>
         <tr><td><a href="#transporttype">交通類型之細分</a></td><td><code>VehicleWrapper.getTransportType()</code> 之屬</td><td>線路細分類型之 id（與 MAGIC MTR 相連）與轉乘增益之欄</td></tr>
@@ -155,7 +155,7 @@
 }</code></pre>
     </div>
 
-    <h2 id="dooranim">腳本所御之開關門動畫（beta.3）</h2>
+    <h2 id="dooranim">腳本所御之開關門動畫（2.3.0-1.0.2，惟 mtr4.0.x 之線）</h2>
     <p>MTR 以封閉之枚舉（部件 <code>doorAnimationType</code>：<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…）配固定三秒二之勻速斜坡以定每門之位。<code>door_animation_type</code> 以此曲線付之腳本：啟閉之久、緩急之勢、塞拉門先外彈而後滑移之序、因門洞而異之術，皆入資源包之內。聲明之法與 <code>scriptId</code> 無異——其值為一 <code>vehicleScripts</code> 條目之 id，JS / C++ / 混合之條目皆可：</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
              "door_animation_type": "cst:kcx_doors",
@@ -269,7 +269,7 @@
       <a href="js-types.html">JS 之腳類型</a>
       <a href="js-api.html">JS 公器</a>
     </div>
-    JCM Yanyang 腳本文檔 · JavaScript 之篇 · 對 JCM 2.3.0-1.0.2-beta.2 而作 · 晏陽技術組之所增
+    JCM Yanyang 腳本文檔 · JavaScript 之篇 · 對 JCM 2.3.0-1.0.2 而作 · 晏陽技術組之所增
   </footer>
 </main>
 </div>

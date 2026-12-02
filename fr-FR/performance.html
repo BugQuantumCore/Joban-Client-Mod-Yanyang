@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -145,7 +145,7 @@
       <li>Vérifiez que vous utilisez un <strong>jar Release ou Complete Build</strong> — les artefacts de la CI rapide ne contiennent pas les ponts natifs et le journal affiche <code>native bridge unavailable</code> (ce n’est pas un problème de votre module).</li>
       <li>Vérifiez le répertoire de plateforme : le système courant ne charge que les bibliothèques de sa plateforme ; une déclaration par racine (stem) sans extension se développe automatiquement en chemins pour chaque plateforme (voir <a href="getting-started.html#package">Intégration dans un pack de ressources</a>).</li>
       <li>Vérifiez que <code>ID</code> est identique, caractère pour caractère, au champ <code>id</code> de l’entrée déclarée.</li>
-      <li>Vérifiez l’ABI : l’hôte accepte 6–17 ; une bibliothèque ABI 8+ exige un hôte 2.3.0-beta-2.yanyang.7 ou supérieur, une bibliothèque ABI 16 exige un hôte 2.3.0-1.0.2-beta.2 ou supérieur, une bibliothèque ABI 17 (animation de portes pilotée par script) exige un hôte 2.3.0-1.0.2-beta.3 ou supérieur.</li>
+      <li>Vérifiez l’ABI : l’hôte accepte 6–17 (l’hôte de la ligne mtr4.1.x est à l’ABI 13 et ne chargera pas un module ABI 14+) ; une bibliothèque ABI 8+ exige un hôte 2.3.0-beta-2.yanyang.7 ou supérieur, une bibliothèque ABI 16 exige un hôte 2.3.0-1.0.2-beta.2 ou supérieur, une bibliothèque ABI 17 (animation de portes pilotée par script) exige un hôte 2.3.0-1.0.2-beta.3 ou supérieur — la version publique étant la 2.3.0-1.0.2.</li>
     </ol>
     <h3>Des carrés de substitution (tofu) à l’écran ?</h3>
     <p>Les glyphes CJK se dégradent quand la police de l’hôte ne couvre pas le point de code — transmettez un id de police de ressource à <code>Text::font()</code> / au constructeur de <code>Gfx2D</code> (par ex. <code>jsblock:shanghai</code>), ou vérifiez que le jeu de polices utilisé contient bien ces caractères.</p>
@@ -168,7 +168,7 @@
       <a href="getting-started.html">Démarrage rapide</a>
       <a href="performance.html">Performance et débogage</a>
     </div>
-    Documentation JCM Yanyang Scripting · correspond au SDK ABI 17 (2.3.0-1.0.2-beta.3) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
+    Documentation JCM Yanyang Scripting · correspond au JCM 2.3.0-1.0.2 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

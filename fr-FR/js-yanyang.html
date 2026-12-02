@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -85,7 +85,7 @@
       <tbody>
         <tr><td><a href="#mixed">Entrées mixtes JS + C++</a></td><td>entrées de déclaration</td><td>mélangez librement modules JS et C++ dans une même entrée ; les deux moteurs rendent simultanément</td></tr>
         <tr><td><a href="#doordir">Mémoire du sens d’ouverture des portes</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>quel côté s’ouvrira à l’arrivée — à quai, en prédiction sur ligne principale, au-delà de la distance de rendu, c’est le serveur qui s’en souvient</td></tr>
-        <tr><td><a href="#dooranim">Animation de portes pilotée par script</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>Le script possède la courbe d’ouverture/fermeture de toutes les portes du train — durées, easing et chorégraphie plug deviennent du contenu de script (beta.3 ; le C++ partage la déclaration)</td></tr>
+        <tr><td><a href="#dooranim">Animation de portes pilotée par script</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>Le script possède la courbe d’ouverture/fermeture de toutes les portes du train — durées, easing et chorégraphie plug deviennent du contenu de script (2.3.0-1.0.2, ligne mtr4.0.x uniquement ; le C++ partage la déclaration)</td></tr>
         <tr><td><a href="#weather">API météo</a></td><td><code>wrapper.getWeather()</code></td><td>les cinq enveloppes lisent uniformément la météo côté client, retours identiques au C++ (beta.1)</td></tr>
         <tr><td><a href="#datastore">Stockage de données de script</a></td><td><code>ctx.getDataStore()</code></td><td>stockage clé-valeur JSON à la portée de l’id de script, persistant entre redémarrages (beta.1, données partagées avec le C++)</td></tr>
         <tr><td><a href="#transporttype">Subdivision des types de transport</a></td><td><code>VehicleWrapper.getTransportType()</code>, etc.</td><td>id de type étendu des lignes (en lien avec MAGIC MTR) et champs d’extension des correspondances</td></tr>
@@ -153,7 +153,7 @@
 }</code></pre>
     </div>
 
-    <h2 id="dooranim">Animation de portes pilotée par script (beta.3)</h2>
+    <h2 id="dooranim">Animation de portes pilotée par script (2.3.0-1.0.2, ligne mtr4.0.x uniquement)</h2>
     <p>MTR positionne chaque battant avec une énumération fermée (le <code>doorAnimationType</code> de la pièce : <code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…) pilotée par une rampe linéaire fixe de 3,2 s. <code>door_animation_type</code> confie cette courbe à un script : durées d’ouverture/fermeture, easing, chorégraphie plug-puis-coulisse et logique par baie deviennent du contenu de pack. La déclaration est identique à <code>scriptId</code> — la valeur est l’id d’une entrée <code>vehicleScripts</code>, JS / C++ / mixte :</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
              "door_animation_type": "cst:kcx_doors",
@@ -267,7 +267,7 @@
       <a href="js-types.html">Types de scripts JS</a>
       <a href="js-api.html">API communes JS</a>
     </div>
-    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.0-1.0.2-beta.2 · extensions de l’équipe technique Yanyang
+    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.0-1.0.2 · extensions de l’équipe technique Yanyang
   </footer>
 </main>
 </div>

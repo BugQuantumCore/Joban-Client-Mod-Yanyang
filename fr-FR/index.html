@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -93,11 +93,15 @@
       </div>
     </div>
 
-    <h2>Nouveautés de beta.2 / beta.3 (ABI 14–17)</h2>
+    <h2>Nouveautés de la 2.3.0-1.0.2 (ABI 14–17)</h2>
+    <div class="admonition note">
+      <span class="admonition-title">À noter</span>
+      <p>Depuis la 2.3.0-1.0.2, une même Release couvre les deux lignes MTR — mtr4.0.x (MTR 4.0.5+) et mtr4.1.x (MTR-Yanyang 4.1.x, MC 1.21.1 / 1.21.4) — la ligne étant indiquée dans le nom de fichier. Tout ce qui suit dans cette section (ABI 14–17) n’est pour l’instant fourni <strong>que sur la ligne mtr4.0.x</strong> : l’hôte mtr4.1.x en est à l’ABI 13. Voir Compatibilité ci-dessous et Récupérer le SDK pour le détail.</p>
+    </div>
     <table>
       <thead><tr><th>Capacité</th><th>En une phrase</th></tr></thead>
       <tbody>
-        <tr><td>Animation de portes pilotée par script (ABI 17, beta.3)</td><td>Le champ <code>door_animation_type</code> d’une entrée de véhicule désigne une entrée vehicleScripts dont le hook JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> possède la courbe d’ouverture/fermeture de chaque battant du train — durées, easing et chorégraphie des portes plug deviennent du contenu de script ; <code>door.elapsedMs</code> est l’horloge des durées personnalisées ; avec <code>door_animation_time</code> déclaré, le serveur ne repart qu’une fois les portes entièrement fermées + 1 s</td></tr>
+        <tr><td>Animation de portes pilotée par script (ABI 17)</td><td>Le champ <code>door_animation_type</code> d’une entrée de véhicule désigne une entrée vehicleScripts dont le hook JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> possède la courbe d’ouverture/fermeture de chaque battant du train — durées, easing et chorégraphie des portes plug deviennent du contenu de script ; <code>door.elapsedMs</code> est l’horloge des durées personnalisées ; avec <code>door_animation_time</code> déclaré, le serveur ne repart qu’une fois les portes entièrement fermées + 1 s</td></tr>
         <tr><td>API météo (ABI 15, JS + C++)</td><td>les cinq instantanés / enveloppes lisent uniformément la météo du client (<code>getWeather()</code> → <code>"clear" / "rain" / "thunder"</code>), retours identiques des deux côtés</td></tr>
         <tr><td>Stockage de données de script (JS + C++)</td><td><code>ctx.getDataStore()</code> : stockage clé-valeur JSON à la portée de l’id de script, persistant entre redémarrages (persistance anti-rebond + écriture atomique)</td></tr>
         <tr><td>Ouverture différée / express / ligne masquée FangSu (ABI 14/16, dépendance souple)</td><td>statut d’arrêt barré, indicateur express des arrivées, indicateur de ligne masquée — sans FangSu, les réponses restent les valeurs par défaut habituelles, sans que le script ait à s’en soucier</td></tr>
@@ -170,10 +174,10 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
     <table>
       <thead><tr><th>Élément</th><th>Exigence</th></tr></thead>
       <tbody>
-        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4 (Fabric / Forge)</td></tr>
-        <tr><td>Dépendances</td><td>Minecraft Transit Railway 4.0.5+ (requis) ; la variante Fabric requiert en outre Fabric API</td></tr>
-        <tr><td>Java</td><td>16 et plus ; en 22+, le plan FFM entièrement sans JNI s’active automatiquement</td></tr>
-        <tr><td>ABI</td><td>l’hôte accepte les modules ABI 6–17 ; le SDK actuel produit des modules ABI 17</td></tr>
+        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4 (Fabric / Forge) · 1.21.1 / 1.21.4 (Fabric / NeoForge)</td></tr>
+        <tr><td>Dépendances</td><td>MTR 4.0.5+ (ligne mtr4.0.x) ou MTR-Yanyang 4.1.x (ligne mtr4.1.x, 4.1.0-beta-2.yanyang.20 ou supérieur) ; la variante Fabric requiert en outre Fabric API</td></tr>
+        <tr><td>Java</td><td>16 et plus (mtr4.0.x) / 21 et plus (mtr4.1.x) ; en 22+, le plan FFM entièrement sans JNI s’active automatiquement</td></tr>
+        <tr><td>ABI</td><td>l’hôte accepte les modules ABI 6–17 (6–13 sur la ligne mtr4.1.x) ; les SDK des deux lignes produisent ABI 17 / 13</td></tr>
         <tr><td>Chaîne d’outils</td><td>C++17 ; MSVC / GCC / Clang ; CMake ≥ 3.16 (recommandé)</td></tr>
       </tbody>
     </table>
@@ -200,7 +204,7 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
       <a href="getting-started.html">Démarrage rapide</a>
       <a href="performance.html">Performance et débogage</a>
     </div>
-    Documentation JCM Yanyang Scripting · correspond au SDK ABI 17 (2.3.0-1.0.2-beta.3) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
+    Documentation JCM Yanyang Scripting · correspond au JCM 2.3.0-1.0.2 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -85,7 +85,7 @@
       <tbody>
         <tr><td><a href="#mixed">混合 JS + C++ 条目</a></td><td>声明条目</td><td>一个条目里 JS 与 C++ 模块随意混搭，双引擎同时渲染</td></tr>
         <tr><td><a href="#doordir">开门方向记忆</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>到站开哪侧门——站台期、正线预测、跨视距由服务端记忆</td></tr>
-        <tr><td><a href="#dooranim">脚本驱动的开关门动画</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>脚本接管全车车门的开关曲线：时长、缓动、塞拉门编排皆为脚本内容（beta.3，C++ 共享同一声明）</td></tr>
+        <tr><td><a href="#dooranim">脚本驱动的开关门动画</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>脚本接管全车车门的开关曲线：时长、缓动、塞拉门编排皆为脚本内容（2.3.0-1.0.2，仅 mtr4.0.x 线，C++ 共享同一声明）</td></tr>
         <tr><td><a href="#weather">天气 API</a></td><td><code>wrapper.getWeather()</code></td><td>五类包装器统一读客户端天气，与 C++ 返回完全一致（beta.1）</td></tr>
         <tr><td><a href="#datastore">脚本数据存储</a></td><td><code>ctx.getDataStore()</code></td><td>按脚本 id 作用域、跨重启持久化的 JSON 键值存储（beta.1，C++ 共享同一数据）</td></tr>
         <tr><td><a href="#transporttype">交通类型细分</a></td><td><code>VehicleWrapper.getTransportType()</code> 等</td><td>线路细分类型 id（与 MAGIC MTR 联动）与换乘扩展字段</td></tr>
@@ -153,7 +153,7 @@
 }</code></pre>
     </div>
 
-    <h2 id="dooranim">脚本驱动的开关门动画（beta.3）</h2>
+    <h2 id="dooranim">脚本驱动的开关门动画（2.3.0-1.0.2，仅 mtr4.0.x 线）</h2>
     <p>MTR 用一个封闭枚举（部件 <code>doorAnimationType</code>：<code>STANDARD</code> / <code>CONSTANT</code> / <code>PLUG_FAST</code> / <code>BOUNCY_1</code> / <code>R179</code>…）配固定 3.2 秒匀速斜坡定位每扇车门。<code>door_animation_type</code> 把这条曲线交给脚本：开关门时长、缓动、塞拉门「先外弹再滑移」编排、按门洞差异化逻辑都成为资源包内容。声明方式与 <code>scriptId</code> 完全相同——值是一个 <code>vehicleScripts</code> 条目 id，JS / C++ / 混合条目皆可：</p>
     <pre><code class="lang-json">"vehicles": [{ "id": "mtr_custom_train_kcx_cab_1", "name": "KCX Cab", "color": "#AAAAAA",
              "door_animation_type": "cst:kcx_doors",
@@ -267,7 +267,7 @@
       <a href="js-types.html">JS 脚本类型</a>
       <a href="js-api.html">JS 公共 API</a>
     </div>
-    JCM Yanyang 脚本文档 · JavaScript 篇 · 对应 JCM 2.3.0-1.0.2-beta.2 · 晏阳技术组扩展
+    JCM Yanyang 脚本文档 · JavaScript 篇 · 对应 JCM 2.3.0-1.0.2 · 晏阳技术组扩展
   </footer>
 </main>
 </div>

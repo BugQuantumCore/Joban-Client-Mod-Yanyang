@@ -47,9 +47,9 @@
     </div>
   </div>
   <div class="sidebar-footer">
-    SDK ABI 17<br>
-    JCM 2.3.0-1.0.2-beta.3<br>
-    MTR 4.0.5+ · MC 1.17.1–1.20.4
+    SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
+    JCM 2.3.0-1.0.2<br>
+    MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
 
@@ -93,11 +93,15 @@
       </div>
     </div>
 
-    <h2>beta.2 / beta.3 新能力（ABI 14–17）</h2>
+    <h2>2.3.0-1.0.2 新能力（ABI 14–17）</h2>
+    <div class="admonition note">
+      <span class="admonition-title">說明</span>
+      <p>自 2.3.0-1.0.2 起，一個 Release 同時覆蓋兩條 MTR 線：mtr4.0.x（MTR 4.0.5+）與 mtr4.1.x（MTR-Yanyang 4.1.x，MC 1.21.1 / 1.21.4），檔名註明系列。本節特性（ABI 14–17）目前<strong>僅在 mtr4.0.x 線</strong>提供——mtr4.1.x 線宿主為 ABI 13；詳見下文「相容性」與《快速上手》的「取得 SDK」。</p>
+    </div>
     <table>
       <thead><tr><th>能力</th><th>一句話</th></tr></thead>
       <tbody>
-        <tr><td>腳本驅動的開關門動畫（ABI 17，beta.3）</td><td>車輛條目以 <code>door_animation_type</code> 指定一個 vehicleScripts 條目，JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> 接管全車車門的開合曲線——開關門時長、緩動、塞拉門編排皆為腳本內容；<code>door.elapsedMs</code> 是自訂時長的時鐘；聲明 <code>door_animation_time</code> 後伺服器端在車門完全關閉 + 1 秒後才發車</td></tr>
+        <tr><td>腳本驅動的開關門動畫（ABI 17）</td><td>車輛條目以 <code>door_animation_type</code> 指定一個 vehicleScripts 條目，JS <code>getDoorAnimation(ctx, state, vehicle, door)</code> / C++ <code>door_animation</code> 接管全車車門的開合曲線——開關門時長、緩動、塞拉門編排皆為腳本內容；<code>door.elapsedMs</code> 是自訂時長的時鐘；聲明 <code>door_animation_time</code> 後伺服器端在車門完全關閉 + 1 秒後才發車</td></tr>
         <tr><td>天氣 API（ABI 15，JS + C++）</td><td>五類快照 / 包裝器統一讀客戶端天氣（<code>getWeather()</code> → <code>"clear" / "rain" / "thunder"</code>），兩側傳回完全一致</td></tr>
         <tr><td>腳本資料儲存（JS + C++）</td><td><code>ctx.getDataStore()</code>：按腳本 id 作用域、跨重啟持久化嘅 JSON 鍵值儲存（防抖落盤 + 原子寫入）</td></tr>
         <tr><td>方速暫緩開通 / 快車 / 隱藏線路（ABI 14/16，軟依賴）</td><td>停靠狀態劃線、到站快車標誌、隱藏線路標誌——無方速時恆為既有預設答案，腳本無需感知</td></tr>
@@ -170,10 +174,10 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
     <table>
       <thead><tr><th>項目</th><th>要求</th></tr></thead>
       <tbody>
-        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4（Fabric / Forge）</td></tr>
-        <tr><td>前置</td><td>Minecraft Transit Railway 4.0.5+（必需）；Fabric 版另需 Fabric API</td></tr>
-        <tr><td>Java</td><td>16 及以上；22+ 自動啟用全程零 JNI 的 FFM 平面</td></tr>
-        <tr><td>ABI</td><td>宿主接受 ABI 6–17 模組；現時 SDK 編譯產出 ABI 17</td></tr>
+        <tr><td>Minecraft</td><td>1.17.1 – 1.20.4（Fabric / Forge）· 1.21.1 / 1.21.4（Fabric / NeoForge）</td></tr>
+        <tr><td>前置</td><td>MTR 4.0.5+（mtr4.0.x 線）或 MTR-Yanyang 4.1.x（mtr4.1.x 線，4.1.0-beta-2.yanyang.20 及以上）；Fabric 版另需 Fabric API</td></tr>
+        <tr><td>Java</td><td>16 及以上（mtr4.0.x）/ 21 及以上（mtr4.1.x）；22+ 自動啟用全程零 JNI 的 FFM 平面</td></tr>
+        <tr><td>ABI</td><td>宿主接受 ABI 6–17 模組（mtr4.1.x 線為 6–13）；兩條線的 SDK 分別產出 ABI 17 / 13</td></tr>
         <tr><td>工具鏈</td><td>C++17；MSVC / GCC / Clang；CMake ≥ 3.16（推薦）</td></tr>
       </tbody>
     </table>
@@ -200,7 +204,7 @@ MTR_REGISTER_PIDS_SCRIPT(ArrivalDisplay)</code></pre>
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">效能與除錯</a>
     </div>
-    JCM Yanyang 腳本文件 · 對應 SDK ABI 17（2.3.0-1.0.2-beta.3）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
+    JCM Yanyang 腳本文件 · 對應 JCM 2.3.0-1.0.2（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）· 與儲存庫 <code>native/README.md</code> 同步維護  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>
