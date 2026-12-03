@@ -96,31 +96,31 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
         <tr><td><code>getCarRenderManager(carIndex): RenderManager?</code></td><td>取第 carIndex 節車廂之渲染管理器。基準者，車廂之中、底面上 1 m。非本條所懸之車，返 null</td></tr>
         <tr><td><code>getCarBogieRenderManager(carIndex, bogieIndex): RenderManager?</code></td><td>轉向架之渲染：基準相對第 bogieIndex 轉向架（0 前 1 後；單轉向架之廂為 0）</td></tr>
         <tr><td><code>getCarSoundManager(carIndex): SoundManager?</code></td><td>取車廂之聲源（基準者，車廂之中）</td></tr>
-        <tr><td><code>playAnnSound(id, volume, pitch)</code></td><td>播報站之廣播——惟玩家<strong>乘本列</strong>時可聞，不定位</td></tr>
+        <tr><td><code>playAnnSound(id, volume, pitch): void</code></td><td>播報站之廣播——惟玩家<strong>乘本列</strong>時可聞，不定位</td></tr>
         <tr><td><code>getScriptEntryId(): String</code></td><td>腳本條目之 id</td></tr>
         <tr><td><code>getMyCars(): int[]</code></td><td>懸於本條名下之車廂索引陣列</td></tr>
-        <tr><td><code>setDebugInfo(key, value)</code> / <code>setDebugInfo(value)</code></td><td>除錯覆層之顯（諸類之 ctx 皆有；GraphicsTexture 則徑以貼圖顯之）</td></tr>
+        <tr><td><code>setDebugInfo(key, value): void</code> / <code>setDebugInfo(value): void</code></td><td>除錯覆層之顯（諸類之 ctx 皆有；GraphicsTexture 則徑以貼圖顯之）</td></tr>
       </tbody>
     </table>
-    <p><span class="pill warn">已廢</span> <code>drawCarModel(...)</code> / <code>playCarSound(...)</code> / <code>setDataFetchMode(...)</code> 仍可用；然新碼請用上列之 RenderManager / SoundManager / 宣告之欄。<code>drawConnModel</code>（車廂連接之件）有兩式，呼之皆擲 <code>NotImplementedException</code>，以其未實現也；<code>drawConnStretchTexture</code> 則未設於此上下文。二者皆不可用。</p>
+    <p><span class="pill warn">已廢</span> <code>drawCarModel(...): void</code> / <code>playCarSound(...): void</code> / <code>setDataFetchMode(...): void</code> 仍可用；然新碼請用上列之 RenderManager / SoundManager / 宣告之欄。<code>drawConnModel</code>（車廂連接之件）有兩式，呼之皆擲 <code>NotImplementedException</code>，以其未實現也；<code>drawConnStretchTexture</code> 則未設於此上下文。二者皆不可用。</p>
 
     <h3>VehicleWrapper（vehicle）</h3>
     <table>
       <thead><tr><th>成員</th><th>釋義</th></tr></thead>
       <tbody>
-        <tr><td><code>getStops()</code> / <code>getThisRouteStops()</code> / <code>getNextRouteStops()</code></td><td>全部 / 本線路 / 下一線路 <code>Stop</code> 之列</td></tr>
-        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>下一停站於列中之索引；越界之容差以米計；既全過，則返 <code>stopList.size()</code></td></tr>
+        <tr><td><code>getStops(): List&lt;Stop&gt;</code> / <code>getThisRouteStops(): List&lt;Stop&gt;</code> / <code>getNextRouteStops(): List&lt;Stop&gt;</code></td><td>全部 / 本線路 / 下一線路 <code>Stop</code> 之列</td></tr>
+        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>下一停站於列中之索引；越界之容差以米計；既全過，則返 <code>stopList.size(): int</code></td></tr>
         <tr><td><code>isStopsDataFetched(): boolean</code></td><td>停站之數據，已自服端取之否（<code>SKIP</code> 之式恆 false）</td></tr>
-        <tr><td><code>isRendered()</code> / <code>isCarRendered(cars...)</code></td><td>整列 / 指定之廂方渲染否（未見剔）</td></tr>
+        <tr><td><code>isRendered(): boolean</code> / <code>isCarRendered(cars...): boolean</code></td><td>整列 / 指定之廂方渲染否（未見剔）</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code></td><td>本機之玩家乘本列否</td></tr>
         <tr><td><code>getId(): long</code> · <code>getSiding(): Siding?</code> · <code>getTransportMode(): TransportMode</code></td><td>唯一之 id / 所屬之側線 / 交通之模式</td></tr>
-        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex)</code> · <code>getWidth(carIndex)</code> · <code>getCarCount()</code></td><td>資源包車型之 id / 車廂之長廣 / 車廂之數</td></tr>
-        <tr><td><code>getServiceAcceleration()</code> · <code>getServiceDeceleration()</code> · <code>getMaxManualSpeed()</code> · <code>isManualAllowed()</code></td><td>側線所配之加 / 減速與手動駕駛之上限</td></tr>
-        <tr><td><code>getSpeedMs()</code> / <code>getSpeedKmh()</code> · <code>getNotchLevel()</code> / <code>getNotchPosition()</code></td><td>車行之速；檔位（-5..5 尋常，±7 者 140%，-8 者緊急制動）與歸一之位</td></tr>
-        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2])</code> · <code>isDoorOpen(car, pos[, pos2])</code></td><td>車門之開度 0..1；按車廂內相對之坐標，察門可開 / 已開否</td></tr>
-        <tr><td><code>getPathData()</code> · <code>getRailProgress(carIndex=0)</code> · <code>getRailIndex(progress, roundDown)</code> · <code>getRailSpeed(pathIndex)</code></td><td>路徑與進度（MTR 四代惟同步部分之路徑）</td></tr>
-        <tr><td><code>isCurrentlyManual()</code> · <code>isReversed()</code> · <code>isOnRoute()</code> · <code>getManualToAutomaticTime()</code></td><td>手動駕駛 / 反向 / 在線路上 / 無人駕駛復歸 ATO 之時限（毫秒）</td></tr>
-        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime()</code> / <code>getElapsedDwellTime()</code></td><td>發車之序（UTC 零點歸零，-1 者，未發或人工也）；停站之總時與既停之時（毫秒；不在站台為 -1；既停之時，按服端所同步原樣輸出）</td></tr>
+        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex): double</code> · <code>getWidth(carIndex): double</code> · <code>getCarCount(): int</code></td><td>資源包車型之 id / 車廂之長廣 / 車廂之數</td></tr>
+        <tr><td><code>getServiceAcceleration(): double</code> · <code>getServiceDeceleration(): double</code> · <code>getMaxManualSpeed(): double</code> · <code>isManualAllowed(): boolean</code></td><td>側線所配之加 / 減速與手動駕駛之上限</td></tr>
+        <tr><td><code>getSpeedMs(): double</code> / <code>getSpeedKmh(): double</code> · <code>getNotchLevel(): int</code> / <code>getNotchPosition(): double</code></td><td>車行之速；檔位（-5..5 尋常，±7 者 140%，-8 者緊急制動）與歸一之位</td></tr>
+        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2]): boolean</code> · <code>isDoorOpen(car, pos[, pos2]): boolean</code></td><td>車門之開度 0..1；按車廂內相對之坐標，察門可開 / 已開否</td></tr>
+        <tr><td><code>getPathData(): List&lt;PathData&gt;</code> · <code>getRailProgress(carIndex=0): double</code> · <code>getRailIndex(progress, roundDown): int</code>（進度所當之路徑段序號） · <code>getRailSpeed(pathIndex): double</code></td><td>路徑與進度（MTR 四代惟同步部分之路徑）</td></tr>
+        <tr><td><code>isCurrentlyManual(): boolean</code> · <code>isReversed(): boolean</code> · <code>isOnRoute(): boolean</code> · <code>getManualToAutomaticTime(): int</code></td><td>手動駕駛 / 反向 / 在線路上 / 無人駕駛復歸 ATO 之時限（毫秒）</td></tr>
+        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime(): long</code> / <code>getElapsedDwellTime(): long</code></td><td>發車之序（UTC 零點歸零，-1 者，未發或人工也）；停站之總時與既停之時（毫秒；不在站台為 -1；既停之時，按服端所同步原樣輸出）</td></tr>
         <tr><td><code>getMtrVehicle(): VehicleExtension</code></td><td>MTR 底層之載具——內部 API 疆界之下，慎入</td></tr>
         <tr><td><span class="pill yy">晏陽</span> <code>getDirectionOfDoorOpening(): String</code></td><td>開門之向所記：<code>"not" / "left" / "right" / "all"</code>，詳見 <a href="js-yanyang.html#doordir">晏陽增補</a></td></tr>
         <tr><td><span class="pill yy">晏陽</span> <code>getTransportType(): String</code></td><td>規範交通類型之 id（含 MAGIC 之細分），詳見 <a href="js-yanyang.html#transporttype">晏陽增補</a></td></tr>
@@ -195,11 +195,11 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
       <thead><tr><th>成員</th><th>釋義</th></tr></thead>
       <tbody>
         <tr><td><code>getRenderManager(): RenderManager</code></td><td>基準者，方塊之位加 GUI 之移，含 GUI 之旋</td></tr>
-        <tr><td><code>getSoundManager(): SoundManager</code></td><td>基準者，方塊之位；別有便捷之 <code>ctx.playSound(id, volume, pitch)</code>，逕於方塊之處播之</td></tr>
-        <tr><td><code>drawModel(model, matrices?)</code></td><td>畫模型（亦收 <code>DynamicModelHolder</code>）——與 <code>getRenderManager().drawModel(...)</code> 等價</td></tr>
-        <tr><td><code>events(): EyecandyEvents</code></td><td>取事件：右鍵 <code>events().onBlockUse.occurred()</code> → 處之 → <code>events().handled()</code> 為確認；事件之詳 <code>.detail().player()</code> 予操作者之 <code>PlayerEntity</code>（手執刷者，右鍵弗計）</td></tr>
-        <tr><td><code>setOutlineShape(shape)</code> / <code>setCollisionShape(shape)</code></td><td>自定輪廓 / 碰撞之匣（VoxelShape）；玩刷之時則無效</td></tr>
-        <tr><td><code>setDebugInfo(...)</code></td><td>與他類同</td></tr>
+        <tr><td><code>getSoundManager(): SoundManager</code></td><td>基準者，方塊之位；別有便捷之 <code>ctx.playSound(id, volume, pitch): void</code>，逕於方塊之處播之</td></tr>
+        <tr><td><code>drawModel(model, matrices?): void</code></td><td>畫模型（亦收 <code>DynamicModelHolder</code>）——與 <code>getRenderManager().drawModel(...)</code> 等價</td></tr>
+        <tr><td><code>events(): EyecandyEvents</code></td><td>取事件：右鍵 <code>events().onBlockUse.occurred(): boolean</code> → 處之 → <code>events().handled(): void</code> 為確認；事件之詳 <code>.detail().player(): PlayerEntity</code> 予操作者之 <code>PlayerEntity</code>（手執刷者，右鍵弗計）</td></tr>
+        <tr><td><code>setOutlineShape(shape): void</code> / <code>setCollisionShape(shape): void</code></td><td>自定輪廓 / 碰撞之匣（VoxelShape）；玩刷之時則無效</td></tr>
+        <tr><td><code>setDebugInfo(...): void</code></td><td>與他類同</td></tr>
       </tbody>
     </table>
     <h3>EyecandyWrapper（eyecandy）</h3>
@@ -214,19 +214,19 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
     <p>懸於電梯<strong>轎廂之樣</strong>（材質）之條；玩家以電梯刷新器選其樣，乃效。註冊用 <code>lifts</code> 加 <code>liftScripts</code>；樣條之上 <code>isScriptControlled: true</code>，隱原模型。</p>
     <p>回呼凡三：<code>ctx</code> 者 <code>LiftScriptContext</code> 也，<code>lift</code> 者 <code>LiftWrapper</code> 也。</p>
     <h3>LiftScriptContext（ctx）</h3>
-    <p><code>getRenderManager(): RenderManager</code>（基準者，電梯之基位加偏移，隨電梯而旋）· <code>getSoundManager(): SoundManager</code>（基準同上）· <code>setDebugInfo(...)</code>。</p>
+    <p><code>getRenderManager(): RenderManager</code>（基準者，電梯之基位加偏移，隨電梯而旋）· <code>getSoundManager(): SoundManager</code>（基準同上）· <code>setDebugInfo(...): void</code>。</p>
     <h3>LiftWrapper（lift）與 Floor</h3>
     <table>
       <thead><tr><th>成員</th><th>釋義</th></tr></thead>
       <tbody>
         <tr><td><code>getMtrLift(): Lift</code> · <code>getId(): long</code></td><td>MTR 底層之物與唯一之 id</td></tr>
-        <tr><td><code>getWidth()</code> / <code>getHeight()</code> / <code>getDepth()</code></td><td>轎廂之尺寸（米，刷新器所配）</td></tr>
-        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos()</code> / <code>getRawPos()</code></td><td>偏移；基位加偏移 / 基位</td></tr>
-        <tr><td><code>getAngleDegrees()</code> / <code>getAngleRadians()</code> · <code>isDoubleSided()</code></td><td>朝向之角與雙開之門</td></tr>
+        <tr><td><code>getWidth(): double</code> / <code>getHeight(): double</code> / <code>getDepth(): double</code></td><td>轎廂之尺寸（米，刷新器所配）</td></tr>
+        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos(): Vector3f</code> / <code>getRawPos(): Vector3f</code></td><td>偏移；基位加偏移 / 基位</td></tr>
+        <tr><td><code>getAngleDegrees(): double</code> / <code>getAngleRadians(): double</code> · <code>isDoubleSided(): boolean</code></td><td>朝向之角與雙開之門</td></tr>
         <tr><td><code>getDoorValue(): float</code> · <code>getDirection(): int</code></td><td>門之開度 0..1；行之向：-1 下行 / 0 靜止 / 1 上行</td></tr>
-        <tr><td><code>isDoorway1Openable()</code> / <code>isDoorway1Open()</code> / <code>isDoorway2...</code></td><td>前 / 後門可開與已開</td></tr>
+        <tr><td><code>isDoorway1Openable(): boolean</code> / <code>isDoorway1Open(): boolean</code> / <code>isDoorway2...</code></td><td>前 / 後門可開與已開</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code> · <code>shouldRender(): boolean</code></td><td>乘坐之中；未為遮擋所剔</td></tr>
-        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>所停之樓層；每項 <code>getIndex()</code>（0 為最底）· <code>getNumber()</code> / <code>getDescription()</code>（層軌刷之所配）· <code>getPos()</code> · <code>isCurrentFloor()</code> / <code>isTargetFloor()</code></td></tr>
+        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>所停之樓層；每項 <code>getIndex(): int</code>（0 為最底）· <code>getNumber(): String</code> / <code>getDescription(): String</code>（層軌刷之所配）· <code>getPos(): Vector3f</code> · <code>isCurrentFloor(): boolean</code> / <code>isTargetFloor(): boolean</code></td></tr>
       </tbody>
     </table>
 
@@ -248,48 +248,48 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
     ]
 }</code></pre>
     <p>預設之欄 <code>outOfBound: boolean</code>（上游 v2.3.0-prerelease.3）：屏出相機視界之外，仍續繪之不輟——投影機之預設（<code>pids_projector</code>），須臾不可停者，賴乎此。</p>
-    <p>PIDS 之上所畫者，<strong>世界中之多邊形</strong>也，非 2D 之畫布——元素得出屏之界，界內之裁剪，腳本自任其責（誠須繁難裁剪 / 圖像之處理，以 <code>GraphicsTexture</code> 畫成而貼之）。<strong>繪之序，即其層</strong>：後畫者蓋先畫者；預設每繪一次，沿 z 之向移一小步（<code>0.0002</code>）以防 z-fighting；得以 <code>ctx.setAutoZOrdering(false)</code> 閉之，改手動 <code>zOrder()</code>（<code>ctx.setZOrderStep(m)</code> 調其步長）。</p>
+    <p>PIDS 之上所畫者，<strong>世界中之多邊形</strong>也，非 2D 之畫布——元素得出屏之界，界內之裁剪，腳本自任其責（誠須繁難裁剪 / 圖像之處理，以 <code>GraphicsTexture</code> 畫成而貼之）。<strong>繪之序，即其層</strong>：後畫者蓋先畫者；預設每繪一次，沿 z 之向移一小步（<code>0.0002</code>）以防 z-fighting；得以 <code>ctx.setAutoZOrdering(false): void</code> 閉之，改手動 <code>zOrder()</code>（<code>ctx.setZOrderStep(m): void</code> 調其步長）。</p>
     <h3>PIDSScriptContext（ctx）與 PIDSBlockEntity（pids）</h3>
-    <p><code>ctx.getRenderManager()</code> / <code>ctx.getSoundManager()</code>（基準者，方塊之位）· <code>ctx.setAutoZOrdering(b)</code> · <code>ctx.setZOrderStep(m)</code> · <code>ctx.setDebugInfo(...)</code>。</p>
+    <p><code>ctx.getRenderManager(): RenderManager</code> / <code>ctx.getSoundManager(): SoundManager</code>（基準者，方塊之位）· <code>ctx.setAutoZOrdering(b): void</code> · <code>ctx.setZOrderStep(m): void</code> · <code>ctx.setDebugInfo(...): void</code>。</p>
     <table>
       <thead><tr><th>pids 成員</th><th>釋義</th></tr></thead>
       <tbody>
         <tr><td><code>type: String</code></td><td>屏之型：<code>rv_pids</code> / <code>rv_pids_sil_1</code> / <code>rv_pids_sil_2</code> / <code>lcd_pids</code> / <code>pids_projector</code> / <code>pids_1a</code></td></tr>
-        <tr><td><code>width</code> / <code>height</code> / <code>rows</code></td><td>屏之寬高與到站之列數</td></tr>
-        <tr><td><code>isRowHidden(i)</code> / <code>getCustomMessage(i)</code></td><td>第 i 行為方塊之配所隱否；行自定之文（未設則空串）</td></tr>
-        <tr><td><code>getTargetPlatformIds()</code> · <code>isPlatformAutoDetected()</code> · <code>isPlatformNumberHidden()</code></td><td>所偵之站台 id 之列；自偵與否；站台之號隱與否</td></tr>
-        <tr><td><code>blockPos()</code> · <code>isKeyBlock()</code> · <code>station(): Station?</code></td><td>方塊之坐標；雙面屏「鍵」塊與否；所在之車站（不在站中，或客戶端未知，為 null）</td></tr>
+        <tr><td><code>width: int</code> / <code>height: int</code> / <code>rows: int</code></td><td>屏之寬高與到站之列數</td></tr>
+        <tr><td><code>isRowHidden(i): boolean</code> / <code>getCustomMessage(i): String</code></td><td>第 i 行為方塊之配所隱否；行自定之文（未設則空串）</td></tr>
+        <tr><td><code>getTargetPlatformIds(): List&lt;Long&gt;</code> · <code>isPlatformAutoDetected(): boolean</code> · <code>isPlatformNumberHidden(): boolean</code></td><td>所偵之站台 id 之列；自偵與否；站台之號隱與否</td></tr>
+        <tr><td><code>blockPos(): Vector3f</code> · <code>isKeyBlock(): boolean</code> · <code>station(): Station?</code></td><td>方塊之坐標；雙面屏「鍵」塊與否；所在之車站（不在站中，或客戶端未知，為 null）</td></tr>
         <tr><td><code>arrivals(): ArrivalEntries</code></td><td>到站之數據，見下</td></tr>
       </tbody>
     </table>
     <h3>ArrivalEntries 與 ArrivalEntry</h3>
-    <p><code>ArrivalEntries</code>：<code>get(i): ArrivalEntry?</code>（每站台至多取到站十條）· <code>length(): int</code>（到站之總數，上游 v2.3.0-prerelease.3）· <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer)</code> / <code>forEach(platformId, consumer)</code>（逐條而歷，免手動判空）。</p>
-    <p><code>ArrivalEntry</code>：<code>destination(): String</code> · <code>arrivalTime()</code> / <code>departureTime()</code>（Unix 毫秒，以 <code>new Date(v)</code> 化為 JS 之期）· <code>arrived()</code> / <code>departed()</code> · <code>deviation(): long</code>（相對圖定：正者晚點，負者早點）· <code>realtime(): boolean</code>（圖定，或實時所推）· <code>departureIndex(): long</code> · <code>terminating(): boolean</code>（終到於本站）· <code>route(): SimplifiedRoute?</code> / <code>routeId()</code> / <code>routeName()</code> / <code>routeNumber()</code> / <code>routeColor()</code> / <code>circularState()</code> · <code>platform(): Platform?</code> / <code>platformId()</code> / <code>platformName()</code> · <code>carCount()</code> / <code>cars(): List&lt;CarDetails&gt;</code>。</p>
+    <p><code>ArrivalEntries</code>：<code>get(i): ArrivalEntry?</code>（每站台至多取到站十條）· <code>length(): int</code>（到站之總數，上游 v2.3.0-prerelease.3）· <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer): void</code> / <code>forEach(platformId, consumer): void</code>（逐條而歷，免手動判空）。</p>
+    <p><code>ArrivalEntry</code>：<code>destination(): String</code> · <code>arrivalTime(): long</code> / <code>departureTime(): long</code>（Unix 毫秒，以 <code>new Date(v)</code> 化為 JS 之期）· <code>arrived(): boolean</code> / <code>departed(): boolean</code> · <code>deviation(): long</code>（相對圖定：正者晚點，負者早點）· <code>realtime(): boolean</code>（圖定，或實時所推）· <code>departureIndex(): long</code> · <code>terminating(): boolean</code>（終到於本站）· <code>route(): SimplifiedRoute?</code> / <code>routeId(): long</code> / <code>routeName(): String</code> / <code>routeNumber(): String</code> / <code>routeColor(): int</code> / <code>circularState(): CircularState</code> · <code>platform(): Platform?</code> / <code>platformId(): long</code> / <code>platformName(): String</code> · <code>carCount(): int</code> / <code>cars(): List&lt;CarDetails&gt;</code>。</p>
     <h3>Text / Texture / Rect（繪事三具）</h3>
-    <p>三者皆「造 → 鏈式之配 → <code>draw(ctx)</code>」流式之物也；<code>Rect</code> 者，貼圖硬編為純白 PNG 之 <code>Texture</code> 也：</p>
+    <p>三者皆「造 → 鏈式之配 → <code>draw(ctx): void</code>」流式之物也；<code>Rect</code> 者，貼圖硬編為純白 PNG 之 <code>Texture</code> 也：</p>
     <table>
       <thead><tr><th>通用</th><th>釋義</th></tr></thead>
       <tbody>
-        <tr><td><code>create()</code> / <code>create(comment)</code></td><td>新建（註釋惟便於讀碼）</td></tr>
-        <tr><td><code>pos(x, y)</code> · <code>size(w, h)</code></td><td>位與尺寸（屏像素之單位）</td></tr>
-        <tr><td><code>color(rgb)</code></td><td>染色（RGB 整數）</td></tr>
-        <tr><td><code>naturalLight()</code> · <code>renderType(str)</code> · <code>matrices(m)</code> · <code>zOrder(n)</code> · <code>draw(ctx)</code></td><td>按世界之光取其亮（預設全亮）；渲染之型（同 <a href="js-api.html#render">QuadDrawCall</a>）；附加之變換；手動 z 序（既閉自動 z 乃效）；納其繪</td></tr>
+        <tr><td><code>create(): Text | Texture | Rect</code> / <code>create(comment): Text | Texture | Rect</code></td><td>新建（註釋惟便於讀碼）</td></tr>
+        <tr><td><code>pos(x, y): Text | Texture | Rect</code> · <code>size(w, h): Text | Texture | Rect</code></td><td>位與尺寸（屏像素之單位）</td></tr>
+        <tr><td><code>color(rgb): Text | Texture | Rect</code></td><td>染色（RGB 整數）</td></tr>
+        <tr><td><code>naturalLight(): Text | Texture | Rect</code> · <code>renderType(str): Text | Texture | Rect</code> · <code>matrices(m): Text | Texture | Rect</code> · <code>zOrder(n): Text | Texture | Rect</code> · <code>draw(ctx): void</code></td><td>按世界之光取其亮（預設全亮）；渲染之型（同 <a href="js-api.html#render">QuadDrawCall</a>）；附加之變換；手動 z 序（既閉自動 z 乃效）；納其繪</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Text 專屬</th><th>釋義</th></tr></thead>
       <tbody>
-        <tr><td><code>text(str)</code> · <code>scale(i)</code> · <code>fontMC()</code> / <code>font(id)</code></td><td>內容；整體之縮放（預設 1，配 size 須自換算）；原生之字體 / 資源之字體（預設 <code>mtr:mtr</code>；MTR 設置「自定字體」既閉，則無效）</td></tr>
-        <tr><td><code>leftAlign()</code> / <code>centerAlign()</code> / <code>rightAlign()</code></td><td>對齊（預設左）</td></tr>
-        <tr><td><code>shadowed()</code> · <code>italic()</code> · <code>bold()</code> · <code>lineHeight(factor)</code></td><td>影 / 斜 / 粗；行距之因（換行所資，預設 1，即 9 單位）</td></tr>
-        <tr><td><code>stretchXY()</code> / <code>scaleXY()</code> / <code>wrapText()</code> / <code>marquee()</code> / <code>marquee(durationTick)</code> / <code>withMarqueeProgress(p)</code></td><td>溢出之策，四擇其一：沿軸拉伸 / 等比縮放 / 換行 / 跑馬燈（可指其期，或徑予進度 0..1）</td></tr>
+        <tr><td><code>text(str): Text</code> · <code>scale(i): Text</code> · <code>fontMC(): Text</code> / <code>font(id): Text</code></td><td>內容；整體之縮放（預設 1，配 size 須自換算）；原生之字體 / 資源之字體（預設 <code>mtr:mtr</code>；MTR 設置「自定字體」既閉，則無效）</td></tr>
+        <tr><td><code>leftAlign(): Text</code> / <code>centerAlign(): Text</code> / <code>rightAlign(): Text</code></td><td>對齊（預設左）</td></tr>
+        <tr><td><code>shadowed(): Text</code> · <code>italic(): Text</code> · <code>bold(): Text</code> · <code>lineHeight(factor): Text</code></td><td>影 / 斜 / 粗；行距之因（換行所資，預設 1，即 9 單位）</td></tr>
+        <tr><td><code>stretchXY(): Text</code> / <code>scaleXY(): Text</code> / <code>wrapText(): Text</code> / <code>marquee(): Text</code> / <code>marquee(durationTick): Text</code> / <code>withMarqueeProgress(p): Text</code></td><td>溢出之策，四擇其一：沿軸拉伸 / 等比縮放 / 換行 / 跑馬燈（可指其期，或徑予進度 0..1）</td></tr>
         <tr><td><code>measureWidth(): int</code></td><td>按當前之配而量其寬——返 int，鏈至此而止</td></tr>
       </tbody>
     </table>
-    <p><code>Texture</code> 專屬：<code>texture(id)</code>（PNG 或 mcmeta）、<code>uv(u1, v1, u2, v2)</code>（0–1）。</p>
+    <p><code>Texture</code> 專屬：<code>texture(id): Texture</code>（PNG 或 mcmeta）、<code>uv(u1, v1, u2, v2): Texture</code>（0–1）。</p>
     <div class="admonition tip">
       <span class="admonition-title">動態紋理上乎 PIDS</span>
-      <p>PIDS 亦得貼 <code>GraphicsTexture</code>：<code>create</code> 之中 <code>new GraphicsTexture(pids.width, pids.height)</code>；<code>render</code> 之中，既畫 <code>upload()</code>，復 <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>；<code>dispose</code> 之中 <code>close()</code>——文字排版所不能為時之兜底之策，其代價則疾徐與記憶體也。</p>
+      <p>PIDS 亦得貼 <code>GraphicsTexture</code>：<code>create</code> 之中 <code>new GraphicsTexture(pids.width, pids.height)</code>；<code>render</code> 之中，既畫 <code>upload(): void</code>，復 <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>；<code>dispose</code> 之中 <code>close(): void</code>——文字排版所不能為時之兜底之策，其代價則疾徐與記憶體也。</p>
     </div>
     <p>不須腳本乎？<code>pids_images</code> 中惟書 <code>background</code> / <code>color</code> / <code>fonts</code> / <code>showWeather</code> / <code>showClock</code> / <code>hidePlatform</code> / <code>hideRow</code> / <code>topPadding</code> / <code>textOverflowMode</code> 諸 JSON 之欄，即為「JSON 預設」——簡易改容，足用矣；且與腳本預設二擇其一，不可混書。</p>
 
@@ -316,12 +316,12 @@ function dispose(ctx, state, vehicle) { /* 退場：釋紋理 */ }</code></pre>
     <table>
       <thead><tr><th>JS</th><th>釋義</th></tr></thead>
       <tbody>
-        <tr><td><code>psd.type()</code> / <code>psd.width()</code> / <code>psd.height()</code></td><td>所繫之面（"glass" / "top"）與畫布之廣袤</td></tr>
-        <tr><td><code>psd.platform()</code></td><td>站台：其號 / 其名（<code>number()</code> / <code>name()</code>）、所屬車站、停站之時</td></tr>
-        <tr><td><code>psd.routes()</code></td><td>經此站台諸線之全況；dataFetchMode 為 ALL，則每線悉載其諸站（轉乘 / 出口）</td></tr>
-        <tr><td><code>psd.arrivals()</code></td><td>將至之車：訖站、線、車廂之數、倒數之時（<code>arrivalCountdown()</code>）、<strong>將啟之門號 <code>doorNumbers()</code></strong>、實時 / 訖 / 環線之態</td></tr>
-        <tr><td><code>psd.stop()</code></td><td>車站全備之訊（ABI 13）：其名、其色（ARGB 及十六進位之文）、價區一至三、泊此站之站之諸線、鄰站之線（以站名為群）、實體相通之站名、諸出口與其所往、站台之號與其總數——無站台 / 車站，則返 <code>null</code>。C++ 之側：<code>has_station()</code> 佐 <code>mtr::PsdStation</code> 諸訪問器（見 <a href="data.html#psd">數據快照 · Psd</a>）</td></tr>
-        <tr><td><code>psd.doors()</code> / <code>psd.doorValue()</code> / <code>psd.isDoorOpen()</code></td><td>門單元之列（自一而號，即時啟閉 / 加鎖之狀）與全牆之啟度</td></tr>
+        <tr><td><code>psd.type(): String</code> / <code>psd.width(): int</code> / <code>psd.height(): int</code></td><td>所繫之面（"glass" / "top"）與畫布之廣袤</td></tr>
+        <tr><td><code>psd.platform(): PSDPlatform?</code></td><td>站台：其號 / 其名（<code>number(): String</code> / <code>name(): String</code>）、所屬車站、停站之時</td></tr>
+        <tr><td><code>psd.routes(): List&lt;PSDRoute&gt;</code></td><td>經此站台諸線之全況；dataFetchMode 為 ALL，則每線悉載其諸站（轉乘 / 出口）</td></tr>
+        <tr><td><code>psd.arrivals(): PSDArrivals</code></td><td>將至之車：訖站、線、車廂之數、倒數之時（<code>arrivalCountdown(): long</code>）、<strong>將啟之門號 <code>doorNumbers(): List&lt;Integer&gt;</code></strong>、實時 / 訖 / 環線之態</td></tr>
+        <tr><td><code>psd.stop(): PSDStation?</code></td><td>車站全備之訊（ABI 13）：其名、其色（ARGB 及十六進位之文）、價區一至三、泊此站之站之諸線、鄰站之線（以站名為群）、實體相通之站名、諸出口與其所往、站台之號與其總數——無站台 / 車站，則返 <code>null</code>。C++ 之側：<code>has_station(): bool</code> 佐 <code>mtr::PsdStation</code> 諸訪問器（見 <a href="data.html#psd">數據快照 · Psd</a>）</td></tr>
+        <tr><td><code>psd.doors(): List&lt;PSDDoor&gt;</code> / <code>psd.doorValue(): double</code> / <code>psd.isDoorOpen(): boolean</code></td><td>門單元之列（自一而號，即時啟閉 / 加鎖之狀）與全牆之啟度</td></tr>
       </tbody>
     </table>
     <p>C++ 之側，此第五類之基 <code>mtr::PsdScript&lt;State&gt;</code> 也（<code>MTR_REGISTER_PSD_SCRIPT</code>），數據快照曰 <code>JcmPsdSnapshot</code>（ABI 12；車站之目，自 ABI 13 始），例見 <code>native/examples/psd_glass.cpp</code>。</p>
@@ -359,7 +359,7 @@ function dispose(ctx, state, vehicle) {
     <ul>
       <li>諸槽位共享 <code>texSize</code> 一張巨紋理；<code>texArea</code> 指槽位所用之域（x, y, w, h）。</li>
       <li><code>pos</code> 者，三維之陣列：每屏四角之坐標（左上 → 左下 → 右下 → 右上），其單位<strong>米</strong>（Blockbench 1/16 之單位，須除以 16）；原點在列車之中、地板之高；+X 左 / +Y 上 / +Z 後。</li>
-      <li><code>offsets</code> 複製同內容之屏（門上小屏連排，可省紋理）；<code>graphicsFor(name)</code> 取既自動平移之畫布，<code>graphics()</code> 取整張。</li>
+      <li><code>offsets</code> 複製同內容之屏（門上小屏連排，可省紋理）；<code>graphicsFor(name): Graphics2D</code> 取既自動平移之畫布，<code>graphics(): Graphics2D</code> 取整張。</li>
       <li>上傳置 <code>RateLimit</code> 之內，畫模型置其外——模型必逐幀納之。</li>
     </ul>
 

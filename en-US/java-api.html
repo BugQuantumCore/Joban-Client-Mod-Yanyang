@@ -124,22 +124,22 @@ MTR_REGISTER_PIDS_SCRIPT(Example)</code></pre>
     <table>
       <thead><tr><th>Api member</th><th>Purpose</th></tr></thead>
       <tbody>
-        <tr><td><code>api.context()</code> / <code>api.wrapper()</code></td><td>The current script's context / wrapper (the same pair of objects JS sees)</td></tr>
-        <tr><td><code>api.input()</code></td><td>The <code>input</code> JSON from the resource pack declaration (= JS's <code>SCRIPT_INPUT</code>)</td></tr>
-        <tr><td><code>api.create(class, args)</code></td><td>Instantiates a Java object (<code>new</code>)</td></tr>
-        <tr><td><code>api.call(class, member, args)</code> / <code>api.get(class, member)</code></td><td>Static methods / static fields</td></tr>
-        <tr><td><code>api.root(name)</code></td><td>Root objects by name: <code>api.root("console")</code>, <code>api.root("Timing")</code>, …</td></tr>
+        <tr><td><code>api.context(): Object</code> / <code>api.wrapper(): Object</code></td><td>The current script's context / wrapper (the same pair of objects JS sees)</td></tr>
+        <tr><td><code>api.input(): Json</code></td><td>The <code>input</code> JSON from the resource pack declaration (= JS's <code>SCRIPT_INPUT</code>)</td></tr>
+        <tr><td><code>api.create(class, args): Object</code></td><td>Instantiates a Java object (<code>new</code>)</td></tr>
+        <tr><td><code>api.call(class, member, args): Object</code> / <code>api.get(class, member): Object</code></td><td>Static methods / static fields</td></tr>
+        <tr><td><code>api.root(name): Object</code></td><td>Root objects by name: <code>api.root("console"): Object</code>, <code>api.root("Timing"): Object</code>, …</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Object member</th><th>Purpose</th></tr></thead>
       <tbody>
-        <tr><td><code>obj.call(member, args)</code></td><td>Instance method call; returns a new <code>Object</code></td></tr>
-        <tr><td><code>obj.get(member)</code> / <code>obj.set(member, value)</code></td><td>Field read / write (including inherited public members and standard collections)</td></tr>
-        <tr><td><code>obj.as&lt;T&gt;()</code></td><td>Extracts the raw value (<code>int</code>, <code>double</code>, <code>bool</code>, <code>std::string</code>, …)</td></tr>
-        <tr><td><code>obj.is_null()</code></td><td>Null test for nullables</td></tr>
-        <tr><td><code>obj.enum_name()</code></td><td>The Java enum's name (e.g. <code>"BOAT"</code>)</td></tr>
-        <tr><td><code>obj.close()</code></td><td>Explicitly calls <code>close()</code> (session cleanup also closes leftover resources as a backstop)</td></tr>
+        <tr><td><code>obj.call(member, args): Object</code></td><td>Instance method call; returns a new <code>Object</code></td></tr>
+        <tr><td><code>obj.get(member): Object</code> / <code>obj.set(member, value): void</code></td><td>Field read / write (including inherited public members and standard collections)</td></tr>
+        <tr><td><code>obj.as&lt;T&gt;(): T</code></td><td>Extracts the raw value (<code>int</code>, <code>double</code>, <code>bool</code>, <code>std::string</code>, …)</td></tr>
+        <tr><td><code>obj.is_null(): bool</code></td><td>Null test for nullables</td></tr>
+        <tr><td><code>obj.enum_name(): std::string</code></td><td>The Java enum's name (e.g. <code>"BOAT"</code>)</td></tr>
+        <tr><td><code>obj.close(): void</code></td><td>Explicitly calls <code>close()</code> (session cleanup also closes leftover resources as a backstop)</td></tr>
       </tbody>
     </table>
     <div class="admonition note">
@@ -151,21 +151,21 @@ MTR_REGISTER_PIDS_SCRIPT(Example)</code></pre>
     <table>
       <thead><tr><th>JavaScript</th><th>C++</th></tr></thead>
       <tbody>
-        <tr><td><code>Resources.id("example:file")</code></td><td><code>api.call("Resources", "id", {"example:file"})</code></td></tr>
-        <tr><td><code>new Matrices()</code></td><td><code>api.create("Matrices")</code></td></tr>
-        <tr><td><code>ctx.getRenderManager()</code></td><td><code>api.context().call("getRenderManager")</code></td></tr>
-        <tr><td><code>obj.method(a, b)</code></td><td><code>obj.call("method", {a, b})</code></td></tr>
-        <tr><td><code>obj.field</code> / <code>obj.field = v</code></td><td><code>obj.get("field")</code> / <code>obj.set("field", v)</code></td></tr>
-        <tr><td><code>TransportMode.BOAT</code></td><td><code>api.get("TransportMode", "BOAT")</code></td></tr>
-        <tr><td><code>SCRIPT_INPUT</code></td><td><code>api.input()</code> (a JSON value)</td></tr>
-        <tr><td><code>console.log(...)</code> / <code>print(...)</code></td><td><code>api.root("console").call("log", {...})</code></td></tr>
-        <tr><td><code>Timing.delta()</code></td><td><code>api.root("Timing").call("delta").as&lt;double&gt;()</code></td></tr>
-        <tr><td><code>array.length</code> / <code>array[i]</code></td><td><code>array.call("length")</code> / <code>array.call("get", {i})</code></td></tr>
+        <tr><td><code>Resources.id("example:file"): Identifier</code></td><td><code>api.call("Resources", "id", {"example:file"}): Object</code></td></tr>
+        <tr><td><code>new Matrices()</code></td><td><code>api.create("Matrices"): Object</code></td></tr>
+        <tr><td><code>ctx.getRenderManager(): RenderManager</code></td><td><code>api.context().call("getRenderManager"): Object</code></td></tr>
+        <tr><td><code>obj.method(a, b)</code></td><td><code>obj.call("method", {a, b}): Object</code></td></tr>
+        <tr><td><code>obj.field</code> / <code>obj.field = v</code></td><td><code>obj.get("field"): Object</code> / <code>obj.set("field", v): void</code></td></tr>
+        <tr><td><code>TransportMode.BOAT</code></td><td><code>api.get("TransportMode", "BOAT"): Object</code></td></tr>
+        <tr><td><code>SCRIPT_INPUT</code></td><td><code>api.input(): Json</code> (a JSON value)</td></tr>
+        <tr><td><code>console.log(...): void</code> / <code>print(...): void</code></td><td><code>api.root("console").call("log", {...}): void</code></td></tr>
+        <tr><td><code>Timing.delta(): double</code></td><td><code>api.root("Timing").call("delta").as&lt;double&gt;(): double</code></td></tr>
+        <tr><td><code>array.length</code> / <code>array[i]</code></td><td><code>array.call("length"): Object</code> / <code>array.call("get", {i}): Object</code></td></tr>
         <tr><td><code>include(...)</code></td><td>C++ compile-time <code>#include</code></td></tr>
-        <tr><td><code>ctx.getDataStore()</code></td><td><code>api.context().call("getDataStore")</code> — the script data store (see the next section)</td></tr>
+        <tr><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td><code>api.context().call("getDataStore"): Object</code> — the script data store (see the next section)</td></tr>
       </tbody>
     </table>
-    <p>AWT classes use fully qualified names: <code>java.awt.Color</code>, <code>java.awt.Font</code>, <code>java.awt.BasicStroke</code>, <code>java.awt.geom.AffineTransform</code>. The public <code>GraphicsTexture</code> fields <code>graphics</code> / <code>bufferedImage</code> expose the real Java2D objects. Resource path resolution: <code>Resources.idr</code> resolves against this module's declaration path (with multiple library declarations, each uses its own); <code>Resources.manager()</code> is null on MTR 4, same as JS. Members new in upstream v2.3.0-prerelease.2 — the <code>Resources.id(id, suffix)</code> concatenation form, the <code>Resources.mgr()</code> alias (ANTE resource-pack compatibility), string-argument variants such as <code>VanillaText.withFont(String)</code> — work out of the box over the same JSON-RPC channel. Capabilities the upstream documentation marks as unimplemented (the vehicle coupler's <code>drawConnModel</code> / <code>drawConnStretchTexture</code>) are equally not invented here.</p>
+    <p>AWT classes use fully qualified names: <code>java.awt.Color</code>, <code>java.awt.Font</code>, <code>java.awt.BasicStroke</code>, <code>java.awt.geom.AffineTransform</code>. The public <code>GraphicsTexture</code> fields <code>graphics</code> / <code>bufferedImage</code> expose the real Java2D objects. Resource path resolution: <code>Resources.idr</code> resolves against this module's declaration path (with multiple library declarations, each uses its own); <code>Resources.manager()</code> is null on MTR 4, same as JS. Members new in upstream v2.3.0-prerelease.2 — the <code>Resources.id(id, suffix): Identifier</code> concatenation form, the <code>Resources.mgr(): Object?</code> alias (ANTE resource-pack compatibility), string-argument variants such as <code>VanillaText.withFont(String): VanillaText</code> — work out of the box over the same JSON-RPC channel. Capabilities the upstream documentation marks as unimplemented (the vehicle coupler's <code>drawConnModel</code> / <code>drawConnStretchTexture</code>) are equally not invented here.</p>
 
     <h2 id="callback">Background callbacks</h2>
     <p><code>Api::Callback</code> wraps a C++ function into a Java functional interface (<code>Runnable</code> / <code>Consumer</code> / <code>Function</code>, …). <strong>Callback objects must stay alive until Java can no longer possibly call them</strong> — put them in <code>State</code>:</p>
@@ -191,7 +191,7 @@ void create(mtr::PidsContext&amp; ctx, State&amp; s, const mtr::Pids&amp;) {
 
     <h2 id="coverage">Coverage</h2>
     <h3>Script data store (no new ABI for C++)</h3>
-    <p><code>ctx.getDataStore()</code> returns the JSON key-value store object scoped to the <strong>script id</strong> and persisted across game restarts; the C++ side reaches the <strong>same store object</strong> through the existing reflection bridge, sharing one copy of the data with JS (no new ABI at all):</p>
+    <p><code>ctx.getDataStore(): ScriptDataStore</code> returns the JSON key-value store object scoped to the <strong>script id</strong> and persisted across game restarts; the C++ side reaches the <strong>same store object</strong> through the existing reflection bridge, sharing one copy of the data with JS (no new ABI at all):</p>
     <pre><code class="lang-cpp">mtr::Api api(ctx.input());
 mtr::Api::Object store = api.context().call("getDataStore");
 double counted = store.call("getNumber", {"trains.counted", 0.0}).as&lt;double&gt;();
@@ -201,7 +201,7 @@ bool known = store.call("has", {"setup.done"}).as&lt;bool&gt;();
 store.call("delete", {"last.destination"});</code></pre>
     <p>For the members, capacity limits, and flush-to-disk semantics see <a href="js-yanyang.html#datastore">Yanyang Extensions · Script data store</a>; keep per-instance state apart by prefixing keys with the instance identifiers the wrappers already expose (e.g. <code>psd.block_pos(i)</code>). The class shutter lets <code>com.lx862.mtrscripting.core.util.*</code> through by default, so the store works normally under the script sandbox too.</p>
     <h3>Public extension point (for other mods)</h3>
-    <p><code>com.lx862.jcm.nativeapi.NativeSignalState.set(vehicleId, state)</code> — the public entry point through which signal mods (mtr-nte bridges and so on) supply the state of the signal ahead of a vehicle to C++ scripts: just push once per tick (0 unknown / 1 clear / 2 caution / 3 danger; without an update for 750 ms it decays to unknown automatically). JCM and the signal mod have no compile-time dependency either way — this is a host-side extension point, not an <code>Api</code> channel.</p>
+    <p><code>com.lx862.jcm.nativeapi.NativeSignalState.set(vehicleId, state): void</code> — the public entry point through which signal mods (mtr-nte bridges and so on) supply the state of the signal ahead of a vehicle to C++ scripts: just push once per tick (0 unknown / 1 clear / 2 caution / 3 danger; without an update for 750 ms it decays to unknown automatically). JCM and the signal mod have no compile-time dependency either way — this is a host-side extension point, not an <code>Api</code> channel.</p>
     <p>The commonly used API surface: console, Resources, <code>ModelManager / Model / RawModel / RawMeshBuilder / DynamicModelHolder</code>, <code>Vector3f</code>, <code>Matrices</code>, <code>GraphicsTexture</code> plus Java2D, <code>RenderManager / QuadDrawCall</code>, <code>SoundManager / TickableSoundInstance</code>, <code>MinecraftClient</code>, <code>PlayerEntity / ItemStack / VanillaText / VoxelShape</code>, <code>Files</code>, <code>Networking</code>, <code>BackgroundWorker</code>, <code>TextUtil / Timing / StateTracker / CycleTracker / RateLimit</code>, <code>DataReader</code>, <code>MTRClientData</code>, the TSC data classes, and <code>DisplayHelper</code>. The callable member lists for PIDS / eyecandy / vehicle are recorded in the repository's <code>bench/api-coverage.json</code>; for lifts, the Java wrapper is authoritative.</p>
     <p>After building, you can audit your call surface against the real MTR jar:</p>
     <pre><code class="lang-bash">python native/bench/api_coverage.py \

@@ -94,31 +94,31 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
         <tr><td><code>getCarRenderManager(carIndex): RenderManager?</code></td><td>取第 carIndex 节车厢的渲染管理器。基准 = 车厢中心、底面上方 1 m。非本条目挂的车返回 null</td></tr>
         <tr><td><code>getCarBogieRenderManager(carIndex, bogieIndex): RenderManager?</code></td><td>转向架渲染：基准相对第 bogieIndex 个转向架（0 前 1 后；单转向架车厢为 0）</td></tr>
         <tr><td><code>getCarSoundManager(carIndex): SoundManager?</code></td><td>取车厢声源（基准 = 车厢中心）</td></tr>
-        <tr><td><code>playAnnSound(id, volume, pitch)</code></td><td>播报站广播——只在玩家<strong>乘坐本列</strong>时可闻，不定位</td></tr>
+        <tr><td><code>playAnnSound(id, volume, pitch): void</code></td><td>播报站广播——只在玩家<strong>乘坐本列</strong>时可闻，不定位</td></tr>
         <tr><td><code>getScriptEntryId(): String</code></td><td>脚本条目 id</td></tr>
         <tr><td><code>getMyCars(): int[]</code></td><td>挂在本条目名下的车厢索引数组</td></tr>
-        <tr><td><code>setDebugInfo(key, value)</code> / <code>setDebugInfo(value)</code></td><td>调试覆盖层显示（所有类型 ctx 都有；GraphicsTexture 直接贴图显示）</td></tr>
+        <tr><td><code>setDebugInfo(key, value): void</code> / <code>setDebugInfo(value): void</code></td><td>调试覆盖层显示（所有类型 ctx 都有；GraphicsTexture 直接贴图显示）</td></tr>
       </tbody>
     </table>
-    <p><span class="pill warn">已弃用</span> <code>drawCarModel(...)</code> / <code>playCarSound(...)</code> / <code>setDataFetchMode(...)</code> 仍可用，但新代码请用上面的 RenderManager / SoundManager / 声明字段。<code>drawConnModel</code>（车厢连接件）的两个重载均会抛出 <code>NotImplementedException</code>（未实现异常）；<code>drawConnStretchTexture</code> 在此上下文中未提供。两者均不可用。</p>
+    <p><span class="pill warn">已弃用</span> <code>drawCarModel(...): void</code> / <code>playCarSound(...): void</code> / <code>setDataFetchMode(...): void</code> 仍可用，但新代码请用上面的 RenderManager / SoundManager / 声明字段。<code>drawConnModel</code>（车厢连接件）的两个重载均会抛出 <code>NotImplementedException</code>（未实现异常）；<code>drawConnStretchTexture</code> 在此上下文中未提供。两者均不可用。</p>
 
     <h3>VehicleWrapper（vehicle）</h3>
     <table>
       <thead><tr><th>成员</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td><code>getStops()</code> / <code>getThisRouteStops()</code> / <code>getNextRouteStops()</code></td><td>全部 / 本线路 / 下一线路的 <code>Stop</code> 列表</td></tr>
-        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>下一停站在列表中的索引；越界容差按米计；全部过完返回 <code>stopList.size()</code></td></tr>
+        <tr><td><code>getStops(): List&lt;Stop&gt;</code> / <code>getThisRouteStops(): List&lt;Stop&gt;</code> / <code>getNextRouteStops(): List&lt;Stop&gt;</code></td><td>全部 / 本线路 / 下一线路的 <code>Stop</code> 列表</td></tr>
+        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>下一停站在列表中的索引；越界容差按米计；全部过完返回 <code>stopList.size(): int</code></td></tr>
         <tr><td><code>isStopsDataFetched(): boolean</code></td><td>停站数据是否已从服务端取到（<code>SKIP</code> 模式恒 false）</td></tr>
-        <tr><td><code>isRendered()</code> / <code>isCarRendered(cars...)</code></td><td>整列 / 指定车厢是否在渲染（未被剔除）</td></tr>
+        <tr><td><code>isRendered(): boolean</code> / <code>isCarRendered(cars...): boolean</code></td><td>整列 / 指定车厢是否在渲染（未被剔除）</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code></td><td>本机玩家是否乘坐本列</td></tr>
         <tr><td><code>getId(): long</code> · <code>getSiding(): Siding?</code> · <code>getTransportMode(): TransportMode</code></td><td>唯一 id / 所属侧线 / 交通模式</td></tr>
-        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex)</code> · <code>getWidth(carIndex)</code> · <code>getCarCount()</code></td><td>资源包车型 id / 车厢长宽 / 车厢数</td></tr>
-        <tr><td><code>getServiceAcceleration()</code> · <code>getServiceDeceleration()</code> · <code>getMaxManualSpeed()</code> · <code>isManualAllowed()</code></td><td>侧线配置的加 / 减速度与手动驾驶上限</td></tr>
-        <tr><td><code>getSpeedMs()</code> / <code>getSpeedKmh()</code> · <code>getNotchLevel()</code> / <code>getNotchPosition()</code></td><td>速度；档位（-5..5 常规，±7 = 140%，-8 紧急制动）与归一化位置</td></tr>
-        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2])</code> · <code>isDoorOpen(car, pos[, pos2])</code></td><td>车门开度 0..1；按车厢内相对坐标查门是否可开 / 已开</td></tr>
-        <tr><td><code>getPathData()</code> · <code>getRailProgress(carIndex=0)</code> · <code>getRailIndex(progress, roundDown)</code> · <code>getRailSpeed(pathIndex)</code></td><td>路径与进度（MTR 4 只同步部分路径）</td></tr>
-        <tr><td><code>isCurrentlyManual()</code> · <code>isReversed()</code> · <code>isOnRoute()</code> · <code>getManualToAutomaticTime()</code></td><td>手动驾驶 / 反向 / 已上线 / 无人驾驶回 ATO 的时限（毫秒）</td></tr>
-        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime()</code> / <code>getElapsedDwellTime()</code></td><td>发车序号（UTC 零点归零，-1 = 未发 / 人工）；停站总时长与已停时长（毫秒，不在站台为 -1；已停时长按服务端同步原样输出）</td></tr>
+        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex): double</code> · <code>getWidth(carIndex): double</code> · <code>getCarCount(): int</code></td><td>资源包车型 id / 车厢长宽 / 车厢数</td></tr>
+        <tr><td><code>getServiceAcceleration(): double</code> · <code>getServiceDeceleration(): double</code> · <code>getMaxManualSpeed(): double</code> · <code>isManualAllowed(): boolean</code></td><td>侧线配置的加 / 减速度与手动驾驶上限</td></tr>
+        <tr><td><code>getSpeedMs(): double</code> / <code>getSpeedKmh(): double</code> · <code>getNotchLevel(): int</code> / <code>getNotchPosition(): double</code></td><td>速度；档位（-5..5 常规，±7 = 140%，-8 紧急制动）与归一化位置</td></tr>
+        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2]): boolean</code> · <code>isDoorOpen(car, pos[, pos2]): boolean</code></td><td>车门开度 0..1；按车厢内相对坐标查门是否可开 / 已开</td></tr>
+        <tr><td><code>getPathData(): List&lt;PathData&gt;</code> · <code>getRailProgress(carIndex=0): double</code> · <code>getRailIndex(progress, roundDown): int</code>（进度所在的路径段索引） · <code>getRailSpeed(pathIndex): double</code></td><td>路径与进度（MTR 4 只同步部分路径）</td></tr>
+        <tr><td><code>isCurrentlyManual(): boolean</code> · <code>isReversed(): boolean</code> · <code>isOnRoute(): boolean</code> · <code>getManualToAutomaticTime(): int</code></td><td>手动驾驶 / 反向 / 已上线 / 无人驾驶回 ATO 的时限（毫秒）</td></tr>
+        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime(): long</code> / <code>getElapsedDwellTime(): long</code></td><td>发车序号（UTC 零点归零，-1 = 未发 / 人工）；停站总时长与已停时长（毫秒，不在站台为 -1；已停时长按服务端同步原样输出）</td></tr>
         <tr><td><code>getMtrVehicle(): VehicleExtension</code></td><td>MTR 底层载具对象——内部 API 界线以下，慎入</td></tr>
         <tr><td><span class="pill yy">晏阳</span> <code>getDirectionOfDoorOpening(): String</code></td><td>开门方向记忆：<code>"not" / "left" / "right" / "all"</code>，详见 <a href="js-yanyang.html#doordir">晏阳扩展</a></td></tr>
         <tr><td><span class="pill yy">晏阳</span> <code>getTransportType(): String</code></td><td>规范交通类型 id（含 MAGIC 细分），详见 <a href="js-yanyang.html#transporttype">晏阳扩展</a></td></tr>
@@ -193,11 +193,11 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
       <thead><tr><th>成员</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><code>getRenderManager(): RenderManager</code></td><td>基准 = 方块位置 + GUI 位移，含 GUI 旋转</td></tr>
-        <tr><td><code>getSoundManager(): SoundManager</code></td><td>基准 = 方块位置；另有便捷的 <code>ctx.playSound(id, volume, pitch)</code> 直接在方块处播放</td></tr>
-        <tr><td><code>drawModel(model, matrices?)</code></td><td>画模型（也收 <code>DynamicModelHolder</code>）——等价于 <code>getRenderManager().drawModel(...)</code></td></tr>
-        <tr><td><code>events(): EyecandyEvents</code></td><td>取事件：右键 <code>events().onBlockUse.occurred()</code> → 处理 → <code>events().handled()</code> 确认；事件详情 <code>.detail().player()</code> 给出操作者 <code>PlayerEntity</code>（手持刷子时右键不算）</td></tr>
-        <tr><td><code>setOutlineShape(shape)</code> / <code>setCollisionShape(shape)</code></td><td>自定义轮廓 / 碰撞箱（VoxelShape），玩刷子时无效</td></tr>
-        <tr><td><code>setDebugInfo(...)</code></td><td>同其他类型</td></tr>
+        <tr><td><code>getSoundManager(): SoundManager</code></td><td>基准 = 方块位置；另有便捷的 <code>ctx.playSound(id, volume, pitch): void</code> 直接在方块处播放</td></tr>
+        <tr><td><code>drawModel(model, matrices?): void</code></td><td>画模型（也收 <code>DynamicModelHolder</code>）——等价于 <code>getRenderManager().drawModel(...)</code></td></tr>
+        <tr><td><code>events(): EyecandyEvents</code></td><td>取事件：右键 <code>events().onBlockUse.occurred(): boolean</code> → 处理 → <code>events().handled(): void</code> 确认；事件详情 <code>.detail().player(): PlayerEntity</code> 给出操作者 <code>PlayerEntity</code>（手持刷子时右键不算）</td></tr>
+        <tr><td><code>setOutlineShape(shape): void</code> / <code>setCollisionShape(shape): void</code></td><td>自定义轮廓 / 碰撞箱（VoxelShape），玩刷子时无效</td></tr>
+        <tr><td><code>setDebugInfo(...): void</code></td><td>同其他类型</td></tr>
       </tbody>
     </table>
     <h3>EyecandyWrapper（eyecandy）</h3>
@@ -212,19 +212,19 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
     <p>挂在电梯<strong>轿厢样式</strong>（材质）条目上，玩家用电梯刷新器选中该样式后生效。注册用 <code>lifts</code> + <code>liftScripts</code>，样式条目上 <code>isScriptControlled: true</code> 隐藏原模型。</p>
     <p>三个回调：<code>ctx</code> 是 <code>LiftScriptContext</code>，<code>lift</code> 是 <code>LiftWrapper</code>。</p>
     <h3>LiftScriptContext（ctx）</h3>
-    <p><code>getRenderManager(): RenderManager</code>（基准 = 电梯基础位置 + 偏移，随电梯旋转）· <code>getSoundManager(): SoundManager</code>（同基准）· <code>setDebugInfo(...)</code>。</p>
+    <p><code>getRenderManager(): RenderManager</code>（基准 = 电梯基础位置 + 偏移，随电梯旋转）· <code>getSoundManager(): SoundManager</code>（同基准）· <code>setDebugInfo(...): void</code>。</p>
     <h3>LiftWrapper（lift）与 Floor</h3>
     <table>
       <thead><tr><th>成员</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><code>getMtrLift(): Lift</code> · <code>getId(): long</code></td><td>MTR 底层对象与唯一 id</td></tr>
-        <tr><td><code>getWidth()</code> / <code>getHeight()</code> / <code>getDepth()</code></td><td>轿厢尺寸（米，刷新器配置）</td></tr>
-        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos()</code> / <code>getRawPos()</code></td><td>偏移；基础位置 + 偏移 / 基础位置</td></tr>
-        <tr><td><code>getAngleDegrees()</code> / <code>getAngleRadians()</code> · <code>isDoubleSided()</code></td><td>朝向角与双开门</td></tr>
+        <tr><td><code>getWidth(): double</code> / <code>getHeight(): double</code> / <code>getDepth(): double</code></td><td>轿厢尺寸（米，刷新器配置）</td></tr>
+        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos(): Vector3f</code> / <code>getRawPos(): Vector3f</code></td><td>偏移；基础位置 + 偏移 / 基础位置</td></tr>
+        <tr><td><code>getAngleDegrees(): double</code> / <code>getAngleRadians(): double</code> · <code>isDoubleSided(): boolean</code></td><td>朝向角与双开门</td></tr>
         <tr><td><code>getDoorValue(): float</code> · <code>getDirection(): int</code></td><td>门开度 0..1；运行方向：-1 下行 / 0 静止 / 1 上行</td></tr>
-        <tr><td><code>isDoorway1Openable()</code> / <code>isDoorway1Open()</code> / <code>isDoorway2...</code></td><td>前 / 后门可开与已开</td></tr>
+        <tr><td><code>isDoorway1Openable(): boolean</code> / <code>isDoorway1Open(): boolean</code> / <code>isDoorway2...</code></td><td>前 / 后门可开与已开</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code> · <code>shouldRender(): boolean</code></td><td>乘坐中；未被遮挡剔除</td></tr>
-        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>停靠楼层，每项 <code>getIndex()</code>（0 为最底）· <code>getNumber()</code> / <code>getDescription()</code>（层轨刷子配置）· <code>getPos()</code> · <code>isCurrentFloor()</code> / <code>isTargetFloor()</code></td></tr>
+        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>停靠楼层，每项 <code>getIndex(): int</code>（0 为最底）· <code>getNumber(): String</code> / <code>getDescription(): String</code>（层轨刷子配置）· <code>getPos(): Vector3f</code> · <code>isCurrentFloor(): boolean</code> / <code>isTargetFloor(): boolean</code></td></tr>
       </tbody>
     </table>
 
@@ -246,48 +246,48 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
     ]
 }</code></pre>
     <p>预设字段 <code>outOfBound: boolean</code>（上游 v2.3.0-prerelease.3）：屏幕移出相机视界时仍继续渲染——投影仪预设（<code>pids_projector</code>）须臾不可停者所必需。</p>
-    <p>PIDS 上画的是<strong>世界里的多边形</strong>，不是 2D 画布——元素可以溢出屏幕边界，界内裁剪是脚本自己的责任（确需复杂裁剪 / 图像处理时用 <code>GraphicsTexture</code> 画好再贴）。<strong>绘制顺序即层次</strong>：后画的盖先画的；默认每次绘制沿 z 方向平移一小步（<code>0.0002</code>）防 z-fighting，可用 <code>ctx.setAutoZOrdering(false)</code> 关掉改手动 <code>zOrder()</code>（<code>ctx.setZOrderStep(m)</code> 调步长）。</p>
+    <p>PIDS 上画的是<strong>世界里的多边形</strong>，不是 2D 画布——元素可以溢出屏幕边界，界内裁剪是脚本自己的责任（确需复杂裁剪 / 图像处理时用 <code>GraphicsTexture</code> 画好再贴）。<strong>绘制顺序即层次</strong>：后画的盖先画的；默认每次绘制沿 z 方向平移一小步（<code>0.0002</code>）防 z-fighting，可用 <code>ctx.setAutoZOrdering(false): void</code> 关掉改手动 <code>zOrder()</code>（<code>ctx.setZOrderStep(m): void</code> 调步长）。</p>
     <h3>PIDSScriptContext（ctx）与 PIDSBlockEntity（pids）</h3>
-    <p><code>ctx.getRenderManager()</code> / <code>ctx.getSoundManager()</code>（基准 = 方块位置）· <code>ctx.setAutoZOrdering(b)</code> · <code>ctx.setZOrderStep(m)</code> · <code>ctx.setDebugInfo(...)</code>。</p>
+    <p><code>ctx.getRenderManager(): RenderManager</code> / <code>ctx.getSoundManager(): SoundManager</code>（基准 = 方块位置）· <code>ctx.setAutoZOrdering(b): void</code> · <code>ctx.setZOrderStep(m): void</code> · <code>ctx.setDebugInfo(...): void</code>。</p>
     <table>
       <thead><tr><th>pids 成员</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><code>type: String</code></td><td>屏型：<code>rv_pids</code> / <code>rv_pids_sil_1</code> / <code>rv_pids_sil_2</code> / <code>lcd_pids</code> / <code>pids_projector</code> / <code>pids_1a</code></td></tr>
-        <tr><td><code>width</code> / <code>height</code> / <code>rows</code></td><td>可用屏幕宽高与到站行数</td></tr>
-        <tr><td><code>isRowHidden(i)</code> / <code>getCustomMessage(i)</code></td><td>第 i 行是否被方块配置隐藏；行自定义文案（未设为空串）</td></tr>
-        <tr><td><code>getTargetPlatformIds()</code> · <code>isPlatformAutoDetected()</code> · <code>isPlatformNumberHidden()</code></td><td>侦测到的站台 id 列表；是否自动侦测；站台号是否隐藏</td></tr>
-        <tr><td><code>blockPos()</code> · <code>isKeyBlock()</code> · <code>station(): Station?</code></td><td>方块坐标；是否双面屏的「键」块；所在车站（不在站内或客户端未知为 null）</td></tr>
+        <tr><td><code>width: int</code> / <code>height: int</code> / <code>rows: int</code></td><td>可用屏幕宽高与到站行数</td></tr>
+        <tr><td><code>isRowHidden(i): boolean</code> / <code>getCustomMessage(i): String</code></td><td>第 i 行是否被方块配置隐藏；行自定义文案（未设为空串）</td></tr>
+        <tr><td><code>getTargetPlatformIds(): List&lt;Long&gt;</code> · <code>isPlatformAutoDetected(): boolean</code> · <code>isPlatformNumberHidden(): boolean</code></td><td>侦测到的站台 id 列表；是否自动侦测；站台号是否隐藏</td></tr>
+        <tr><td><code>blockPos(): Vector3f</code> · <code>isKeyBlock(): boolean</code> · <code>station(): Station?</code></td><td>方块坐标；是否双面屏的「键」块；所在车站（不在站内或客户端未知为 null）</td></tr>
         <tr><td><code>arrivals(): ArrivalEntries</code></td><td>到站数据，见下</td></tr>
       </tbody>
     </table>
     <h3>ArrivalEntries 与 ArrivalEntry</h3>
-    <p><code>ArrivalEntries</code>：<code>get(i): ArrivalEntry?</code>（每站台最多取 10 条到站）· <code>length(): int</code>（到站总条数，上游 v2.3.0-prerelease.3）· <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer)</code> / <code>forEach(platformId, consumer)</code>（逐条遍历，免手动判空）。</p>
-    <p><code>ArrivalEntry</code>：<code>destination(): String</code> · <code>arrivalTime()</code> / <code>departureTime()</code>（Unix 毫秒，<code>new Date(v)</code> 转 JS 日期）· <code>arrived()</code> / <code>departed()</code> · <code>deviation(): long</code>（相对图定：正晚点 / 负早点）· <code>realtime(): boolean</code>（图定 or 实时推算）· <code>departureIndex(): long</code> · <code>terminating(): boolean</code>（本站终到）· <code>route(): SimplifiedRoute?</code> / <code>routeId()</code> / <code>routeName()</code> / <code>routeNumber()</code> / <code>routeColor()</code> / <code>circularState()</code> · <code>platform(): Platform?</code> / <code>platformId()</code> / <code>platformName()</code> · <code>carCount()</code> / <code>cars(): List&lt;CarDetails&gt;</code>。</p>
+    <p><code>ArrivalEntries</code>：<code>get(i): ArrivalEntry?</code>（每站台最多取 10 条到站）· <code>length(): int</code>（到站总条数，上游 v2.3.0-prerelease.3）· <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer): void</code> / <code>forEach(platformId, consumer): void</code>（逐条遍历，免手动判空）。</p>
+    <p><code>ArrivalEntry</code>：<code>destination(): String</code> · <code>arrivalTime(): long</code> / <code>departureTime(): long</code>（Unix 毫秒，<code>new Date(v)</code> 转 JS 日期）· <code>arrived(): boolean</code> / <code>departed(): boolean</code> · <code>deviation(): long</code>（相对图定：正晚点 / 负早点）· <code>realtime(): boolean</code>（图定 or 实时推算）· <code>departureIndex(): long</code> · <code>terminating(): boolean</code>（本站终到）· <code>route(): SimplifiedRoute?</code> / <code>routeId(): long</code> / <code>routeName(): String</code> / <code>routeNumber(): String</code> / <code>routeColor(): int</code> / <code>circularState(): CircularState</code> · <code>platform(): Platform?</code> / <code>platformId(): long</code> / <code>platformName(): String</code> · <code>carCount(): int</code> / <code>cars(): List&lt;CarDetails&gt;</code>。</p>
     <h3>Text / Texture / Rect（绘制三件套）</h3>
-    <p>三者都是「创建 → 链式配置 → <code>draw(ctx)</code>」的流式对象；<code>Rect</code> 等于贴图硬编码为纯白 PNG 的 <code>Texture</code>：</p>
+    <p>三者都是「创建 → 链式配置 → <code>draw(ctx): void</code>」的流式对象；<code>Rect</code> 等于贴图硬编码为纯白 PNG 的 <code>Texture</code>：</p>
     <table>
       <thead><tr><th>通用</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td><code>create()</code> / <code>create(comment)</code></td><td>新建（注释仅便于阅读代码）</td></tr>
-        <tr><td><code>pos(x, y)</code> · <code>size(w, h)</code></td><td>位置与尺寸（屏幕像素单位）</td></tr>
-        <tr><td><code>color(rgb)</code></td><td>染色（RGB 整数）</td></tr>
-        <tr><td><code>naturalLight()</code> · <code>renderType(str)</code> · <code>matrices(m)</code> · <code>zOrder(n)</code> · <code>draw(ctx)</code></td><td>按世界光照取亮度（默认全亮）；渲染类型（同 <a href="js-api.html#render">QuadDrawCall</a>）；附加变换；手动 z 序（关自动 z 后生效）；提交绘制</td></tr>
+        <tr><td><code>create(): Text | Texture | Rect</code> / <code>create(comment): Text | Texture | Rect</code></td><td>新建（注释仅便于阅读代码）</td></tr>
+        <tr><td><code>pos(x, y): Text | Texture | Rect</code> · <code>size(w, h): Text | Texture | Rect</code></td><td>位置与尺寸（屏幕像素单位）</td></tr>
+        <tr><td><code>color(rgb): Text | Texture | Rect</code></td><td>染色（RGB 整数）</td></tr>
+        <tr><td><code>naturalLight(): Text | Texture | Rect</code> · <code>renderType(str): Text | Texture | Rect</code> · <code>matrices(m): Text | Texture | Rect</code> · <code>zOrder(n): Text | Texture | Rect</code> · <code>draw(ctx): void</code></td><td>按世界光照取亮度（默认全亮）；渲染类型（同 <a href="js-api.html#render">QuadDrawCall</a>）；附加变换；手动 z 序（关自动 z 后生效）；提交绘制</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Text 专属</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td><code>text(str)</code> · <code>scale(i)</code> · <code>fontMC()</code> / <code>font(id)</code></td><td>内容；整体缩放（默认 1，配合 size 要自行换算）；原生字体 / 资源字体（默认 <code>mtr:mtr</code>，MTR 设置「自定义字体」关闭时无效）</td></tr>
-        <tr><td><code>leftAlign()</code> / <code>centerAlign()</code> / <code>rightAlign()</code></td><td>对齐（默认左）</td></tr>
-        <tr><td><code>shadowed()</code> · <code>italic()</code> · <code>bold()</code> · <code>lineHeight(factor)</code></td><td>阴影 / 斜体 / 粗体；行距因子（换行用，默认 1 = 9 单位）</td></tr>
-        <tr><td><code>stretchXY()</code> / <code>scaleXY()</code> / <code>wrapText()</code> / <code>marquee()</code> / <code>marquee(durationTick)</code> / <code>withMarqueeProgress(p)</code></td><td>溢出策略四选一：溢出轴拉伸 / 等比缩放 / 换行 / 跑马灯（可指定周期或直接给进度 0..1）</td></tr>
+        <tr><td><code>text(str): Text</code> · <code>scale(i): Text</code> · <code>fontMC(): Text</code> / <code>font(id): Text</code></td><td>内容；整体缩放（默认 1，配合 size 要自行换算）；原生字体 / 资源字体（默认 <code>mtr:mtr</code>，MTR 设置「自定义字体」关闭时无效）</td></tr>
+        <tr><td><code>leftAlign(): Text</code> / <code>centerAlign(): Text</code> / <code>rightAlign(): Text</code></td><td>对齐（默认左）</td></tr>
+        <tr><td><code>shadowed(): Text</code> · <code>italic(): Text</code> · <code>bold(): Text</code> · <code>lineHeight(factor): Text</code></td><td>阴影 / 斜体 / 粗体；行距因子（换行用，默认 1 = 9 单位）</td></tr>
+        <tr><td><code>stretchXY(): Text</code> / <code>scaleXY(): Text</code> / <code>wrapText(): Text</code> / <code>marquee(): Text</code> / <code>marquee(durationTick): Text</code> / <code>withMarqueeProgress(p): Text</code></td><td>溢出策略四选一：溢出轴拉伸 / 等比缩放 / 换行 / 跑马灯（可指定周期或直接给进度 0..1）</td></tr>
         <tr><td><code>measureWidth(): int</code></td><td>按当前配置量宽——返回 int，链式到此为止</td></tr>
       </tbody>
     </table>
-    <p><code>Texture</code> 专属：<code>texture(id)</code>（PNG 或 mcmeta）、<code>uv(u1, v1, u2, v2)</code>（0–1）。</p>
+    <p><code>Texture</code> 专属：<code>texture(id): Texture</code>（PNG 或 mcmeta）、<code>uv(u1, v1, u2, v2): Texture</code>（0–1）。</p>
     <div class="admonition tip">
       <span class="admonition-title">动态纹理上 PIDS</span>
-      <p>PIDS 也能贴 <code>GraphicsTexture</code>：<code>create</code> 里 <code>new GraphicsTexture(pids.width, pids.height)</code>，<code>render</code> 里画完 <code>upload()</code> 再 <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>，<code>dispose</code> 里 <code>close()</code>——对文字排版无能为力时的兜底方案，代价是性能与内存。</p>
+      <p>PIDS 也能贴 <code>GraphicsTexture</code>：<code>create</code> 里 <code>new GraphicsTexture(pids.width, pids.height)</code>，<code>render</code> 里画完 <code>upload(): void</code> 再 <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>，<code>dispose</code> 里 <code>close(): void</code>——对文字排版无能为力时的兜底方案，代价是性能与内存。</p>
     </div>
     <p>不需要脚本？<code>pids_images</code> 里只写 <code>background</code> / <code>color</code> / <code>fonts</code> / <code>showWeather</code> / <code>showClock</code> / <code>hidePlatform</code> / <code>hideRow</code> / <code>topPadding</code> / <code>textOverflowMode</code> 等 JSON 字段即为「JSON 预设」——简单改脸够用，且与脚本预设二选一不可混写。</p>
 
@@ -314,12 +314,12 @@ function dispose(ctx, state, vehicle) { /* 退场：释放纹理 */ }</code></pr
     <table>
       <thead><tr><th>JS</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td><code>psd.type()</code> / <code>psd.width()</code> / <code>psd.height()</code></td><td>绑定表面（"glass" / "top"）与画布尺寸</td></tr>
-        <tr><td><code>psd.platform()</code></td><td>站台：编号 / 名称（<code>number()</code> / <code>name()</code>）、车站、停站时间</td></tr>
-        <tr><td><code>psd.routes()</code></td><td>经停线路全量信息；<code>dataFetchMode: "ALL"</code> 时每条线路含完整车站列表（换乘 / 出口）</td></tr>
-        <tr><td><code>psd.arrivals()</code></td><td>到站列车：终点站、线路、车厢数、倒计时（<code>arrivalCountdown()</code>）、<strong>将开启的门编号 <code>doorNumbers()</code></strong>、实时 / 终到 / 环线状态</td></tr>
-        <tr><td><code>psd.stop()</code></td><td>完整车站信息（ABI 13）：名称、颜色（ARGB + 十六进制）、票价区 1–3、停靠本站的全部线路、邻站线路（按站名分组）、物理连通的站名、出口及去向、站台编号与总数——无站台 / 车站时返回 <code>null</code>。C++ 侧：<code>has_station()</code> + <code>mtr::PsdStation</code> 访问器（见 <a href="data.html#psd">数据快照 · Psd</a>）</td></tr>
-        <tr><td><code>psd.doors()</code> / <code>psd.doorValue()</code> / <code>psd.isDoorOpen()</code></td><td>门单元列表（1 起编号、实时开门 / 上锁）与整墙开门量</td></tr>
+        <tr><td><code>psd.type(): String</code> / <code>psd.width(): int</code> / <code>psd.height(): int</code></td><td>绑定表面（"glass" / "top"）与画布尺寸</td></tr>
+        <tr><td><code>psd.platform(): PSDPlatform?</code></td><td>站台：编号 / 名称（<code>number(): String</code> / <code>name(): String</code>）、车站、停站时间</td></tr>
+        <tr><td><code>psd.routes(): List&lt;PSDRoute&gt;</code></td><td>经停线路全量信息；<code>dataFetchMode: "ALL"</code> 时每条线路含完整车站列表（换乘 / 出口）</td></tr>
+        <tr><td><code>psd.arrivals(): PSDArrivals</code></td><td>到站列车：终点站、线路、车厢数、倒计时（<code>arrivalCountdown(): long</code>）、<strong>将开启的门编号 <code>doorNumbers(): List&lt;Integer&gt;</code></strong>、实时 / 终到 / 环线状态</td></tr>
+        <tr><td><code>psd.stop(): PSDStation?</code></td><td>完整车站信息（ABI 13）：名称、颜色（ARGB + 十六进制）、票价区 1–3、停靠本站的全部线路、邻站线路（按站名分组）、物理连通的站名、出口及去向、站台编号与总数——无站台 / 车站时返回 <code>null</code>。C++ 侧：<code>has_station(): bool</code> + <code>mtr::PsdStation</code> 访问器（见 <a href="data.html#psd">数据快照 · Psd</a>）</td></tr>
+        <tr><td><code>psd.doors(): List&lt;PSDDoor&gt;</code> / <code>psd.doorValue(): double</code> / <code>psd.isDoorOpen(): boolean</code></td><td>门单元列表（1 起编号、实时开门 / 上锁）与整墙开门量</td></tr>
       </tbody>
     </table>
     <p>C++ 侧为第五类基类 <code>mtr::PsdScript&lt;State&gt;</code>（<code>MTR_REGISTER_PSD_SCRIPT</code>），数据快照 <code>JcmPsdSnapshot</code>（ABI 12；车站条目自 ABI 13 起），见 <code>native/examples/psd_glass.cpp</code>。</p>
@@ -357,7 +357,7 @@ function dispose(ctx, state, vehicle) {
     <ul>
       <li>所有槽位共享一张 <code>texSize</code> 大纹理；<code>texArea</code> 指定槽位用哪块区域（x, y, w, h）。</li>
       <li><code>pos</code> 是三维数组：每屏四角坐标（左上 → 左下 → 右下 → 右上），单位<strong>米</strong>（Blockbench 的 1/16 单位要除 16），原点在列车中心、地板高度，+X 左 / +Y 上 / +Z 后。</li>
-      <li><code>offsets</code> 复制同内容屏幕（门上小屏连排时省纹理）；<code>graphicsFor(name)</code> 拿自动平移好的画布，<code>graphics()</code> 拿整张。</li>
+      <li><code>offsets</code> 复制同内容屏幕（门上小屏连排时省纹理）；<code>graphicsFor(name): Graphics2D</code> 拿自动平移好的画布，<code>graphics(): Graphics2D</code> 拿整张。</li>
       <li>上传放 <code>RateLimit</code> 里、画模型放外面——模型必须每帧提交。</li>
     </ul>
 

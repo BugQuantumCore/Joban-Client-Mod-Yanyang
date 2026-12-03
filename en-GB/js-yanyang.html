@@ -84,12 +84,12 @@
       <thead><tr><th>Extension</th><th>Entry point</th><th>In one line</th></tr></thead>
       <tbody>
         <tr><td><a href="#mixed">Mixed JS + C++ entries</a></td><td>Declaration entries</td><td>Mix JS and C++ modules freely within one entry; both engines render at the same time</td></tr>
-        <tr><td><a href="#doordir">Door-opening side memory</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>Which side the doors will open at a stop—dwell-time answers, mainline prediction, and beyond-view-distance answers remembered by the server</td></tr>
-        <tr><td><a href="#dooranim">Script-driven door animation</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>The script owns the open/close curve of every door of the train — durations, easing and plug-door choreography become script content (2.3.0-1.0.2, mtr4.0.x line only; C++ shares the declaration)</td></tr>
-        <tr><td><a href="#weather">Weather API</a></td><td><code>wrapper.getWeather()</code></td><td>All five wrappers read the client weather, identical to C++ (beta.1)</td></tr>
-        <tr><td><a href="#datastore">Script data store</a></td><td><code>ctx.getDataStore()</code></td><td>A JSON key-value store scoped to the script id, persisted across restarts (beta.1, shared with C++)</td></tr>
-        <tr><td><a href="#transporttype">Fine-grained transport types</a></td><td><code>VehicleWrapper.getTransportType()</code> and friends</td><td>Fine-grained route type ids (interworking with MAGIC MTR) and the interchange extension fields</td></tr>
-        <tr><td><a href="#rawupload">Direct-write pixel upload</a></td><td><code>GraphicsTexture.uploadRawABGR()</code></td><td>Direct byte-array writes + uploading only the dirty region: the bandwidth-saving channel for high-frequency per-pixel updates</td></tr>
+        <tr><td><a href="#doordir">Door-opening side memory</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening(): String</code></td><td>Which side the doors will open at a stop—dwell-time answers, mainline prediction, and beyond-view-distance answers remembered by the server</td></tr>
+        <tr><td><a href="#dooranim">Script-driven door animation</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation(): {x, z}</code></td><td>The script owns the open/close curve of every door of the train — durations, easing and plug-door choreography become script content (2.3.0-1.0.2, mtr4.0.x line only; C++ shares the declaration)</td></tr>
+        <tr><td><a href="#weather">Weather API</a></td><td><code>wrapper.getWeather(): String</code></td><td>All five wrappers read the client weather, identical to C++ (beta.1, mtr4.0.x line only)</td></tr>
+        <tr><td><a href="#datastore">Script data store</a></td><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td>A JSON key-value store scoped to the script id, persisted across restarts (beta.1, mtr4.0.x line only, shared with C++)</td></tr>
+        <tr><td><a href="#transporttype">Fine-grained transport types</a></td><td><code>VehicleWrapper.getTransportType(): String</code> and friends</td><td>Fine-grained route type ids (interworking with MAGIC MTR) and the interchange extension fields</td></tr>
+        <tr><td><a href="#rawupload">Direct-write pixel upload</a></td><td><code>GraphicsTexture.uploadRawABGR(): void</code></td><td>Direct byte-array writes + uploading only the dirty region: the bandwidth-saving channel for high-frequency per-pixel updates</td></tr>
         <tr><td>Compatibility aliases</td><td>Declaration entries</td><td>Accepts the <code>script_input</code> key name used by the NTE documentation's examples; <code>nativeLibrary</code> / <code>nativeLibraries</code> mixed with <code>.js</code></td></tr>
       </tbody>
     </table>
@@ -161,7 +161,7 @@
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
-      <li><strong>JS</strong>: implement the synchronous hook <code>getDoorAnimation(ctx, state, vehicle, door)</code> → <code>{x, z}</code>; the <code>door</code> fields are listed under <a href="js-types.html#doorhook">JS script types</a>. A script without that function gets one attributable warning in the log and its doors keep the built-in curve.</li>
+      <li><strong>JS</strong>: implement the synchronous hook <code>getDoorAnimation(ctx, state, vehicle, door): {x, z}</code> → <code>{x, z}</code>; the <code>door</code> fields are listed under <a href="js-types.html#doorhook">JS script types</a>. A script without that function gets one attributable warning in the log and its doors keep the built-in curve.</li>
       <li><strong>C++</strong>: override <code>VehicleScript::door_animation</code> (native ABI 17); the SDK calls it for every leaf right before <code>render()</code>. The leaf table travels inside the vehicle snapshot and answers go back as <code>JCM_DOOR_OFFSET</code> records — see the <a href="abi.html#history">C ABI</a> page.</li>
       <li><strong>Semantics</strong>: a leaf = the part's <code>doorXMultiplier</code> / <code>doorZMultiplier</code> + flipped flag + the doorway box it is mapped to, reused for every car of the train. When MTR does not consider the doorway open (<code>door.open === false</code>) the leaf is drawn closed and the hook is not called; MTR's blocked-doorway floor still applies.</li>
       <li><strong>Timing</strong>: <code>door.elapsedMs</code> restarts whenever the <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> phase changes — drive the motion with <code>min(elapsedMs / duration, 1)</code>, not with <code>door.value</code>.</li>
@@ -169,7 +169,7 @@
       <li><strong>Compatibility</strong>: purely additive; existing scripts and older C++ modules are unaffected. The host ABI rises to 17 (loads ABI 6–17; an ABI 16 host refuses ABI 17 modules).</li>
     </ul>
 
-    <h2 id="weather">Weather API</h2>
+    <h2 id="weather">Weather API (mtr4.0.x line only)</h2>
     <p>All five wrappers (<code>PIDSWrapper</code> / <code>VehicleWrapper</code> / <code>PSDWrapper</code> / <code>LiftWrapper</code> / <code>EyecandyBlockEntityWrapper</code>) gain <code>getWeather(): String</code>—returning <code>"clear"</code> / <code>"rain"</code> / <code>"thunder"</code>:</p>
     <pre><code class="lang-js">function render(ctx, state, pids) {
     if (pids.getWeather() == "rain")      drawNotice(ctx, state, "小心地滑");
@@ -177,11 +177,11 @@
 }</code></pre>
     <ul>
       <li>The verdict matches MTR's own weather PIDS component: <code>isThundering()</code> takes precedence over <code>isRaining()</code>; without a client world it is always <code>"clear"</code>.</li>
-      <li><strong>The C++ side is the same</strong> (a direct ABI 15 snapshot field read): <code>vehicle.weather()</code> / <code>getWeather()</code> and the same-named methods on all five wrappers, with values identical character for character—scripts on both sides can share layout logic.</li>
+      <li><strong>The C++ side is the same</strong> (a direct ABI 15 snapshot field read): <code>vehicle.weather(): Weather</code> / <code>getWeather(): StrView</code> and the same-named methods on all five wrappers, with values identical character for character—scripts on both sides can share layout logic.</li>
     </ul>
 
-    <h2 id="datastore">Script data store</h2>
-    <p><code>ctx.getDataStore()</code> gives every script a JSON key-value store that <strong>survives game restarts</strong>. The scope is the <strong>script id</strong>: all instances of the same script (every PIDS block, every bound piece of PSD glass, …) share one store file, persisted at <code>&lt;run dir&gt;/data/mtrscripting/stores/&lt;script id&gt;.json</code> (the same data tree as <code>Files.readData/saveData</code>)—one script id is shared across worlds / servers. For state that must be <strong>distinguished per instance</strong>, just prefix keys with the instance identifiers the wrappers already expose (e.g. <code>blockPos()</code>, vehicle / platform ids).</p>
+    <h2 id="datastore">Script data store (mtr4.0.x line only)</h2>
+    <p><code>ctx.getDataStore(): ScriptDataStore</code> gives every script a JSON key-value store that <strong>survives game restarts</strong>. The scope is the <strong>script id</strong>: all instances of the same script (every PIDS block, every bound piece of PSD glass, …) share one store file, persisted at <code>&lt;run dir&gt;/data/mtrscripting/stores/&lt;script id&gt;.json</code> (the same data tree as <code>Files.readData/saveData</code>)—one script id is shared across worlds / servers. For state that must be <strong>distinguished per instance</strong>, just prefix keys with the instance identifiers the wrappers already expose (e.g. <code>blockPos(): Vector3f</code>, vehicle / platform ids).</p>
     <pre><code class="lang-js">function render(ctx, state, pids) {
     let store = ctx.getDataStore();
     let next = pids.arrivals().get(0);
@@ -196,11 +196,11 @@
     <table>
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>get(key)</code></td><td>The decoded JSON value (string / number / boolean / null / list / map; null for a missing key)</td></tr>
-        <tr><td><code>getString(key, def)</code> / <code>getNumber(key, def)</code> / <code>getBoolean(key, def)</code></td><td>Typed reads (with defaults)</td></tr>
-        <tr><td><code>set(key, value)</code></td><td>Write (accepts strings / numbers / booleans / null / JS objects and arrays—converted through the relocated Rhino runtime)</td></tr>
-        <tr><td><code>has(key)</code> / <code>delete(key)</code></td><td>Existence / removal (delete returns whether the key existed)</td></tr>
-        <tr><td><code>size()</code> / <code>keys()</code> / <code>clear()</code></td><td>Key count / key set / clear everything</td></tr>
+        <tr><td><code>get(key): Object?</code></td><td>The decoded JSON value (string / number / boolean / null / list / map; null for a missing key)</td></tr>
+        <tr><td><code>getString(key, def): String</code> / <code>getNumber(key, def): double</code> / <code>getBoolean(key, def): boolean</code></td><td>Typed reads (with defaults)</td></tr>
+        <tr><td><code>set(key, value): void</code></td><td>Write (accepts strings / numbers / booleans / null / JS objects and arrays—converted through the relocated Rhino runtime)</td></tr>
+        <tr><td><code>has(key): boolean</code> / <code>delete(key): boolean</code></td><td>Existence / removal (delete returns whether the key existed)</td></tr>
+        <tr><td><code>size(): int</code> / <code>keys(): Set&lt;String&gt;</code> / <code>clear(): void</code></td><td>Key count / key set / clear everything</td></tr>
       </tbody>
     </table>
     <ul>
@@ -219,13 +219,13 @@
       <li>With MAGIC absent, or with no assignment for the route, everything falls back to the basic mode as before—scripts need not probe for the add-on. Type lookups are cached briefly per route (about 1 second), so a type change in MTR becomes visible quickly.</li>
     </ul>
     <h3>Other call sites</h3>
-    <p>The canonical type id isn't consumed by <code>vehicle.getTransportType()</code> alone — the host itself calls it, and scripts have sibling entry points:</p>
+    <p>The canonical type id isn't consumed by <code>vehicle.getTransportType(): String</code> alone — the host itself calls it, and scripts have sibling entry points:</p>
     <table>
       <thead><tr><th>Call site</th><th>Side</th><th>Notes</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle.getTransportType()</code></td><td>JS · vehicle scripts</td><td>The primary entry point above; the host's snapshot builder also calls it — once per vehicle per frame — whenever the vehicle carries a C++ script, pooling the string into the snapshot's string pool</td></tr>
-        <tr><td><code>stop.routeInterchanges[i].getTransportType()</code><br><code>stop.connectingInterchanges[connectedStationName][i].getTransportType()</code></td><td>JS · vehicle scripts</td><td>Per-interchange copies of the same id; the type arrives pre-resolved with the synced interchange data (the server's assignment wins — received whether or not the client runs MAGIC), with a client-side <code>getRouteId()</code> lookup only as the fallback for older data</td></tr>
-        <tr><td><code>mtr::Vehicle::getTransportType()</code> (legacy name <code>mtr::Train</code>)<br><code>mtr::Stop::interchange(i).getTransportType()</code></td><td>C++ snapshot · ABI 9+</td><td>Read the string the host pre-pooled into the snapshot — identical to the JS result; see <a href="data.html#transport">Data snapshots</a></td></tr>
+        <tr><td><code>vehicle.getTransportType(): String</code></td><td>JS · vehicle scripts</td><td>The primary entry point above; the host's snapshot builder also calls it — once per vehicle per frame — whenever the vehicle carries a C++ script, pooling the string into the snapshot's string pool</td></tr>
+        <tr><td><code>stop.routeInterchanges[i].getTransportType(): String</code><br><code>stop.connectingInterchanges[connectedStationName][i].getTransportType()</code></td><td>JS · vehicle scripts</td><td>Per-interchange copies of the same id; the type arrives pre-resolved with the synced interchange data (the server's assignment wins — received whether or not the client runs MAGIC), with a client-side <code>getRouteId(): long</code> lookup only as the fallback for older data</td></tr>
+        <tr><td><code>mtr::Vehicle::getTransportType(): StrView</code> (legacy name <code>mtr::Train</code>)<br><code>mtr::Stop::interchange(i).getTransportType(): StrView</code></td><td>C++ snapshot · ABI 9+</td><td>Read the string the host pre-pooled into the snapshot — identical to the JS result; see <a href="data.html#transport">Data snapshots</a></td></tr>
       </tbody>
     </table>
     <p>Every site above reads the same per-route resolution — the id seen at one call site is exactly the id seen at the others.</p>
@@ -234,9 +234,9 @@
     <p><code>GraphicsTexture.uploadRawABGR(source: byte[], dstOffsetX: int, dstOffsetY: int, width: int, height: int, ppm: int[]): void</code></p>
     <p>Writes a row-major, <strong>BGRA</strong>-ordered pixel block of <code>width × height × 4</code> bytes straight into the texture buffer, and uploads only that rectangle to the GPU:</p>
     <ul>
-      <li><strong>Where it fits</strong>: the bandwidth-saving channel for high-frequency per-pixel updates. The ordinary AWT route's <code>upload()</code> hauls the whole image; a 4 Mpx screen shipped in full every frame means a transfer of a dozen-plus MB, whilst a per-point animation (progress bars, jumping digits) usually changes only a thin strip—this method gets by with a few hundred KB.</li>
+      <li><strong>Where it fits</strong>: the bandwidth-saving channel for high-frequency per-pixel updates. The ordinary AWT route's <code>upload(): void</code> hauls the whole image; a 4 Mpx screen shipped in full every frame means a transfer of a dozen-plus MB, whilst a per-point animation (progress bars, jumping digits) usually changes only a thin strip—this method gets by with a few hundred KB.</li>
       <li><code>ppm</code> is a 4 × 256-entry <strong>premultiplied lookup table</strong> (four 256-entry segments for B / G / R / A in order), held by the caller; bytes are expanded through the table as they are written, avoiding a per-pixel multiply.</li>
-      <li>After the write, only that rectangle is uploaded automatically; the rest of the texture stays as it was—saving the 'modify it on the AWT canvas first' step that <code>upload(x, y, w, h)</code> requires.</li>
+      <li>After the write, only that rectangle is uploaded automatically; the rest of the texture stays as it was—saving the 'modify it on the AWT canvas first' step that <code>upload(x, y, w, h): void</code> requires.</li>
       <li>Usable from JS (pair it with <code>Java.newArray</code> to assemble the byte array), but its design purpose is serving the C++ bridge's per-frame pixel writeback; pure JS authors will do fine with AWT + sub-region uploads.</li>
     </ul>
 
@@ -245,14 +245,14 @@
     <table>
       <thead><tr><th>JS</th><th>C++ (SDK)</th><th>Introduced</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle.getTransportType()</code></td><td><code>mtr::Vehicle::getTransportType()</code></td><td>ABI 9</td></tr>
-        <tr><td><code>Stop.routeInterchanges[i].getTransportType()</code> and friends</td><td>the type fields of <code>mtr::Stop::interchange(i)</code></td><td>ABI 9</td></tr>
-        <tr><td><code>vehicle.getDirectionOfDoorOpening()</code></td><td><code>mtr::Vehicle::doorDirection()</code> / <code>getDirectionOfDoorOpening()</code></td><td>ABI 11</td></tr>
-        <tr><td><code>pids.getWeather()</code> and friends on all five wrappers</td><td><code>mtr::Pids::weather()</code> / <code>getWeather()</code> and friends</td><td>ABI 15</td></tr>
-        <tr><td><code>ctx.getDataStore()</code></td><td><code>api.context().call("getDataStore")</code> (the same object)</td><td>beta.1 (no new ABI)</td></tr>
-        <tr><td>FangSu express / hidden routes (a direct C++ snapshot read)</td><td><code>arrival.isExpress()</code> / <code>isHiddenRoute()</code>, <code>vehicle.isExpressService()</code> and friends</td><td>ABI 16</td></tr>
-        <tr><td>FangSu deferred openings (a direct C++ snapshot read)</td><td><code>stop.stopStatus()</code> / <code>isDeferredStop()</code></td><td>ABI 14</td></tr>
-        <tr><td>NTE signal state (a direct C++ snapshot read)</td><td><code>vehicle.signalState()</code> / <code>getSignalState()</code></td><td>ABI 16</td></tr>
+        <tr><td><code>vehicle.getTransportType(): String</code></td><td><code>mtr::Vehicle::getTransportType(): StrView</code></td><td>ABI 9</td></tr>
+        <tr><td><code>Stop.routeInterchanges[i].getTransportType(): String</code> and friends</td><td>the type fields of <code>mtr::Stop::interchange(i)</code></td><td>ABI 9</td></tr>
+        <tr><td><code>vehicle.getDirectionOfDoorOpening(): String</code></td><td><code>mtr::Vehicle::doorDirection(): DoorDirection</code> / <code>getDirectionOfDoorOpening(): StrView</code></td><td>ABI 11</td></tr>
+        <tr><td><code>pids.getWeather(): String</code> and friends on all five wrappers</td><td><code>mtr::Pids::weather(): Weather</code> / <code>getWeather(): StrView</code> and friends</td><td>ABI 15</td></tr>
+        <tr><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td><code>api.context().call("getDataStore")</code> (the same object)</td><td>beta.1 (no new ABI)</td></tr>
+        <tr><td>FangSu express / hidden routes (a direct C++ snapshot read)</td><td><code>arrival.isExpress(): boolean</code> / <code>isHiddenRoute(): boolean</code>, <code>vehicle.isExpressService(): boolean</code> and friends</td><td>ABI 16</td></tr>
+        <tr><td>FangSu deferred openings (a direct C++ snapshot read)</td><td><code>stop.stopStatus(): String</code> / <code>isDeferredStop(): boolean</code></td><td>ABI 14</td></tr>
+        <tr><td>NTE signal state (a direct C++ snapshot read)</td><td><code>vehicle.signalState(): String</code> / <code>getSignalState(): String</code></td><td>ABI 16</td></tr>
       </tbody>
     </table>
     <p>Pure JS readers need remember only one thing: <strong>the extensions on this page are available on the C++ side as well</strong> (direct snapshot field reads, zero marshalling cost)—see <a href="data.html">Data snapshots</a>.</p>

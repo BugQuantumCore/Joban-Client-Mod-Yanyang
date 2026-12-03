@@ -96,28 +96,28 @@
     <table>
       <thead><tr><th>Text method</th><th>JS counterpart</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.text(str[, len])</code></td><td><code>.text()</code></td><td>UTF-8 text</td></tr>
-        <tr><td><code>.scale(s)</code></td><td><code>.scale()</code></td><td>Uniform scale</td></tr>
-        <tr><td><code>.left_align() / .center_align() / .right_align()</code></td><td>Same name</td><td>Alignment (centered by default)</td></tr>
-        <tr><td><code>.shadowed() / .bold() / .italic()</code></td><td>Same name</td><td>Text styling</td></tr>
-        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration)</code></td><td>Same name</td><td>Overflow modes (the marquee can pin its progress with <code>.with_marquee_progress(p)</code>)</td></tr>
-        <tr><td><code>.font(id) / .font_mc()</code></td><td>Same name</td><td>Resource-pack font (e.g. <code>.font("jsblock:shanghai")</code>) / the built-in MC font</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>Same name</td><td>Color (ARGB)</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>Same name</td><td>Screen coordinates and bounding box</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>Same name</td><td>Layering; <code>z=-1</code> lets the context assign it automatically</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code></td><td><code>.renderType()</code></td><td>String render layer (equivalent to <code>QueuedRenderLayer.valueOf</code>; unknown names throw)</td></tr>
-        <tr><td><code>.natural_light()</code></td><td><code>.naturalLight()</code></td><td>Take the world light value instead of the max render light</td></tr>
+        <tr><td><code>.text(str[, len]): Text&</code></td><td><code>.text()</code></td><td>UTF-8 text</td></tr>
+        <tr><td><code>.scale(s): Text&</code></td><td><code>.scale()</code></td><td>Uniform scale</td></tr>
+        <tr><td><code>.left_align() / .center_align() / .right_align(): Text&</code></td><td>Same name</td><td>Alignment (centered by default)</td></tr>
+        <tr><td><code>.shadowed() / .bold() / .italic(): Text&</code></td><td>Same name</td><td>Text styling</td></tr>
+        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration): Text&</code></td><td>Same name</td><td>Overflow modes (the marquee can pin its progress with <code>.with_marquee_progress(p): Text&</code>)</td></tr>
+        <tr><td><code>.font(id) / .font_mc(): Text&</code></td><td>Same name</td><td>Resource-pack font (e.g. <code>.font("jsblock:shanghai")</code>) / the built-in MC font</td></tr>
+        <tr><td><code>.color(argb): Text&</code></td><td>Same name</td><td>Color (ARGB)</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Text&</code></td><td>Same name</td><td>Screen coordinates and bounding box</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Text&</code></td><td>Same name</td><td>Layering; <code>z=-1</code> lets the context assign it automatically</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Text&</code></td><td><code>.renderType()</code></td><td>String render layer (equivalent to <code>QueuedRenderLayer.valueOf</code>; unknown names throw)</td></tr>
+        <tr><td><code>.natural_light(): Text&</code></td><td><code>.naturalLight()</code></td><td>Take the world light value instead of the max render light</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Texture method</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.texture(id)</code></td><td>Texture asset id (e.g. <code>"mtr:textures/block/pids.png"</code>)</td></tr>
-        <tr><td><code>.uv(u1, v1, u2, v2)</code></td><td>UV sub-rectangle</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>Tint</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>Position and size</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>Layering</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code> / <code>.natural_light()</code></td><td>String render layer / world light (same as Text)</td></tr>
+        <tr><td><code>.texture(id): Texture&</code></td><td>Texture asset id (e.g. <code>"mtr:textures/block/pids.png"</code>)</td></tr>
+        <tr><td><code>.uv(u1, v1, u2, v2): Texture&</code></td><td>UV sub-rectangle</td></tr>
+        <tr><td><code>.color(argb): Texture&</code></td><td>Tint</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Texture&</code></td><td>Position and size</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Texture&</code></td><td>Layering</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Texture&</code> / <code>.natural_light(): Texture&</code></td><td>String render layer / world light (same as Text)</td></tr>
       </tbody>
     </table>
     <h3>Rect (solid rectangles)</h3>
@@ -130,21 +130,21 @@
     <table>
       <thead><tr><th>Rect method</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.color(argb)</code></td><td>Tint (default white ARGB_WHITE)</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>Position and size (default 20x20)</td></tr>
-        <tr><td><code>.render_type("LIGHT_2")</code></td><td>String render layer (default LIGHT_2)</td></tr>
-        <tr><td><code>.natural_light() / .z_order(z)</code></td><td>World light / z-order (<code>z=-1</code> auto-assigned)</td></tr>
+        <tr><td><code>.color(argb): Rect&</code></td><td>Tint (default white ARGB_WHITE)</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Rect&</code></td><td>Position and size (default 20x20)</td></tr>
+        <tr><td><code>.render_type("LIGHT_2"): Rect&</code></td><td>String render layer (default LIGHT_2)</td></tr>
+        <tr><td><code>.natural_light() / .z_order(z): Rect&</code></td><td>World light / z-order (<code>z=-1</code> auto-assigned)</td></tr>
       </tbody>
     </table>
     <p>Companion context methods (<code>PidsContext</code>):</p>
     <ul>
-      <li><code>ctx.set_auto_z_ordering(bool)</code> — automatic z-ordering (on by default)</li>
-      <li><code>ctx.set_z_order_step(step)</code> — automatic z-ordering step (0.0002 by default)</li>
+      <li><code>ctx.set_auto_z_ordering(bool): void</code> — automatic z-ordering (on by default)</li>
+      <li><code>ctx.set_z_order_step(step): void</code> — automatic z-ordering step (0.0002 by default)</li>
     </ul>
     <p>Render layers (the 2D layer enum <code>MtrRenderLayer</code>, independent of <code>mtr::Matrices</code>): <code>MTR_LAYER_TEXT</code> (text), <code>MTR_LAYER_LIGHT</code> (light-emitting objects), <code>MTR_LAYER_EXTERIOR</code> / <code>MTR_LAYER_INTERIOR</code> (exterior / interior), matching MTR's <code>QueuedRenderLayer</code>.</p>
 
     <h2 id="matrices">Matrices and model drawing</h2>
-    <p><code>&lt;mtr/matrices.hpp&gt;</code> mirrors the JS global <code>Matrices</code>: transforms push onto a stack, and <code>compile()</code> compiles the current stack into a matrix set written into the frame's matrix arena:</p>
+    <p><code>&lt;mtr/matrices.hpp&gt;</code> mirrors the JS global <code>Matrices</code>: transforms push onto a stack, and <code>compile(): int32_t</code> compiles the current stack into a matrix set written into the frame's matrix arena:</p>
     <pre><code class="lang-cpp">mtr::Matrices m;
 m.translate(0.5f, 1.0f, 0.0f);
 m.rotate_y_degrees(90.0f);
@@ -154,13 +154,13 @@ ctx.draw_model(model_handle, &amp;m);                   // eyecandy / lift</code
     <table>
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>translate(x, y, z)</code> / <code>scale(x, y, z)</code></td><td>Translation / scale</td></tr>
-        <tr><td><code>rotate_x / rotate_y / rotate_z(radians)</code></td><td>Rotation (radians)</td></tr>
-        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg)</code></td><td>Rotation (degrees)</td></tr>
-        <tr><td><code>compile()</code></td><td>Compiles the current pose into the frame (returns a matrix-set index; pass it to draw calls)</td></tr>
+        <tr><td><code>translate(x, y, z): void</code> / <code>scale(x, y, z): void</code></td><td>Translation / scale</td></tr>
+        <tr><td><code>rotate_x / rotate_y / rotate_z(radians): void</code></td><td>Rotation (radians)</td></tr>
+        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg): void</code></td><td>Rotation (degrees)</td></tr>
+        <tr><td><code>compile(): int32_t</code></td><td>Compiles the current pose into the frame (returns a matrix-set index; pass it to draw calls)</td></tr>
       </tbody>
     </table>
-    <p>The vehicle context additionally offers <code>draw_bogie_model(model, car, bogie, matrices)</code> (bogies), <code>play_car_sound(sound, car, x, y, z, volume, pitch)</code>, and <code>play_ann_sound(sound, volume, pitch)</code> (announcements audible only to riding players).</p>
+    <p>The vehicle context additionally offers <code>draw_bogie_model(model, car, bogie, matrices): void</code> (bogies), <code>play_car_sound(sound, car, x, y, z, volume, pitch): void</code>, and <code>play_ann_sound(sound, volume, pitch): void</code> (announcements audible only to riding players).</p>
     <h3>Model tint / emissive / translucent (ABI 16)</h3>
     <p>Model records gain a trailing ARGB <code>tint</code> (<code>JcmDrawModel</code> 24 → 28 bytes) plus two new record flags: <code>MTR_RECORD_FLAG_EMISSIVE</code> (full-brightness drawing — night headlights, lit signs, same as eyecandy fullBrightness) and <code>MTR_RECORD_FLAG_TRANSLUCENT</code> (the translucent material channel — window glass; alpha &lt; 0xFF enables it automatically). On the vehicle side the parameters are chained through <code>ModelStyle</code>:</p>
     <pre><code class="lang-cpp">ctx.draw_car_model(model, car, mats,
@@ -168,8 +168,8 @@ ctx.draw_model(model_handle, &amp;m);                   // eyecandy / lift</code
                        .tint(0x80FF8000)   // semi-transparent orange tint
                        .emissive()          // full brightness (headlight glass)
                        .translucent());     // translucent channel</code></pre>
-    <p>The parameterized variant for the eyecandy / level-crossing / fare-machine contexts: <code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent)</code> (level-crossing warning lamps emissive, lamp glass translucent + alpha tinting; fare-machine screens emissive, glass covers translucent). <code>draw_bogie_model</code> has the same <code>ModelStyle</code>-taking overload. The host caches tinted variants per material (a style change rebuilds them just once; the original model is untouched); <strong>the 24-byte records of ABI ≤ 15 modules keep rendering exactly as before</strong> (the host walks in <code>record_size</code> steps and reads <code>tint</code> only when it is ≥ 28).</p>
-    <p>Model handles come from the host services: <code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json")</code> to acquire, <code>release_model(user, handle)</code> to release; <code>acquire_quad_model(...)</code> builds a host-owned textured quad from 4 model-space vertices + UVs (turning a <code>GraphicsTexture</code> into a screen you can mount on a car). See <a href="abi.html">C ABI and host services</a> for details.</p>
+    <p>The parameterized variant for the eyecandy / level-crossing / fare-machine contexts: <code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent): void</code> (level-crossing warning lamps emissive, lamp glass translucent + alpha tinting; fare-machine screens emissive, glass covers translucent). <code>draw_bogie_model</code> has the same <code>ModelStyle</code>-taking overload. The host caches tinted variants per material (a style change rebuilds them just once; the original model is untouched); <strong>the 24-byte records of ABI ≤ 15 modules keep rendering exactly as before</strong> (the host walks in <code>record_size</code> steps and reads <code>tint</code> only when it is ≥ 28).</p>
+    <p>Model handles come from the host services: <code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json"): ModelHandle</code> to acquire, <code>release_model(user, handle): void</code> to release; <code>acquire_quad_model(...): ModelHandle</code> builds a host-owned textured quad from 4 model-space vertices + UVs (turning a <code>GraphicsTexture</code> into a screen you can mount on a car). See <a href="abi.html">C ABI and host services</a> for details.</p>
 
     <h2 id="texture2d">GraphicsTexture (pixel canvas)</h2>
     <p><code>GraphicsTexture</code> from <code>&lt;mtr/gfx.hpp&gt;</code> keeps the pixel buffer inside your module; the game side only receives <strong>dirty-rectangle</strong> uploads — pixel data is not hauled across the boundary every frame:</p>
@@ -190,13 +190,13 @@ void render(mtr::VehicleContext&amp; ctx, LcdState&amp; s, const mtr::Vehicle&am
     <table>
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>create(input, w, h)</code></td><td>Allocates the pixel buffer (BGRA8, row-major) and creates the GPU texture on the host side; everything is treated as dirty after it returns</td></tr>
-        <tr><td><code>pixels() / pixels32()</code></td><td>Direct pixel pointers (<code>uint8_t*</code> / <code>uint32_t*</code>)</td></tr>
-        <tr><td><code>set_pixel(x, y, argb)</code></td><td>Writes a single pixel and accumulates the dirty region automatically</td></tr>
-        <tr><td><code>upload(frame)</code></td><td>Writes the current dirty rectangle into the frame's pixel arena (one <code>JCM_DRAW_TEXTURE_UPLOAD</code> record); the dirty region then resets</td></tr>
-        <tr><td><code>last_upload_bytes()</code></td><td>Bytes uploaded last time — a great performance probe</td></tr>
-        <tr><td><code>close(input)</code> / destructor</td><td>Releases the host GPU texture</td></tr>
-        <tr><td><code>handle() / width() / height() / texture_bytes()</code></td><td>Host texture handle and size information</td></tr>
+        <tr><td><code>create(input, w, h): void</code></td><td>Allocates the pixel buffer (BGRA8, row-major) and creates the GPU texture on the host side; everything is treated as dirty after it returns</td></tr>
+        <tr><td><code>pixels() / pixels32(): uint8_t* / uint32_t*</code></td><td>Direct pixel pointers (<code>uint8_t*</code> / <code>uint32_t*</code>)</td></tr>
+        <tr><td><code>set_pixel(x, y, argb): void</code></td><td>Writes a single pixel and accumulates the dirty region automatically</td></tr>
+        <tr><td><code>upload(frame): void</code></td><td>Writes the current dirty rectangle into the frame's pixel arena (one <code>JCM_DRAW_TEXTURE_UPLOAD</code> record); the dirty region then resets</td></tr>
+        <tr><td><code>last_upload_bytes(): int64_t</code></td><td>Bytes uploaded last time — a great performance probe</td></tr>
+        <tr><td><code>close(input): void</code> / destructor</td><td>Releases the host GPU texture</td></tr>
+        <tr><td><code>handle() / width() / height() / texture_bytes(): int32_t / int32_t / int32_t / int64_t</code></td><td>Host texture handle and size information</td></tr>
       </tbody>
     </table>
     <div class="admonition tip">
@@ -219,17 +219,17 @@ g.pop_clip();</code></pre>
     <table>
       <thead><tr><th>Primitive</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect</code></td><td>Rectangles (with a rounded-corner arc-radius parameter)</td></tr>
-        <tr><td><code>fill_oval / draw_oval</code></td><td>Oval fill / stroke (line width)</td></tr>
-        <tr><td><code>draw_line(x1, y1, x2, y2, lw)</code></td><td>Line segment</td></tr>
-        <tr><td><code>fill_polygon(xs, ys, n)</code></td><td>Polygon fill (GeneralPath equivalent)</td></tr>
-        <tr><td><code>push_clip / pop_clip</code></td><td>Clip-rectangle stack; every primitive is clipped before rasterizing, and the dirty region is clip-constrained too</td></tr>
-        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text</code></td><td>Text (fonts in the next section)</td></tr>
-        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg)</code></td><td>Rounded badge background</td></tr>
-        <tr><td><code>full_aa() / no_aa()</code></td><td>One-pixel-coverage antialiasing toggle (default off, mirroring upstream <code>fullAA()</code> / <code>noAA()</code>): edges of oval / rounded-rect / stroke / polygon fills get an integer src-over blend; text is always host-TTF antialiased and unaffected</td></tr>
+        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect: void</code></td><td>Rectangles (with a rounded-corner arc-radius parameter)</td></tr>
+        <tr><td><code>fill_oval / draw_oval: void</code></td><td>Oval fill / stroke (line width)</td></tr>
+        <tr><td><code>draw_line(x1, y1, x2, y2, lw): void</code></td><td>Line segment</td></tr>
+        <tr><td><code>fill_polygon(xs, ys, n): void</code></td><td>Polygon fill (GeneralPath equivalent)</td></tr>
+        <tr><td><code>push_clip / pop_clip: void</code></td><td>Clip-rectangle stack; every primitive is clipped before rasterizing, and the dirty region is clip-constrained too</td></tr>
+        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>Text (fonts in the next section)</td></tr>
+        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>Rounded badge background</td></tr>
+        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>One-pixel-coverage antialiasing toggle (default off, mirroring upstream <code>fullAA()</code> / <code>noAA()</code>): edges of oval / rounded-rect / stroke / polygon fills get an integer src-over blend; text is always host-TTF antialiased and unaffected</td></tr>
       </tbody>
     </table>
-    <p>Color helpers: <code>mtr::clr(r, g, b)</code> / <code>mtr::clra(r, g, b, a)</code> (opaque / with alpha), matching the same-named functions in the JS <code>config.js</code>. Semi-transparent colors composite with src-over; opaque colors take a fast path.</p>
+    <p>Color helpers: <code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code> (opaque / with alpha), matching the same-named functions in the JS <code>config.js</code>. Semi-transparent colors composite with src-over; opaque colors take a fast path.</p>
 
     <h2 id="fonts">Font stack</h2>
     <p>Three font tiers, falling back automatically by availability:</p>

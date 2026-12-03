@@ -177,7 +177,7 @@ print(displaySpeed);             // 解析阶段执行，输出 1</code></pre>
     </table>
     <ul>
       <li><strong>异步执行</strong>：运行期回调发生在专用的 4 条后台线程上（解析期仍在主线程）。别用 <code>Thread.sleep</code> 或死循环占住线程——同一脚本条目固定绑在同一条线程上，别的脚本可能也在排队。</li>
-      <li><strong>逐帧但不保证逐帧</strong>：<code>render</code> 以每帧一次为目标，但上一帧没跑完就不会重入；帧率波动时别假设「每秒固定 N 次」。需要按真实时间推进的量用 <code>Timing.delta()</code> 缩放。</li>
+      <li><strong>逐帧但不保证逐帧</strong>：<code>render</code> 以每帧一次为目标，但上一帧没跑完就不会重入；帧率波动时别假设「每秒固定 N 次」。需要按真实时间推进的量用 <code>Timing.delta(): double</code> 缩放。</li>
       <li><strong>运行时错误</strong>：日志以 <code>[Scripting] Error executing script!</code> 开头报错并指明文件行号；随后整份脚本暂停 4 秒再试。游戏内可开<a href="#aids">调试覆盖层</a>直接在屏幕上看错。</li>
       <li><strong>无 JS 线程保证</strong>：所有回调函数之外看不到彼此的局部变量——跨调用共享的数据放 <code>state</code>。</li>
     </ul>
@@ -190,7 +190,7 @@ print(displaySpeed);             // 解析阶段执行，输出 1</code></pre>
     <ul>
       <li><strong>脚本调试覆盖层</strong>：Mod Menu（Fabric）或模组配置界面（Forge）→ JCM → Configure → 勾选 <strong>Script debug mode</strong>。屏幕左上角列出每个脚本条目与其实例，实例按耗时标蓝（正常）/ 黄（偏慢）/ 红（慢）。单次执行超过 5 秒会标记为无响应，再等 5 秒直接终止。按 <code>[</code> / <code>]</code> 在 [MTR] 与 [JCM] 两个来源之间切换。</li>
       <li><strong>快速重载</strong>：调试模式开启后，<kbd>Ctrl</kbd>+<kbd>R</kbd> 重载 MTR 侧脚本（车辆 / 装饰物 / 电梯），<kbd>Shift</kbd>+<kbd>R</kbd> 重载 JCM 侧脚本（PIDS 预设）——不需要完整的 F3+T。三个键实际绑定的是「冲刺」「潜行」「JCM 重载」键，可在按键设置改。</li>
-      <li><strong>日志</strong>：<code>print(...)</code> 与 <code>console.log(...)</code> 输出到游戏控制台；解析期错误只会在聊天栏提示一句，细节看启动器的 <code>logs/latest.log</code>。</li>
+      <li><strong>日志</strong>：<code>print(...): void</code> 与 <code>console.log(...): void</code> 输出到游戏控制台；解析期错误只会在聊天栏提示一句，细节看启动器的 <code>logs/latest.log</code>。</li>
       <li><strong>IDE 补全</strong>：VSCode 有第三方扩展 <em>MTR Scripting Tools</em>（Visual Studio Marketplace / Open VSX 可搜到）为 JCM 脚本类型提供智能提示；问题请反馈给扩展作者。</li>
     </ul>
 
@@ -207,19 +207,19 @@ print(displaySpeed);             // 解析阶段执行，输出 1</code></pre>
     <h3>行为层面</h3>
     <ul>
       <li><strong>别阻塞、别死循环</strong>：没有「等一会儿再继续」这种写法——把动作计时后放到后续回调里做；耗时操作（网络、大文件）交给 <code>BackgroundWorker</code>。死循环约 10 秒后被强制终止并按运行时错误处理。</li>
-      <li><strong>内部 API 界线</strong>：本文档没写的方法 / 字段、<code>MTRClientData</code> 的内部结构、<code>VehicleWrapper.getMtrVehicle()</code> 以下的深层对象都属内部实现，版本间可能直接变；公开分发的资源包不要依赖它们。</li>
+      <li><strong>内部 API 界线</strong>：本文档没写的方法 / 字段、<code>MTRClientData</code> 的内部结构、<code>VehicleWrapper.getMtrVehicle(): VehicleExtension</code> 以下的深层对象都属内部实现，版本间可能直接变；公开分发的资源包不要依赖它们。</li>
       <li><strong>类访问白名单</strong>：默认只放行这些包——<code>com.lx862.jcm.mod.scripting</code>、<code>com.lx862.mtrscripting.util</code>、<code>com.lx862.mtrscripting.wrapper</code>、<code>java.lang</code>、<code>java.awt</code>、<code>java.text</code>、<code>java.math</code>、<code>java.util</code>、<code>java.time</code>、<code>javax.imageio</code>、<code>sun.java2d</code>、<code>sun.font</code>、<code>sun.awt</code>、<code>org.mtr</code>。玩家可在设置里解除，但分发的包若要求解除限制，务必在说明里醒目告知。</li>
       <li><strong>state 变量加前缀</strong>：多个脚本可挂在同一实例上，<code>state</code> 是共享的——用 <code>state.myfx_ratelimit</code> 这类前缀避免撞名。</li>
-      <li><strong>性能有预算</strong>：单帧 16 ms 看似够用，但玩家可能同时跑几十个脚本实例。逐帧重绘大纹理前先算总账：一列 8 节、每节 10 块屏，每帧全量 <code>upload()</code> 就是 80 次纹理搬运——降分辨率、跨门复用、降低更新频率（<code>RateLimit</code>）都是正道。客户端脚本能做得「够好」即可，别追求 1:1 复刻。</li>
+      <li><strong>性能有预算</strong>：单帧 16 ms 看似够用，但玩家可能同时跑几十个脚本实例。逐帧重绘大纹理前先算总账：一列 8 节、每节 10 块屏，每帧全量 <code>upload(): void</code> 就是 80 次纹理搬运——降分辨率、跨门复用、降低更新频率（<code>RateLimit</code>）都是正道。客户端脚本能做得「够好」即可，别追求 1:1 复刻。</li>
       <li><strong>脚本不是安全边界</strong>：脚本纯客户端运行，任何人都能本地改写——任何权限判断（如 <code>hasPermissionLevel</code>）都挡不住有心人，不要依赖它做访问控制。</li>
     </ul>
 
     <h2 id="compat">与 NTE / MTR 3 的关系</h2>
     <p>JCM 脚本体系受 <a href="https://modrinth.com/mod/mtr-nte" rel="noopener">Nemo Transit Expansion（NTE）</a>启发，是 NTE 脚本功能在 MTR 4 上的非官方延续，保留了大量同名或等价的兼容 API（文档中标「已弃用」的部分）。差异要点：</p>
     <ul>
-      <li>旧格式注册照常工作；MTR 3 与 MTR 4 双栖的脚本可用 <code>Resources.getAddonVersion("mtr")</code>（旧脚本里的 <code>Resources.getMTRVersion()</code>）判断版本后分支。</li>
-      <li>NTE 里返回 <code>void</code> 的 <code>Vector3f</code> 运算现在返回自身，支持链式调用；<code>Resources.manager()</code> 在 MTR 4 上返回 <code>null</code>，相关函数也接受 <code>null</code>。</li>
-      <li>ANTE 风格的兼容类（<code>SoundHelper</code> / <code>TickableSound</code> / <code>GlobalRegister</code> / <code>ComponentUtil</code> / 全局 <code>asJavaArray()</code>）自 v2.3 起可用，方法签名与 ANTE 一致。</li>
+      <li>旧格式注册照常工作；MTR 3 与 MTR 4 双栖的脚本可用 <code>Resources.getAddonVersion("mtr"): String</code>（旧脚本里的 <code>Resources.getMTRVersion(): String</code>）判断版本后分支。</li>
+      <li>NTE 里返回 <code>void</code> 的 <code>Vector3f</code> 运算现在返回自身，支持链式调用；<code>Resources.manager(): Object?</code> 在 MTR 4 上返回 <code>null</code>，相关函数也接受 <code>null</code>。</li>
+      <li>ANTE 风格的兼容类（<code>SoundHelper</code> / <code>TickableSound</code> / <code>GlobalRegister</code> / <code>ComponentUtil</code> / 全局 <code>asJavaArray(): Object</code>）自 v2.3 起可用，方法签名与 ANTE 一致。</li>
       <li>MTR 4 只把<strong>附近</strong>的车站 / 线路数据同步给客户端——脚本查不到远处数据不是 bug，是刻意省流量；车辆脚本的数据获取三模式见 <a href="js-types.html#fetch">数据获取模式</a>。</li>
     </ul>
 

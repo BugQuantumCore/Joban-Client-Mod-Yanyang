@@ -94,31 +94,31 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
         <tr><td><code>getCarRenderManager(carIndex): RenderManager?</code></td><td>The render manager for car number carIndex. Base = the car's centre, 1 m above the floor. Returns null for cars not attached to this entry</td></tr>
         <tr><td><code>getCarBogieRenderManager(carIndex, bogieIndex): RenderManager?</code></td><td>Bogie rendering: base relative to bogie number bogieIndex (0 front, 1 rear; 0 for single-bogie cars)</td></tr>
         <tr><td><code>getCarSoundManager(carIndex): SoundManager?</code></td><td>The car's sound source (base = the car's centre)</td></tr>
-        <tr><td><code>playAnnSound(id, volume, pitch)</code></td><td>Plays the in-car announcement—audible only when the player is <strong>riding this train</strong>; unpositioned</td></tr>
+        <tr><td><code>playAnnSound(id, volume, pitch): void</code></td><td>Plays the in-car announcement—audible only when the player is <strong>riding this train</strong>; unpositioned</td></tr>
         <tr><td><code>getScriptEntryId(): String</code></td><td>The script entry id</td></tr>
         <tr><td><code>getMyCars(): int[]</code></td><td>The array of car indices attached to this entry</td></tr>
-        <tr><td><code>setDebugInfo(key, value)</code> / <code>setDebugInfo(value)</code></td><td>Debug overlay display (present on every kind's ctx; a GraphicsTexture is displayed directly as an image)</td></tr>
+        <tr><td><code>setDebugInfo(key, value): void</code> / <code>setDebugInfo(value): void</code></td><td>Debug overlay display (present on every kind's ctx; a GraphicsTexture is displayed directly as an image)</td></tr>
       </tbody>
     </table>
-    <p><span class="pill warn">Deprecated</span> <code>drawCarModel(...)</code> / <code>playCarSound(...)</code> / <code>setDataFetchMode(...)</code> still work, but new code should use the RenderManager / SoundManager / declaration fields above. Both overloads of <code>drawConnModel</code> (car connectors) throw <code>NotImplementedException</code>; <code>drawConnStretchTexture</code> is not exposed in this context. Neither API is usable.</p>
+    <p><span class="pill warn">Deprecated</span> <code>drawCarModel(...): void</code> / <code>playCarSound(...): void</code> / <code>setDataFetchMode(...): void</code> still work, but new code should use the RenderManager / SoundManager / declaration fields above. Both overloads of <code>drawConnModel</code> (car connectors) throw <code>NotImplementedException</code>; <code>drawConnStretchTexture</code> is not exposed in this context. Neither API is usable.</p>
 
     <h3>VehicleWrapper (vehicle)</h3>
     <table>
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>getStops()</code> / <code>getThisRouteStops()</code> / <code>getNextRouteStops()</code></td><td>The <code>Stop</code> lists for all / this route / the next route</td></tr>
-        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>The index of the next stop in the list; the overrun tolerance is in metres; returns <code>stopList.size()</code> once all stops have been passed</td></tr>
+        <tr><td><code>getStops(): List&lt;Stop&gt;</code> / <code>getThisRouteStops(): List&lt;Stop&gt;</code> / <code>getNextRouteStops(): List&lt;Stop&gt;</code></td><td>The <code>Stop</code> lists for all / this route / the next route</td></tr>
+        <tr><td><code>getNextStopIndex(stopList, overrunTolerance=0.5): int</code></td><td>The index of the next stop in the list; the overrun tolerance is in metres; returns <code>stopList.size(): int</code> once all stops have been passed</td></tr>
         <tr><td><code>isStopsDataFetched(): boolean</code></td><td>Whether the stop data has been fetched from the server (always false in <code>SKIP</code> mode)</td></tr>
-        <tr><td><code>isRendered()</code> / <code>isCarRendered(cars...)</code></td><td>Whether the whole train / the given cars are being rendered (not culled)</td></tr>
+        <tr><td><code>isRendered(): boolean</code> / <code>isCarRendered(cars...): boolean</code></td><td>Whether the whole train / the given cars are being rendered (not culled)</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code></td><td>Whether the local player is riding this train</td></tr>
         <tr><td><code>getId(): long</code> · <code>getSiding(): Siding?</code> · <code>getTransportMode(): TransportMode</code></td><td>Unique id / owning siding / transport mode</td></tr>
-        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex)</code> · <code>getWidth(carIndex)</code> · <code>getCarCount()</code></td><td>Resource pack vehicle id / car length and width / car count</td></tr>
-        <tr><td><code>getServiceAcceleration()</code> · <code>getServiceDeceleration()</code> · <code>getMaxManualSpeed()</code> · <code>isManualAllowed()</code></td><td>The siding's configured acceleration / deceleration and the manual-driving speed cap</td></tr>
-        <tr><td><code>getSpeedMs()</code> / <code>getSpeedKmh()</code> · <code>getNotchLevel()</code> / <code>getNotchPosition()</code></td><td>Speed; the notch level (-5..5 normal, ±7 = 140%, -8 emergency brake) and its normalised position</td></tr>
-        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2])</code> · <code>isDoorOpen(car, pos[, pos2])</code></td><td>Door opening 0..1; whether the doors at the given in-car relative coordinates are openable / open</td></tr>
-        <tr><td><code>getPathData()</code> · <code>getRailProgress(carIndex=0)</code> · <code>getRailIndex(progress, roundDown)</code> · <code>getRailSpeed(pathIndex)</code></td><td>Path and progress (MTR 4 synchronises only part of the path)</td></tr>
-        <tr><td><code>isCurrentlyManual()</code> · <code>isReversed()</code> · <code>isOnRoute()</code> · <code>getManualToAutomaticTime()</code></td><td>Manual driving / reversed / in service / the time limit (milliseconds) before an unattended train hands back to ATO</td></tr>
-        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime()</code> / <code>getElapsedDwellTime()</code></td><td>The departure index (resets at UTC midnight; -1 = not departed / manual); total and elapsed dwell time (milliseconds, -1 when not at a platform; the elapsed value is passed through exactly as synchronised by the server)</td></tr>
+        <tr><td><code>getVehicleId(carIndex): String?</code> · <code>getLength(carIndex): double</code> · <code>getWidth(carIndex): double</code> · <code>getCarCount(): int</code></td><td>Resource pack vehicle id / car length and width / car count</td></tr>
+        <tr><td><code>getServiceAcceleration(): double</code> · <code>getServiceDeceleration(): double</code> · <code>getMaxManualSpeed(): double</code> · <code>isManualAllowed(): boolean</code></td><td>The siding's configured acceleration / deceleration and the manual-driving speed cap</td></tr>
+        <tr><td><code>getSpeedMs(): double</code> / <code>getSpeedKmh(): double</code> · <code>getNotchLevel(): int</code> / <code>getNotchPosition(): double</code></td><td>Speed; the notch level (-5..5 normal, ±7 = 140%, -8 emergency brake) and its normalised position</td></tr>
+        <tr><td><code>getDoorValue(): double</code> · <code>isDoorOpenable(car, pos[, pos2]): boolean</code> · <code>isDoorOpen(car, pos[, pos2]): boolean</code></td><td>Door opening 0..1; whether the doors at the given in-car relative coordinates are openable / open</td></tr>
+        <tr><td><code>getPathData(): List&lt;PathData&gt;</code> · <code>getRailProgress(carIndex=0): double</code> · <code>getRailIndex(progress, roundDown): int</code> (the path segment index for that progress) · <code>getRailSpeed(pathIndex): double</code></td><td>Path and progress (MTR 4 synchronises only part of the path)</td></tr>
+        <tr><td><code>isCurrentlyManual(): boolean</code> · <code>isReversed(): boolean</code> · <code>isOnRoute(): boolean</code> · <code>getManualToAutomaticTime(): int</code></td><td>Manual driving / reversed / in service / the time limit (milliseconds) before an unattended train hands back to ATO</td></tr>
+        <tr><td><code>getDepartureIndex(): long</code> · <code>getTotalDwellTime(): long</code> / <code>getElapsedDwellTime(): long</code></td><td>The departure index (resets at UTC midnight; -1 = not departed / manual); total and elapsed dwell time (milliseconds, -1 when not at a platform; the elapsed value is passed through exactly as synchronised by the server)</td></tr>
         <tr><td><code>getMtrVehicle(): VehicleExtension</code></td><td>The underlying MTR vehicle object—below the internal API boundary; tread carefully</td></tr>
         <tr><td><span class="pill yy">Yanyang</span> <code>getDirectionOfDoorOpening(): String</code></td><td>The remembered door-opening side: <code>"not" / "left" / "right" / "all"</code>—see <a href="js-yanyang.html#doordir">Yanyang extensions</a></td></tr>
         <tr><td><span class="pill yy">Yanyang</span> <code>getTransportType(): String</code></td><td>The canonical transport type id (including the MAGIC refinements)—see <a href="js-yanyang.html#transporttype">Yanyang extensions</a></td></tr>
@@ -193,11 +193,11 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
         <tr><td><code>getRenderManager(): RenderManager</code></td><td>Base = the block position + the GUI offset, including the GUI rotation</td></tr>
-        <tr><td><code>getSoundManager(): SoundManager</code></td><td>Base = the block position; the convenience <code>ctx.playSound(id, volume, pitch)</code> also plays right at the block</td></tr>
-        <tr><td><code>drawModel(model, matrices?)</code></td><td>Draws a model (also accepts a <code>DynamicModelHolder</code>)—equivalent to <code>getRenderManager().drawModel(...)</code></td></tr>
-        <tr><td><code>events(): EyecandyEvents</code></td><td>Event access: right-click → <code>events().onBlockUse.occurred()</code> → handle it → confirm with <code>events().handled()</code>; the event detail <code>.detail().player()</code> gives the acting <code>PlayerEntity</code> (right-clicks with the brush in hand don't count)</td></tr>
-        <tr><td><code>setOutlineShape(shape)</code> / <code>setCollisionShape(shape)</code></td><td>Custom outline / collision box (VoxelShape); ineffective while wielding the brush</td></tr>
-        <tr><td><code>setDebugInfo(...)</code></td><td>Same as the other kinds</td></tr>
+        <tr><td><code>getSoundManager(): SoundManager</code></td><td>Base = the block position; the convenience <code>ctx.playSound(id, volume, pitch): void</code> also plays right at the block</td></tr>
+        <tr><td><code>drawModel(model, matrices?): void</code></td><td>Draws a model (also accepts a <code>DynamicModelHolder</code>)—equivalent to <code>getRenderManager().drawModel(...)</code></td></tr>
+        <tr><td><code>events(): EyecandyEvents</code></td><td>Event access: right-click → <code>events().onBlockUse.occurred(): boolean</code> → handle it → confirm with <code>events().handled(): void</code>; the event detail <code>.detail().player(): PlayerEntity</code> gives the acting <code>PlayerEntity</code> (right-clicks with the brush in hand don't count)</td></tr>
+        <tr><td><code>setOutlineShape(shape): void</code> / <code>setCollisionShape(shape): void</code></td><td>Custom outline / collision box (VoxelShape); ineffective while wielding the brush</td></tr>
+        <tr><td><code>setDebugInfo(...): void</code></td><td>Same as the other kinds</td></tr>
       </tbody>
     </table>
     <h3>EyecandyWrapper (eyecandy)</h3>
@@ -212,19 +212,19 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
     <p>Attached to a lift <strong>car style</strong> (texture) entry; it takes effect once the player selects that style with the lift refresher. Register with <code>lifts</code> + <code>liftScripts</code>; <code>isScriptControlled: true</code> on the style entry hides the original model.</p>
     <p>The three callbacks: <code>ctx</code> is a <code>LiftScriptContext</code>, <code>lift</code> a <code>LiftWrapper</code>.</p>
     <h3>LiftScriptContext (ctx)</h3>
-    <p><code>getRenderManager(): RenderManager</code> (base = the lift's base position + offset, rotating with the lift) · <code>getSoundManager(): SoundManager</code> (same base) · <code>setDebugInfo(...)</code>.</p>
+    <p><code>getRenderManager(): RenderManager</code> (base = the lift's base position + offset, rotating with the lift) · <code>getSoundManager(): SoundManager</code> (same base) · <code>setDebugInfo(...): void</code>.</p>
     <h3>LiftWrapper (lift) and Floor</h3>
     <table>
       <thead><tr><th>Member</th><th>Description</th></tr></thead>
       <tbody>
         <tr><td><code>getMtrLift(): Lift</code> · <code>getId(): long</code></td><td>The underlying MTR object and the unique id</td></tr>
-        <tr><td><code>getWidth()</code> / <code>getHeight()</code> / <code>getDepth()</code></td><td>The car's dimensions (metres, configured via the refresher)</td></tr>
-        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos()</code> / <code>getRawPos()</code></td><td>The offset; base position + offset / base position</td></tr>
-        <tr><td><code>getAngleDegrees()</code> / <code>getAngleRadians()</code> · <code>isDoubleSided()</code></td><td>The facing angle and whether it has doors on both sides</td></tr>
+        <tr><td><code>getWidth(): double</code> / <code>getHeight(): double</code> / <code>getDepth(): double</code></td><td>The car's dimensions (metres, configured via the refresher)</td></tr>
+        <tr><td><code>getOffset(): Vector3f</code> · <code>getPos(): Vector3f</code> / <code>getRawPos(): Vector3f</code></td><td>The offset; base position + offset / base position</td></tr>
+        <tr><td><code>getAngleDegrees(): double</code> / <code>getAngleRadians(): double</code> · <code>isDoubleSided(): boolean</code></td><td>The facing angle and whether it has doors on both sides</td></tr>
         <tr><td><code>getDoorValue(): float</code> · <code>getDirection(): int</code></td><td>Door opening 0..1; travel direction: -1 down / 0 stationary / 1 up</td></tr>
-        <tr><td><code>isDoorway1Openable()</code> / <code>isDoorway1Open()</code> / <code>isDoorway2...</code></td><td>Whether the front / rear doors are openable and open</td></tr>
+        <tr><td><code>isDoorway1Openable(): boolean</code> / <code>isDoorway1Open(): boolean</code> / <code>isDoorway2...</code></td><td>Whether the front / rear doors are openable and open</td></tr>
         <tr><td><code>isClientPlayerRiding(): boolean</code> · <code>shouldRender(): boolean</code></td><td>Riding; not occlusion-culled</td></tr>
-        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>The served floors; each has <code>getIndex()</code> (0 = the bottom) · <code>getNumber()</code> / <code>getDescription()</code> (configured on the floor rail via the brush) · <code>getPos()</code> · <code>isCurrentFloor()</code> / <code>isTargetFloor()</code></td></tr>
+        <tr><td><code>getFloors(): List&lt;Floor&gt;</code></td><td>The served floors; each has <code>getIndex(): int</code> (0 = the bottom) · <code>getNumber(): String</code> / <code>getDescription(): String</code> (configured on the floor rail via the brush) · <code>getPos(): Vector3f</code> · <code>isCurrentFloor(): boolean</code> / <code>isTargetFloor(): boolean</code></td></tr>
       </tbody>
     </table>
 
@@ -246,48 +246,48 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
     ]
 }</code></pre>
     <p>The preset field <code>outOfBound: boolean</code> (upstream v2.3.0-prerelease.3) keeps the preset rendering when the screen leaves the camera's bounds — needed for projector presets (<code>pids_projector</code>) that must keep running constantly.</p>
-    <p>What you draw on a PIDS are <strong>polygons in the world</strong>, not a 2D canvas—elements may spill past the screen's edges, and clipping to the view is the script's own responsibility (when you genuinely need complex clipping / image processing, paint a <code>GraphicsTexture</code> first and mount it). <strong>Draw order is layering</strong>: later draws cover earlier ones; by default each draw advances a small step along z (<code>0.0002</code>) to prevent z-fighting, which can be switched off with <code>ctx.setAutoZOrdering(false)</code> in favour of manual <code>zOrder()</code> (with <code>ctx.setZOrderStep(m)</code> adjusting the step).</p>
+    <p>What you draw on a PIDS are <strong>polygons in the world</strong>, not a 2D canvas—elements may spill past the screen's edges, and clipping to the view is the script's own responsibility (when you genuinely need complex clipping / image processing, paint a <code>GraphicsTexture</code> first and mount it). <strong>Draw order is layering</strong>: later draws cover earlier ones; by default each draw advances a small step along z (<code>0.0002</code>) to prevent z-fighting, which can be switched off with <code>ctx.setAutoZOrdering(false): void</code> in favour of manual <code>zOrder()</code> (with <code>ctx.setZOrderStep(m): void</code> adjusting the step).</p>
     <h3>PIDSScriptContext (ctx) and PIDSBlockEntity (pids)</h3>
-    <p><code>ctx.getRenderManager()</code> / <code>ctx.getSoundManager()</code> (base = the block position) · <code>ctx.setAutoZOrdering(b)</code> · <code>ctx.setZOrderStep(m)</code> · <code>ctx.setDebugInfo(...)</code>.</p>
+    <p><code>ctx.getRenderManager(): RenderManager</code> / <code>ctx.getSoundManager(): SoundManager</code> (base = the block position) · <code>ctx.setAutoZOrdering(b): void</code> · <code>ctx.setZOrderStep(m): void</code> · <code>ctx.setDebugInfo(...): void</code>.</p>
     <table>
       <thead><tr><th>pids member</th><th>Description</th></tr></thead>
       <tbody>
         <tr><td><code>type: String</code></td><td>The screen type: <code>rv_pids</code> / <code>rv_pids_sil_1</code> / <code>rv_pids_sil_2</code> / <code>lcd_pids</code> / <code>pids_projector</code> / <code>pids_1a</code></td></tr>
-        <tr><td><code>width</code> / <code>height</code> / <code>rows</code></td><td>The usable screen width / height and the number of arrival rows</td></tr>
-        <tr><td><code>isRowHidden(i)</code> / <code>getCustomMessage(i)</code></td><td>Whether row i is hidden by the block's configuration; the row's custom message (an empty string when unset)</td></tr>
-        <tr><td><code>getTargetPlatformIds()</code> · <code>isPlatformAutoDetected()</code> · <code>isPlatformNumberHidden()</code></td><td>The detected platform id list; whether auto-detection is on; whether the platform number is hidden</td></tr>
-        <tr><td><code>blockPos()</code> · <code>isKeyBlock()</code> · <code>station(): Station?</code></td><td>The block position; whether this is the 'key' block of a double-sided screen; the station (null when not inside one or unknown to the client)</td></tr>
+        <tr><td><code>width: int</code> / <code>height: int</code> / <code>rows: int</code></td><td>The usable screen width / height and the number of arrival rows</td></tr>
+        <tr><td><code>isRowHidden(i): boolean</code> / <code>getCustomMessage(i): String</code></td><td>Whether row i is hidden by the block's configuration; the row's custom message (an empty string when unset)</td></tr>
+        <tr><td><code>getTargetPlatformIds(): List&lt;Long&gt;</code> · <code>isPlatformAutoDetected(): boolean</code> · <code>isPlatformNumberHidden(): boolean</code></td><td>The detected platform id list; whether auto-detection is on; whether the platform number is hidden</td></tr>
+        <tr><td><code>blockPos(): Vector3f</code> · <code>isKeyBlock(): boolean</code> · <code>station(): Station?</code></td><td>The block position; whether this is the 'key' block of a double-sided screen; the station (null when not inside one or unknown to the client)</td></tr>
         <tr><td><code>arrivals(): ArrivalEntries</code></td><td>The arrival data—see below</td></tr>
       </tbody>
     </table>
     <h3>ArrivalEntries and ArrivalEntry</h3>
-    <p><code>ArrivalEntries</code>: <code>get(i): ArrivalEntry?</code> (at most 10 arrivals per platform) · <code>length(): int</code> (the total arrivals count, upstream v2.3.0-prerelease.3) · <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer)</code> / <code>forEach(platformId, consumer)</code> (iterates entry by entry, sparing you the manual null checks).</p>
-    <p><code>ArrivalEntry</code>: <code>destination(): String</code> · <code>arrivalTime()</code> / <code>departureTime()</code> (Unix milliseconds; <code>new Date(v)</code> converts to a JS date) · <code>arrived()</code> / <code>departed()</code> · <code>deviation(): long</code> (relative to schedule: positive late / negative early) · <code>realtime(): boolean</code> (scheduled or real-time extrapolated) · <code>departureIndex(): long</code> · <code>terminating(): boolean</code> (terminates here) · <code>route(): SimplifiedRoute?</code> / <code>routeId()</code> / <code>routeName()</code> / <code>routeNumber()</code> / <code>routeColor()</code> / <code>circularState()</code> · <code>platform(): Platform?</code> / <code>platformId()</code> / <code>platformName()</code> · <code>carCount()</code> / <code>cars(): List&lt;CarDetails&gt;</code>.</p>
+    <p><code>ArrivalEntries</code>: <code>get(i): ArrivalEntry?</code> (at most 10 arrivals per platform) · <code>length(): int</code> (the total arrivals count, upstream v2.3.0-prerelease.3) · <code>mixedCarLength(): boolean</code> · <code>platforms(): List&lt;Platform&gt;</code> · <code>forEach(consumer): void</code> / <code>forEach(platformId, consumer): void</code> (iterates entry by entry, sparing you the manual null checks).</p>
+    <p><code>ArrivalEntry</code>: <code>destination(): String</code> · <code>arrivalTime(): long</code> / <code>departureTime(): long</code> (Unix milliseconds; <code>new Date(v)</code> converts to a JS date) · <code>arrived(): boolean</code> / <code>departed(): boolean</code> · <code>deviation(): long</code> (relative to schedule: positive late / negative early) · <code>realtime(): boolean</code> (scheduled or real-time extrapolated) · <code>departureIndex(): long</code> · <code>terminating(): boolean</code> (terminates here) · <code>route(): SimplifiedRoute?</code> / <code>routeId(): long</code> / <code>routeName(): String</code> / <code>routeNumber(): String</code> / <code>routeColor(): int</code> / <code>circularState(): CircularState</code> · <code>platform(): Platform?</code> / <code>platformId(): long</code> / <code>platformName(): String</code> · <code>carCount(): int</code> / <code>cars(): List&lt;CarDetails&gt;</code>.</p>
     <h3>Text / Texture / Rect (the drawing trio)</h3>
-    <p>All three are fluent objects of the 'create → chained configuration → <code>draw(ctx)</code>' kind; <code>Rect</code> is a <code>Texture</code> with its texture hardcoded to a plain white PNG:</p>
+    <p>All three are fluent objects of the 'create → chained configuration → <code>draw(ctx): void</code>' kind; <code>Rect</code> is a <code>Texture</code> with its texture hardcoded to a plain white PNG:</p>
     <table>
       <thead><tr><th>Common</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>create()</code> / <code>create(comment)</code></td><td>Creates a new one (the comment exists only to make the code readable)</td></tr>
-        <tr><td><code>pos(x, y)</code> · <code>size(w, h)</code></td><td>Position and size (in screen pixel units)</td></tr>
-        <tr><td><code>color(rgb)</code></td><td>Tint (an RGB integer)</td></tr>
-        <tr><td><code>naturalLight()</code> · <code>renderType(str)</code> · <code>matrices(m)</code> · <code>zOrder(n)</code> · <code>draw(ctx)</code></td><td>Takes its brightness from the world lighting (fully lit by default); render type (same as <a href="js-api.html#render">QuadDrawCall</a>); extra transform; manual z order (effective once automatic z is off); submits the draw</td></tr>
+        <tr><td><code>create(): Text | Texture | Rect</code> / <code>create(comment): Text | Texture | Rect</code></td><td>Creates a new one (the comment exists only to make the code readable)</td></tr>
+        <tr><td><code>pos(x, y): Text | Texture | Rect</code> · <code>size(w, h): Text | Texture | Rect</code></td><td>Position and size (in screen pixel units)</td></tr>
+        <tr><td><code>color(rgb): Text | Texture | Rect</code></td><td>Tint (an RGB integer)</td></tr>
+        <tr><td><code>naturalLight(): Text | Texture | Rect</code> · <code>renderType(str): Text | Texture | Rect</code> · <code>matrices(m): Text | Texture | Rect</code> · <code>zOrder(n): Text | Texture | Rect</code> · <code>draw(ctx): void</code></td><td>Takes its brightness from the world lighting (fully lit by default); render type (same as <a href="js-api.html#render">QuadDrawCall</a>); extra transform; manual z order (effective once automatic z is off); submits the draw</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Text-specific</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>text(str)</code> · <code>scale(i)</code> · <code>fontMC()</code> / <code>font(id)</code></td><td>The content; uniform scale (1 by default—convert it yourself when combining with size); the native font / a resource font (default <code>mtr:mtr</code>; ineffective when 'custom font' is switched off in the MTR settings)</td></tr>
-        <tr><td><code>leftAlign()</code> / <code>centerAlign()</code> / <code>rightAlign()</code></td><td>Alignment (left by default)</td></tr>
-        <tr><td><code>shadowed()</code> · <code>italic()</code> · <code>bold()</code> · <code>lineHeight(factor)</code></td><td>Shadow / italic / bold; the line-height factor (used by wrapping; the default 1 = 9 units)</td></tr>
-        <tr><td><code>stretchXY()</code> / <code>scaleXY()</code> / <code>wrapText()</code> / <code>marquee()</code> / <code>marquee(durationTick)</code> / <code>withMarqueeProgress(p)</code></td><td>Pick exactly one overflow strategy: stretch along the overflow axis / scale proportionally / wrap / marquee (with a period, or drive the 0..1 progress directly)</td></tr>
+        <tr><td><code>text(str): Text</code> · <code>scale(i): Text</code> · <code>fontMC(): Text</code> / <code>font(id): Text</code></td><td>The content; uniform scale (1 by default—convert it yourself when combining with size); the native font / a resource font (default <code>mtr:mtr</code>; ineffective when 'custom font' is switched off in the MTR settings)</td></tr>
+        <tr><td><code>leftAlign(): Text</code> / <code>centerAlign(): Text</code> / <code>rightAlign(): Text</code></td><td>Alignment (left by default)</td></tr>
+        <tr><td><code>shadowed(): Text</code> · <code>italic(): Text</code> · <code>bold(): Text</code> · <code>lineHeight(factor): Text</code></td><td>Shadow / italic / bold; the line-height factor (used by wrapping; the default 1 = 9 units)</td></tr>
+        <tr><td><code>stretchXY(): Text</code> / <code>scaleXY(): Text</code> / <code>wrapText(): Text</code> / <code>marquee(): Text</code> / <code>marquee(durationTick): Text</code> / <code>withMarqueeProgress(p): Text</code></td><td>Pick exactly one overflow strategy: stretch along the overflow axis / scale proportionally / wrap / marquee (with a period, or drive the 0..1 progress directly)</td></tr>
         <tr><td><code>measureWidth(): int</code></td><td>Measures the width under the current configuration—returns an int, so this is where the chain ends</td></tr>
       </tbody>
     </table>
-    <p><code>Texture</code>-specific: <code>texture(id)</code> (a PNG or mcmeta), <code>uv(u1, v1, u2, v2)</code> (0–1).</p>
+    <p><code>Texture</code>-specific: <code>texture(id): Texture</code> (a PNG or mcmeta), <code>uv(u1, v1, u2, v2): Texture</code> (0–1).</p>
     <div class="admonition tip">
       <span class="admonition-title">Dynamic textures on PIDS</span>
-      <p>A PIDS can mount a <code>GraphicsTexture</code> too: <code>new GraphicsTexture(pids.width, pids.height)</code> in <code>create</code>, paint and <code>upload()</code> in <code>render</code>, then <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>, and <code>close()</code> in <code>dispose</code>—the fallback for when text layout lets you down, at the cost of performance and memory.</p>
+      <p>A PIDS can mount a <code>GraphicsTexture</code> too: <code>new GraphicsTexture(pids.width, pids.height)</code> in <code>create</code>, paint and <code>upload(): void</code> in <code>render</code>, then <code>Texture.create().texture(state.tex.identifier).size(pids.width, pids.height).draw(ctx)</code>, and <code>close(): void</code> in <code>dispose</code>—the fallback for when text layout lets you down, at the cost of performance and memory.</p>
     </div>
     <p>Don't need a script? A <code>pids_images</code> entry with only the JSON fields <code>background</code> / <code>color</code> / <code>fonts</code> / <code>showWeather</code> / <code>showClock</code> / <code>hidePlatform</code> / <code>hideRow</code> / <code>topPadding</code> / <code>textOverflowMode</code> and so on is a 'JSON preset'—enough for a simple facelift, and mutually exclusive with a script preset (the two cannot be combined in one entry).</p>
 
@@ -314,12 +314,12 @@ function dispose(ctx, state, vehicle) { /* On retirement: release textures */ }<
     <table>
       <thead><tr><th>JS</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>psd.type()</code> / <code>psd.width()</code> / <code>psd.height()</code></td><td>Binding surface ("glass" / "top") and canvas size</td></tr>
-        <tr><td><code>psd.platform()</code></td><td>Platform: number / name (<code>number()</code> / <code>name()</code>), station, dwell time</td></tr>
-        <tr><td><code>psd.routes()</code></td><td>Every route calling at the platform; with <code>dataFetchMode: "ALL"</code> each carries its full stop list (interchanges / exits)</td></tr>
-        <tr><td><code>psd.arrivals()</code></td><td>Upcoming trains: destination, route, car count, countdown (<code>arrivalCountdown()</code>), the <strong>door numbers that will open</strong> (<code>doorNumbers()</code>), realtime / terminating / circular state</td></tr>
-        <tr><td><code>psd.stop()</code></td><td>Complete station info (ABI 13): name, colour (ARGB + hex), fare zones 1–3, every route calling at the station, connecting-station routes (grouped by station name), physically connected station names, exits with destinations, platform numbers + count — <code>null</code> when there is no platform / station. C++ counterpart: <code>has_station()</code> + the <code>mtr::PsdStation</code> accessors (see <a href="data.html#psd">Data snapshots · Psd</a>)</td></tr>
-        <tr><td><code>psd.doors()</code> / <code>psd.doorValue()</code> / <code>psd.isDoorOpen()</code></td><td>Door unit list (1-based, live open / locked states) and the wall-wide open amount</td></tr>
+        <tr><td><code>psd.type(): String</code> / <code>psd.width(): int</code> / <code>psd.height(): int</code></td><td>Binding surface ("glass" / "top") and canvas size</td></tr>
+        <tr><td><code>psd.platform(): PSDPlatform?</code></td><td>Platform: number / name (<code>number(): String</code> / <code>name(): String</code>), station, dwell time</td></tr>
+        <tr><td><code>psd.routes(): List&lt;PSDRoute&gt;</code></td><td>Every route calling at the platform; with <code>dataFetchMode: "ALL"</code> each carries its full stop list (interchanges / exits)</td></tr>
+        <tr><td><code>psd.arrivals(): PSDArrivals</code></td><td>Upcoming trains: destination, route, car count, countdown (<code>arrivalCountdown(): long</code>), the <strong>door numbers that will open</strong> (<code>doorNumbers(): List&lt;Integer&gt;</code>), realtime / terminating / circular state</td></tr>
+        <tr><td><code>psd.stop(): PSDStation?</code></td><td>Complete station info (ABI 13): name, colour (ARGB + hex), fare zones 1–3, every route calling at the station, connecting-station routes (grouped by station name), physically connected station names, exits with destinations, platform numbers + count — <code>null</code> when there is no platform / station. C++ counterpart: <code>has_station(): bool</code> + the <code>mtr::PsdStation</code> accessors (see <a href="data.html#psd">Data snapshots · Psd</a>)</td></tr>
+        <tr><td><code>psd.doors(): List&lt;PSDDoor&gt;</code> / <code>psd.doorValue(): double</code> / <code>psd.isDoorOpen(): boolean</code></td><td>Door unit list (1-based, live open / locked states) and the wall-wide open amount</td></tr>
       </tbody>
     </table>
     <p>On the C++ side this is the fifth script base class <code>mtr::PsdScript&lt;State&gt;</code> (<code>MTR_REGISTER_PSD_SCRIPT</code>) with the <code>JcmPsdSnapshot</code> snapshot (ABI 12; station entries since ABI 13); see <code>native/examples/psd_glass.cpp</code>.</p>
@@ -357,7 +357,7 @@ function dispose(ctx, state, vehicle) {
     <ul>
       <li>All slots share one large <code>texSize</code> texture; <code>texArea</code> picks the region each slot uses (x, y, w, h).</li>
       <li><code>pos</code> is a three-dimensional array: the four corner coordinates of each screen (top-left → bottom-left → bottom-right → top-right), in <strong>metres</strong> (divide Blockbench's 1/16 units by 16); the origin sits at the train's centre at floor height, with +X left / +Y up / +Z rear.</li>
-      <li><code>offsets</code> duplicates screens showing the same content (a texture saver for runs of small screens above doors); <code>graphicsFor(name)</code> hands you the auto-offset canvas for a slot, <code>graphics()</code> the whole thing.</li>
+      <li><code>offsets</code> duplicates screens showing the same content (a texture saver for runs of small screens above doors); <code>graphicsFor(name): Graphics2D</code> hands you the auto-offset canvas for a slot, <code>graphics(): Graphics2D</code> the whole thing.</li>
       <li>Put the upload inside the <code>RateLimit</code> and the model drawing outside it—the model must be submitted every frame.</li>
     </ul>
 

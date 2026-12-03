@@ -126,22 +126,22 @@ MTR_REGISTER_PIDS_SCRIPT(Example)</code></pre>
     <table>
       <thead><tr><th>Api 之成員</th><th>所司</th></tr></thead>
       <tbody>
-        <tr><td><code>api.context()</code> / <code>api.wrapper()</code></td><td>當前腳本之上下文 / 包裝器（與 JS 同一對物件）</td></tr>
-        <tr><td><code>api.input()</code></td><td>資源包宣告中之 <code>input</code> JSON（= JS 之 <code>SCRIPT_INPUT</code>）</td></tr>
-        <tr><td><code>api.create(class, args)</code></td><td><code>new</code> 一 Java 之物</td></tr>
-        <tr><td><code>api.call(class, member, args)</code> / <code>api.get(class, member)</code></td><td>靜態方法 / 靜態欄</td></tr>
-        <tr><td><code>api.root(name)</code></td><td>按名而取根物件：<code>api.root("console")</code>、<code>api.root("Timing")</code> 之屬</td></tr>
+        <tr><td><code>api.context(): Object</code> / <code>api.wrapper(): Object</code></td><td>當前腳本之上下文 / 包裝器（與 JS 同一對物件）</td></tr>
+        <tr><td><code>api.input(): Json</code></td><td>資源包宣告中之 <code>input</code> JSON（= JS 之 <code>SCRIPT_INPUT</code>）</td></tr>
+        <tr><td><code>api.create(class, args): Object</code></td><td><code>new</code> 一 Java 之物</td></tr>
+        <tr><td><code>api.call(class, member, args): Object</code> / <code>api.get(class, member): Object</code></td><td>靜態方法 / 靜態欄</td></tr>
+        <tr><td><code>api.root(name): Object</code></td><td>按名而取根物件：<code>api.root("console"): Object</code>、<code>api.root("Timing"): Object</code> 之屬</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Object 之成員</th><th>所司</th></tr></thead>
       <tbody>
-        <tr><td><code>obj.call(member, args)</code></td><td>實例方法之呼，返新 <code>Object</code></td></tr>
-        <tr><td><code>obj.get(member)</code> / <code>obj.set(member, value)</code></td><td>欄之讀 / 書（含所繼承之公開成員、標準集合）</td></tr>
-        <tr><td><code>obj.as&lt;T&gt;()</code></td><td>取原值（<code>int</code>、<code>double</code>、<code>bool</code>、<code>std::string</code>…）</td></tr>
-        <tr><td><code>obj.is_null()</code></td><td>可空者判其空</td></tr>
-        <tr><td><code>obj.enum_name()</code></td><td>Java 枚舉之名（如 <code>"BOAT"</code>）</td></tr>
-        <tr><td><code>obj.close()</code></td><td>顯呼 <code>close()</code>（會話之清理，亦必兜底而閉其遺資）</td></tr>
+        <tr><td><code>obj.call(member, args): Object</code></td><td>實例方法之呼，返新 <code>Object</code></td></tr>
+        <tr><td><code>obj.get(member): Object</code> / <code>obj.set(member, value): void</code></td><td>欄之讀 / 書（含所繼承之公開成員、標準集合）</td></tr>
+        <tr><td><code>obj.as&lt;T&gt;(): T</code></td><td>取原值（<code>int</code>、<code>double</code>、<code>bool</code>、<code>std::string</code>…）</td></tr>
+        <tr><td><code>obj.is_null(): bool</code></td><td>可空者判其空</td></tr>
+        <tr><td><code>obj.enum_name(): std::string</code></td><td>Java 枚舉之名（如 <code>"BOAT"</code>）</td></tr>
+        <tr><td><code>obj.close(): void</code></td><td>顯呼 <code>close()</code>（會話之清理，亦必兜底而閉其遺資）</td></tr>
       </tbody>
     </table>
     <div class="admonition note">
@@ -153,21 +153,21 @@ MTR_REGISTER_PIDS_SCRIPT(Example)</code></pre>
     <table>
       <thead><tr><th>JavaScript</th><th>C++</th></tr></thead>
       <tbody>
-        <tr><td><code>Resources.id("example:file")</code></td><td><code>api.call("Resources", "id", {"example:file"})</code></td></tr>
-        <tr><td><code>new Matrices()</code></td><td><code>api.create("Matrices")</code></td></tr>
-        <tr><td><code>ctx.getRenderManager()</code></td><td><code>api.context().call("getRenderManager")</code></td></tr>
-        <tr><td><code>obj.method(a, b)</code></td><td><code>obj.call("method", {a, b})</code></td></tr>
-        <tr><td><code>obj.field</code> / <code>obj.field = v</code></td><td><code>obj.get("field")</code> / <code>obj.set("field", v)</code></td></tr>
-        <tr><td><code>TransportMode.BOAT</code></td><td><code>api.get("TransportMode", "BOAT")</code></td></tr>
-        <tr><td><code>SCRIPT_INPUT</code></td><td><code>api.input()</code>（JSON 值）</td></tr>
-        <tr><td><code>console.log(...)</code> / <code>print(...)</code></td><td><code>api.root("console").call("log", {...})</code></td></tr>
-        <tr><td><code>Timing.delta()</code></td><td><code>api.root("Timing").call("delta").as&lt;double&gt;()</code></td></tr>
-        <tr><td><code>array.length</code> / <code>array[i]</code></td><td><code>array.call("length")</code> / <code>array.call("get", {i})</code></td></tr>
+        <tr><td><code>Resources.id("example:file"): Identifier</code></td><td><code>api.call("Resources", "id", {"example:file"}): Object</code></td></tr>
+        <tr><td><code>new Matrices()</code></td><td><code>api.create("Matrices"): Object</code></td></tr>
+        <tr><td><code>ctx.getRenderManager(): RenderManager</code></td><td><code>api.context().call("getRenderManager"): Object</code></td></tr>
+        <tr><td><code>obj.method(a, b)</code></td><td><code>obj.call("method", {a, b}): Object</code></td></tr>
+        <tr><td><code>obj.field</code> / <code>obj.field = v</code></td><td><code>obj.get("field"): Object</code> / <code>obj.set("field", v): void</code></td></tr>
+        <tr><td><code>TransportMode.BOAT</code></td><td><code>api.get("TransportMode", "BOAT"): Object</code></td></tr>
+        <tr><td><code>SCRIPT_INPUT</code></td><td><code>api.input(): Json</code>（JSON 值）</td></tr>
+        <tr><td><code>console.log(...): void</code> / <code>print(...): void</code></td><td><code>api.root("console").call("log", {...}): void</code></td></tr>
+        <tr><td><code>Timing.delta(): double</code></td><td><code>api.root("Timing").call("delta").as&lt;double&gt;(): double</code></td></tr>
+        <tr><td><code>array.length</code> / <code>array[i]</code></td><td><code>array.call("length"): Object</code> / <code>array.call("get", {i}): Object</code></td></tr>
         <tr><td><code>include(...)</code></td><td>C++ 編譯期 <code>#include</code></td></tr>
-        <tr><td><code>ctx.getDataStore()</code></td><td><code>api.context().call("getDataStore")</code>——腳本數據之府（見下節）</td></tr>
+        <tr><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td><code>api.context().call("getDataStore"): Object</code>——腳本數據之府（見下節）</td></tr>
       </tbody>
     </table>
-    <p>AWT 之類，用全限定之名：<code>java.awt.Color</code>、<code>java.awt.Font</code>、<code>java.awt.BasicStroke</code>、<code>java.awt.geom.AffineTransform</code>。<code>GraphicsTexture</code> 之公開欄 <code>graphics</code> 與 <code>bufferedImage</code>，曝其真實之 Java2D 物件。資源路徑之解：<code>Resources.idr</code> 按本模塊宣告之路而解（多庫宣告，則各用其各）；<code>Resources.manager()</code> 於 MTR 4，與 JS 同為 null。上游 v2.3.0-prerelease.2 所增之成員——<code>Resources.id(id, suffix)</code> 拼接之式、<code>Resources.mgr()</code> 別名（所以相容 ANTE 資源包也）、<code>VanillaText.withFont(String)</code> 之屬字串參之變體——經同一 JSON-RPC 通道，開箱即用。上游文檔所標未實現之能（車輛連接件之 <code>drawConnModel</code> / <code>drawConnStretchTexture</code>），本模組亦不虛構其行。</p>
+    <p>AWT 之類，用全限定之名：<code>java.awt.Color</code>、<code>java.awt.Font</code>、<code>java.awt.BasicStroke</code>、<code>java.awt.geom.AffineTransform</code>。<code>GraphicsTexture</code> 之公開欄 <code>graphics</code> 與 <code>bufferedImage</code>，曝其真實之 Java2D 物件。資源路徑之解：<code>Resources.idr</code> 按本模塊宣告之路而解（多庫宣告，則各用其各）；<code>Resources.manager()</code> 於 MTR 4，與 JS 同為 null。上游 v2.3.0-prerelease.2 所增之成員——<code>Resources.id(id, suffix): Identifier</code> 拼接之式、<code>Resources.mgr(): Object?</code> 別名（所以相容 ANTE 資源包也）、<code>VanillaText.withFont(String): VanillaText</code> 之屬字串參之變體——經同一 JSON-RPC 通道，開箱即用。上游文檔所標未實現之能（車輛連接件之 <code>drawConnModel</code> / <code>drawConnStretchTexture</code>），本模組亦不虛構其行。</p>
 
     <h2 id="callback">後臺回呼</h2>
     <p><code>Api::Callback</code> 者，裹 C++ 函數為 Java 函數式介面（<code>Runnable</code> / <code>Consumer</code> / <code>Function</code> 之屬）者也。<strong>回呼之物，必存其身，以至 Java 不復能呼之日</strong>——納諸 <code>State</code>：</p>
@@ -193,7 +193,7 @@ void create(mtr::PidsContext&amp; ctx, State&amp; s, const mtr::Pids&amp;) {
 
     <h2 id="coverage">所覆之範</h2>
     <h3>腳本數據之府（C++ 無須新 ABI）</h3>
-    <p><code>ctx.getDataStore()</code> 所返者，按<strong>腳本 id</strong> 而域、跨遊戲重啟恆存之 JSON 鍵值存儲之物也；C++ 之側，經既有反射之橋，取得<strong>同一存儲之物</strong>，與 JS 共此一份之數據（無絲毫新 ABI）：</p>
+    <p><code>ctx.getDataStore(): ScriptDataStore</code> 所返者，按<strong>腳本 id</strong> 而域、跨遊戲重啟恆存之 JSON 鍵值存儲之物也；C++ 之側，經既有反射之橋，取得<strong>同一存儲之物</strong>，與 JS 共此一份之數據（無絲毫新 ABI）：</p>
     <pre><code class="lang-cpp">mtr::Api api(ctx.input());
 mtr::Api::Object store = api.context().call("getDataStore");
 double counted = store.call("getNumber", {"trains.counted", 0.0}).as&lt;double&gt;();
@@ -203,7 +203,7 @@ bool known = store.call("has", {"setup.done"}).as&lt;bool&gt;();
 store.call("delete", {"last.destination"});</code></pre>
     <p>成員、容量之限與落盤之義，詳見 <a href="js-yanyang.html#datastore">晏陽增補 · 腳本數據之府</a>；按實例而別之狀態，以包裝器既曝之實例之識（如 <code>psd.block_pos(i)</code>）作鍵之前綴。類之快門預設放行 <code>com.lx862.mtrscripting.core.util.*</code>，腳本受限之式下如常可用。</p>
     <h3>公共擴展之點（供他 mod 之呼）</h3>
-    <p><code>com.lx862.jcm.nativeapi.NativeSignalState.set(vehicleId, state)</code>——號誌之 mod（mtr-nte 橋之屬）向 C++ 腳本供車前號誌之狀，此其公共之門也：每 tick 一推即可（0 unknown / 1 clear / 2 caution / 3 danger；750ms 無更新，自降 unknown）。JCM 與號誌之 mod，兩無編譯期之賴——此宿主側擴展之點，非 <code>Api</code> 之通道也。</p>
+    <p><code>com.lx862.jcm.nativeapi.NativeSignalState.set(vehicleId, state): void</code>——號誌之 mod（mtr-nte 橋之屬）向 C++ 腳本供車前號誌之狀，此其公共之門也：每 tick 一推即可（0 unknown / 1 clear / 2 caution / 3 danger；750ms 無更新，自降 unknown）。JCM 與號誌之 mod，兩無編譯期之賴——此宿主側擴展之點，非 <code>Api</code> 之通道也。</p>
     <p>常用 API 之面如次：console、Resources、<code>ModelManager / Model / RawModel / RawMeshBuilder / DynamicModelHolder</code>、<code>Vector3f</code>、<code>Matrices</code>、<code>GraphicsTexture</code> 與 Java2D、<code>RenderManager / QuadDrawCall</code>、<code>SoundManager / TickableSoundInstance</code>、<code>MinecraftClient</code>、<code>PlayerEntity / ItemStack / VanillaText / VoxelShape</code>、<code>Files</code>、<code>Networking</code>、<code>BackgroundWorker</code>、<code>TextUtil / Timing / StateTracker / CycleTracker / RateLimit</code>、<code>DataReader</code>、<code>MTRClientData</code>、TSC 數據類與 <code>DisplayHelper</code>。PIDS、裝飾、車輛可呼成員之清單，錄於倉庫之 <code>bench/api-coverage.json</code>；電梯則以其 Java 包裝器為準。</p>
     <p>既編譯矣，可對照真實之 MTR jar，以稽君所呼之面：</p>
     <pre><code class="lang-bash">python native/bench/api_coverage.py \

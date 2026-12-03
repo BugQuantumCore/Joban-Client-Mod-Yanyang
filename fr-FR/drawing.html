@@ -96,28 +96,28 @@
     <table>
       <thead><tr><th>Méthode Text</th><th>Équivalent JS</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.text(str[, len])</code></td><td><code>.text()</code></td><td>texte UTF-8</td></tr>
-        <tr><td><code>.scale(s)</code></td><td><code>.scale()</code></td><td>mise à l’échelle globale</td></tr>
-        <tr><td><code>.left_align() / .center_align() / .right_align()</code></td><td>homonyme</td><td>alignement (centré par défaut)</td></tr>
-        <tr><td><code>.shadowed() / .bold() / .italic()</code></td><td>homonyme</td><td>décorations du texte</td></tr>
-        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration)</code></td><td>homonyme</td><td>modes de débordement (le défilement marquee peut figer la progression via <code>.with_marquee_progress(p)</code>)</td></tr>
-        <tr><td><code>.font(id) / .font_mc()</code></td><td>homonyme</td><td>police de ressource (par ex. <code>.font("jsblock:shanghai")</code>) / police intégrée de MC</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>homonyme</td><td>couleur (ARGB)</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>homonyme</td><td>coordonnées écran et boîte englobante</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>homonyme</td><td>hiérarchie de couches ; avec <code>z=-1</code>, l’attribution est faite automatiquement par le contexte</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code></td><td><code>.renderType()</code></td><td>couche de rendu par nom (équivalent de <code>QueuedRenderLayer.valueOf</code> ; un nom inconnu lève une exception)</td></tr>
-        <tr><td><code>.natural_light()</code></td><td><code>.naturalLight()</code></td><td>prend la lumière du monde au lieu de la luminosité maximale de rendu</td></tr>
+        <tr><td><code>.text(str[, len]): Text&</code></td><td><code>.text()</code></td><td>texte UTF-8</td></tr>
+        <tr><td><code>.scale(s): Text&</code></td><td><code>.scale()</code></td><td>mise à l’échelle globale</td></tr>
+        <tr><td><code>.left_align() / .center_align() / .right_align(): Text&</code></td><td>homonyme</td><td>alignement (centré par défaut)</td></tr>
+        <tr><td><code>.shadowed() / .bold() / .italic(): Text&</code></td><td>homonyme</td><td>décorations du texte</td></tr>
+        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration): Text&</code></td><td>homonyme</td><td>modes de débordement (le défilement marquee peut figer la progression via <code>.with_marquee_progress(p): Text&</code>)</td></tr>
+        <tr><td><code>.font(id) / .font_mc(): Text&</code></td><td>homonyme</td><td>police de ressource (par ex. <code>.font("jsblock:shanghai")</code>) / police intégrée de MC</td></tr>
+        <tr><td><code>.color(argb): Text&</code></td><td>homonyme</td><td>couleur (ARGB)</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Text&</code></td><td>homonyme</td><td>coordonnées écran et boîte englobante</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Text&</code></td><td>homonyme</td><td>hiérarchie de couches ; avec <code>z=-1</code>, l’attribution est faite automatiquement par le contexte</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Text&</code></td><td><code>.renderType()</code></td><td>couche de rendu par nom (équivalent de <code>QueuedRenderLayer.valueOf</code> ; un nom inconnu lève une exception)</td></tr>
+        <tr><td><code>.natural_light(): Text&</code></td><td><code>.naturalLight()</code></td><td>prend la lumière du monde au lieu de la luminosité maximale de rendu</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Méthode Texture</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.texture(id)</code></td><td>id de ressource de texture (par ex. <code>"mtr:textures/block/pids.png"</code>)</td></tr>
-        <tr><td><code>.uv(u1, v1, u2, v2)</code></td><td>sous-rectangle UV</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>teinte</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>position et taille</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>hiérarchie de couches</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code> / <code>.natural_light()</code></td><td>couche de rendu par nom / lumière du monde (comme Text)</td></tr>
+        <tr><td><code>.texture(id): Texture&</code></td><td>id de ressource de texture (par ex. <code>"mtr:textures/block/pids.png"</code>)</td></tr>
+        <tr><td><code>.uv(u1, v1, u2, v2): Texture&</code></td><td>sous-rectangle UV</td></tr>
+        <tr><td><code>.color(argb): Texture&</code></td><td>teinte</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Texture&</code></td><td>position et taille</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Texture&</code></td><td>hiérarchie de couches</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Texture&</code> / <code>.natural_light(): Texture&</code></td><td>couche de rendu par nom / lumière du monde (comme Text)</td></tr>
       </tbody>
     </table>
     <h3>Rect (rectangles pleins)</h3>
@@ -130,21 +130,21 @@
     <table>
       <thead><tr><th>Méthode Rect</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>.color(argb)</code></td><td>teinte (blanc <code>ARGB_WHITE</code> par défaut)</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>position et taille (20×20 par défaut)</td></tr>
-        <tr><td><code>.render_type("LIGHT_2")</code></td><td>couche de rendu par nom (<code>LIGHT_2</code> par défaut)</td></tr>
-        <tr><td><code>.natural_light() / .z_order(z)</code></td><td>lumière du monde / ordre z (<code>z=-1</code> attribué automatiquement)</td></tr>
+        <tr><td><code>.color(argb): Rect&</code></td><td>teinte (blanc <code>ARGB_WHITE</code> par défaut)</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Rect&</code></td><td>position et taille (20×20 par défaut)</td></tr>
+        <tr><td><code>.render_type("LIGHT_2"): Rect&</code></td><td>couche de rendu par nom (<code>LIGHT_2</code> par défaut)</td></tr>
+        <tr><td><code>.natural_light() / .z_order(z): Rect&</code></td><td>lumière du monde / ordre z (<code>z=-1</code> attribué automatiquement)</td></tr>
       </tbody>
     </table>
     <p>Méthodes associées du contexte (<code>PidsContext</code>) :</p>
     <ul>
-      <li><code>ctx.set_auto_z_ordering(bool)</code> — ordre z automatique (activé par défaut)</li>
-      <li><code>ctx.set_z_order_step(step)</code> — pas de l’ordre z automatique (0.0002 par défaut)</li>
+      <li><code>ctx.set_auto_z_ordering(bool): void</code> — ordre z automatique (activé par défaut)</li>
+      <li><code>ctx.set_z_order_step(step): void</code> — pas de l’ordre z automatique (0.0002 par défaut)</li>
     </ul>
     <p>Couches de rendu (énumération 2D <code>MtrRenderLayer</code>, indépendante de <code>mtr::Matrices</code>) : <code>MTR_LAYER_TEXT</code> (texte), <code>MTR_LAYER_LIGHT</code> (éléments lumineux), <code>MTR_LAYER_EXTERIOR</code> / <code>MTR_LAYER_INTERIOR</code> (extérieur / intérieur), alignées sur le <code>QueuedRenderLayer</code> de MTR.</p>
 
     <h2 id="matrices">Matrices et dessin de modèles</h2>
-    <p><code>&lt;mtr/matrices.hpp&gt;</code> est le miroir du <code>Matrices</code> global de JS : les transformations sont empilées, et <code>compile()</code> compile la pile courante en un jeu de matrices écrit dans la zone de matrices de la frame :</p>
+    <p><code>&lt;mtr/matrices.hpp&gt;</code> est le miroir du <code>Matrices</code> global de JS : les transformations sont empilées, et <code>compile(): int32_t</code> compile la pile courante en un jeu de matrices écrit dans la zone de matrices de la frame :</p>
     <pre><code class="lang-cpp">mtr::Matrices m;
 m.translate(0.5f, 1.0f, 0.0f);
 m.rotate_y_degrees(90.0f);
@@ -154,13 +154,13 @@ ctx.draw_model(model_handle, &amp;m);                   // eyecandy / ascenseur<
     <table>
       <thead><tr><th>Membre</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>translate(x, y, z)</code> / <code>scale(x, y, z)</code></td><td>translation / mise à l’échelle</td></tr>
-        <tr><td><code>rotate_x / rotate_y / rotate_z(radians)</code></td><td>rotation (radians)</td></tr>
-        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg)</code></td><td>rotation (degrés)</td></tr>
-        <tr><td><code>compile()</code></td><td>compile la pose courante dans la frame (retourne l’indice du jeu de matrices ; à transmettre aux appels draw)</td></tr>
+        <tr><td><code>translate(x, y, z): void</code> / <code>scale(x, y, z): void</code></td><td>translation / mise à l’échelle</td></tr>
+        <tr><td><code>rotate_x / rotate_y / rotate_z(radians): void</code></td><td>rotation (radians)</td></tr>
+        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg): void</code></td><td>rotation (degrés)</td></tr>
+        <tr><td><code>compile(): int32_t</code></td><td>compile la pose courante dans la frame (retourne l’indice du jeu de matrices ; à transmettre aux appels draw)</td></tr>
       </tbody>
     </table>
-    <p>Le contexte véhicule propose en outre <code>draw_bogie_model(model, car, bogie, matrices)</code> (bogies), <code>play_car_sound(sound, car, x, y, z, volume, pitch)</code> et <code>play_ann_sound(sound, volume, pitch)</code> (annonces de station audibles uniquement par les joueurs à bord).</p>
+    <p>Le contexte véhicule propose en outre <code>draw_bogie_model(model, car, bogie, matrices): void</code> (bogies), <code>play_car_sound(sound, car, x, y, z, volume, pitch): void</code> et <code>play_ann_sound(sound, volume, pitch): void</code> (annonces de station audibles uniquement par les joueurs à bord).</p>
     <h3>Teinte / émission / translucidité des modèles (ABI 16)</h3>
     <p>Un champ ARGB <code>tint</code> est ajouté en fin d’enregistrement de modèle (<code>JcmDrawModel</code> : 24 → 28 octets), avec deux nouveaux indicateurs d’enregistrement : <code>MTR_RECORD_FLAG_EMISSIVE</code> (rendu à pleine luminosité — phares de nuit, enseignes lumineuses, comme le fullBrightness des eyecandy) et <code>MTR_RECORD_FLAG_TRANSLUCENT</code> (passe de matériau translucide — vitrages ; automatiquement actif quand alpha &lt; 0xFF). Côté véhicule, les paramètres se passent en chaîne via <code>ModelStyle</code> :</p>
     <pre><code class="lang-cpp">ctx.draw_car_model(model, car, mats,
@@ -168,8 +168,8 @@ ctx.draw_model(model_handle, &amp;m);                   // eyecandy / ascenseur<
                        .tint(0x80FF8000)   // teinte orange translucide
                        .emissive()          // pleine luminosité (vitrage des phares)
                        .translucent());     // passe translucide</code></pre>
-    <p>Variante paramétrée des contextes eyecandy / passage à niveau / automate de billetterie : <code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent)</code> (feux d’alerte du passage à niveau emissive, lanterne en verre translucide + teinte alpha ; écran de l’automate émissif, cloche en verre translucide). <code>draw_bogie_model</code> possède la même surcharge avec <code>ModelStyle</code>. L’hôte met en cache les variantes teintées sous forme de copies par matériau (un changement de style ne reconstruit qu’une fois, le modèle d’origine n’est pas affecté) ; <strong>les enregistrements de 24 octets des modules ABI ≤ 15 continuent d’être rendus à l’identique</strong> (l’hôte avance par pas de <code>record_size</code>, <code>tint</code> n’est lu que si ≥ 28).</p>
-    <p>Les handles de modèle proviennent des services de l’hôte : <code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json")</code> pour l’acquisition, <code>release_model(user, handle)</code> pour la libération ; <code>acquire_quad_model(...)</code> construit une facette texturée détenue par l’hôte à partir de 4 sommets en espace modèle + UV (transformant une <code>GraphicsTexture</code> en écran applicable sur une voiture). Détails dans <a href="abi.html">ABI C et services de l’hôte</a>.</p>
+    <p>Variante paramétrée des contextes eyecandy / passage à niveau / automate de billetterie : <code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent): void</code> (feux d’alerte du passage à niveau emissive, lanterne en verre translucide + teinte alpha ; écran de l’automate émissif, cloche en verre translucide). <code>draw_bogie_model</code> possède la même surcharge avec <code>ModelStyle</code>. L’hôte met en cache les variantes teintées sous forme de copies par matériau (un changement de style ne reconstruit qu’une fois, le modèle d’origine n’est pas affecté) ; <strong>les enregistrements de 24 octets des modules ABI ≤ 15 continuent d’être rendus à l’identique</strong> (l’hôte avance par pas de <code>record_size</code>, <code>tint</code> n’est lu que si ≥ 28).</p>
+    <p>Les handles de modèle proviennent des services de l’hôte : <code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json"): ModelHandle</code> pour l’acquisition, <code>release_model(user, handle): void</code> pour la libération ; <code>acquire_quad_model(...): ModelHandle</code> construit une facette texturée détenue par l’hôte à partir de 4 sommets en espace modèle + UV (transformant une <code>GraphicsTexture</code> en écran applicable sur une voiture). Détails dans <a href="abi.html">ABI C et services de l’hôte</a>.</p>
 
     <h2 id="texture2d">GraphicsTexture (canevas de pixels)</h2>
     <p>Dans <code>&lt;mtr/gfx.hpp&gt;</code>, <code>GraphicsTexture</code> garde le tampon de pixels dans votre module ; le jeu ne reçoit que des téléversements de <strong>rectangles modifiés</strong> — les données pixel ne traversent pas la frontière à chaque frame :</p>
@@ -190,13 +190,13 @@ void render(mtr::VehicleContext&amp; ctx, LcdState&amp; s, const mtr::Vehicle&am
     <table>
       <thead><tr><th>Membre</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>create(input, w, h)</code></td><td>alloue le tampon de pixels (BGRA8, ordre des lignes) et crée la texture GPU côté hôte ; au retour, l’intégralité est considérée comme modifiée</td></tr>
-        <tr><td><code>pixels() / pixels32()</code></td><td>pointeurs pixels directs (<code>uint8_t*</code> / <code>uint32_t*</code>)</td></tr>
-        <tr><td><code>set_pixel(x, y, argb)</code></td><td>écrit un pixel et cumule automatiquement la zone modifiée</td></tr>
-        <tr><td><code>upload(frame)</code></td><td>écrit le rectangle modifié courant dans la zone de pixels de la frame (un enregistrement <code>JCM_DRAW_TEXTURE_UPLOAD</code>), puis réinitialise la zone modifiée</td></tr>
-        <tr><td><code>last_upload_bytes()</code></td><td>nombre d’octets du dernier téléversement — l’outil d’observation de performance par excellence</td></tr>
-        <tr><td><code>close(input)</code> / destructeur</td><td>libère la texture GPU de l’hôte</td></tr>
-        <tr><td><code>handle() / width() / height() / texture_bytes()</code></td><td>handle de texture côté hôte et informations de dimensions</td></tr>
+        <tr><td><code>create(input, w, h): void</code></td><td>alloue le tampon de pixels (BGRA8, ordre des lignes) et crée la texture GPU côté hôte ; au retour, l’intégralité est considérée comme modifiée</td></tr>
+        <tr><td><code>pixels() / pixels32(): uint8_t* / uint32_t*</code></td><td>pointeurs pixels directs (<code>uint8_t*</code> / <code>uint32_t*</code>)</td></tr>
+        <tr><td><code>set_pixel(x, y, argb): void</code></td><td>écrit un pixel et cumule automatiquement la zone modifiée</td></tr>
+        <tr><td><code>upload(frame): void</code></td><td>écrit le rectangle modifié courant dans la zone de pixels de la frame (un enregistrement <code>JCM_DRAW_TEXTURE_UPLOAD</code>), puis réinitialise la zone modifiée</td></tr>
+        <tr><td><code>last_upload_bytes(): int64_t</code></td><td>nombre d’octets du dernier téléversement — l’outil d’observation de performance par excellence</td></tr>
+        <tr><td><code>close(input): void</code> / destructeur</td><td>libère la texture GPU de l’hôte</td></tr>
+        <tr><td><code>handle() / width() / height() / texture_bytes(): int32_t / int32_t / int32_t / int64_t</code></td><td>handle de texture côté hôte et informations de dimensions</td></tr>
       </tbody>
     </table>
     <div class="admonition tip">
@@ -219,17 +219,17 @@ g.pop_clip();</code></pre>
     <table>
       <thead><tr><th>Primitive</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect</code></td><td>rectangles (paramètre de rayon des angles arrondis)</td></tr>
-        <tr><td><code>fill_oval / draw_oval</code></td><td>ellipse pleine / en contour (épaisseur de trait)</td></tr>
-        <tr><td><code>draw_line(x1, y1, x2, y2, lw)</code></td><td>segment de droite</td></tr>
-        <tr><td><code>fill_polygon(xs, ys, n)</code></td><td>remplissage de polygone (équivalent GeneralPath)</td></tr>
-        <tr><td><code>push_clip / pop_clip</code></td><td>pile de rectangles de clipping ; toutes les primitives sont clippées avant rastérisation, la zone modifiée est contrainte de la même façon</td></tr>
-        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text</code></td><td>texte (voir la section polices ci-dessous)</td></tr>
-        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg)</code></td><td>fond de badge à angles arrondis</td></tr>
-        <tr><td><code>full_aa() / no_aa()</code></td><td>commutateur d’anticrénelage à couverture d’un pixel (désactivé par défaut, en miroir de l’amont <code>fullAA()</code> / <code>noAA()</code>) : les bords des remplissages ovale / rectangle arrondi / contour / polygone reçoivent un mélange src-over entier ; le texte reste, lui, toujours anticrénelé par la police TTF de l’hôte</td></tr>
+        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect: void</code></td><td>rectangles (paramètre de rayon des angles arrondis)</td></tr>
+        <tr><td><code>fill_oval / draw_oval: void</code></td><td>ellipse pleine / en contour (épaisseur de trait)</td></tr>
+        <tr><td><code>draw_line(x1, y1, x2, y2, lw): void</code></td><td>segment de droite</td></tr>
+        <tr><td><code>fill_polygon(xs, ys, n): void</code></td><td>remplissage de polygone (équivalent GeneralPath)</td></tr>
+        <tr><td><code>push_clip / pop_clip: void</code></td><td>pile de rectangles de clipping ; toutes les primitives sont clippées avant rastérisation, la zone modifiée est contrainte de la même façon</td></tr>
+        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>texte (voir la section polices ci-dessous)</td></tr>
+        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>fond de badge à angles arrondis</td></tr>
+        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>commutateur d’anticrénelage à couverture d’un pixel (désactivé par défaut, en miroir de l’amont <code>fullAA()</code> / <code>noAA()</code>) : les bords des remplissages ovale / rectangle arrondi / contour / polygone reçoivent un mélange src-over entier ; le texte reste, lui, toujours anticrénelé par la police TTF de l’hôte</td></tr>
       </tbody>
     </table>
-    <p>Aides couleurs : <code>mtr::clr(r, g, b)</code> / <code>mtr::clra(r, g, b, a)</code> (opaque / avec alpha), homonymes des fonctions du <code>config.js</code> de JS. Les couleurs semi-transparentes passent par une composition src-over ; les couleurs opaques bénéficient d’un chemin rapide.</p>
+    <p>Aides couleurs : <code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code> (opaque / avec alpha), homonymes des fonctions du <code>config.js</code> de JS. Les couleurs semi-transparentes passent par une composition src-over ; les couleurs opaques bénéficient d’un chemin rapide.</p>
 
     <h2 id="fonts">Système de polices</h2>
     <p>Trois niveaux de polices, avec rétrogradation automatique selon la disponibilité :</p>

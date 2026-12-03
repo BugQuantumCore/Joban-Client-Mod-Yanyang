@@ -96,28 +96,28 @@
     <table>
       <thead><tr><th>Text 方法</th><th>對應 JS</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>.text(str[, len])</code></td><td><code>.text()</code></td><td>UTF-8 文字</td></tr>
-        <tr><td><code>.scale(s)</code></td><td><code>.scale()</code></td><td>整體縮放</td></tr>
-        <tr><td><code>.left_align() / .center_align() / .right_align()</code></td><td>同名</td><td>對齊（預設置中）</td></tr>
-        <tr><td><code>.shadowed() / .bold() / .italic()</code></td><td>同名</td><td>字型樣式</td></tr>
-        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration)</code></td><td>同名</td><td>溢位模式（跑馬燈可用 <code>.with_marquee_progress(p)</code> 固定進度）</td></tr>
-        <tr><td><code>.font(id) / .font_mc()</code></td><td>同名</td><td>資源字型（如 <code>.font("jsblock:shanghai")</code>）/ MC 內建字型</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>同名</td><td>顏色（ARGB）</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>同名</td><td>螢幕座標與包圍框</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>同名</td><td>層級；<code>z=-1</code> 時由上下文自動分配</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code></td><td><code>.renderType()</code></td><td>字串渲染層（<code>QueuedRenderLayer.valueOf</code> 等價；未知名稱擲出例外）</td></tr>
-        <tr><td><code>.natural_light()</code></td><td><code>.naturalLight()</code></td><td>取環境光照而非最大渲染亮度</td></tr>
+        <tr><td><code>.text(str[, len]): Text&</code></td><td><code>.text()</code></td><td>UTF-8 文字</td></tr>
+        <tr><td><code>.scale(s): Text&</code></td><td><code>.scale()</code></td><td>整體縮放</td></tr>
+        <tr><td><code>.left_align() / .center_align() / .right_align(): Text&</code></td><td>同名</td><td>對齊（預設置中）</td></tr>
+        <tr><td><code>.shadowed() / .bold() / .italic(): Text&</code></td><td>同名</td><td>字型樣式</td></tr>
+        <tr><td><code>.stretch_xy() / .scale_xy() / .wrap_text() / .marquee(duration): Text&</code></td><td>同名</td><td>溢位模式（跑馬燈可用 <code>.with_marquee_progress(p): Text&</code> 固定進度）</td></tr>
+        <tr><td><code>.font(id) / .font_mc(): Text&</code></td><td>同名</td><td>資源字型（如 <code>.font("jsblock:shanghai")</code>）/ MC 內建字型</td></tr>
+        <tr><td><code>.color(argb): Text&</code></td><td>同名</td><td>顏色（ARGB）</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Text&</code></td><td>同名</td><td>螢幕座標與包圍框</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Text&</code></td><td>同名</td><td>層級；<code>z=-1</code> 時由上下文自動分配</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Text&</code></td><td><code>.renderType()</code></td><td>字串渲染層（<code>QueuedRenderLayer.valueOf</code> 等價；未知名稱擲出例外）</td></tr>
+        <tr><td><code>.natural_light(): Text&</code></td><td><code>.naturalLight()</code></td><td>取環境光照而非最大渲染亮度</td></tr>
       </tbody>
     </table>
     <table>
       <thead><tr><th>Texture 方法</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>.texture(id)</code></td><td>貼圖資源 id（如 <code>"mtr:textures/block/pids.png"</code>）</td></tr>
-        <tr><td><code>.uv(u1, v1, u2, v2)</code></td><td>UV 子矩形</td></tr>
-        <tr><td><code>.color(argb)</code></td><td>染色</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>位置與尺寸</td></tr>
-        <tr><td><code>.z_order(z) / .layer(l)</code></td><td>層級</td></tr>
-        <tr><td><code>.render_type("LIGHT_1")</code> / <code>.natural_light()</code></td><td>字串渲染層 / 環境光照（同 Text）</td></tr>
+        <tr><td><code>.texture(id): Texture&</code></td><td>貼圖資源 id（如 <code>"mtr:textures/block/pids.png"</code>）</td></tr>
+        <tr><td><code>.uv(u1, v1, u2, v2): Texture&</code></td><td>UV 子矩形</td></tr>
+        <tr><td><code>.color(argb): Texture&</code></td><td>染色</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Texture&</code></td><td>位置與尺寸</td></tr>
+        <tr><td><code>.z_order(z) / .layer(l): Texture&</code></td><td>層級</td></tr>
+        <tr><td><code>.render_type("LIGHT_1"): Texture&</code> / <code>.natural_light(): Texture&</code></td><td>字串渲染層 / 環境光照（同 Text）</td></tr>
       </tbody>
     </table>
     <h3>Rect（純色矩形）</h3>
@@ -130,21 +130,21 @@
     <table>
       <thead><tr><th>Rect 方法</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>.color(argb)</code></td><td>染色（預設白色 ARGB_WHITE）</td></tr>
-        <tr><td><code>.pos(x, y) / .size(w, h)</code></td><td>位置與尺寸（預設 20×20）</td></tr>
-        <tr><td><code>.render_type("LIGHT_2")</code></td><td>字串渲染層（預設 LIGHT_2）</td></tr>
-        <tr><td><code>.natural_light() / .z_order(z)</code></td><td>環境光照 / 層級（<code>z=-1</code> 自動分配）</td></tr>
+        <tr><td><code>.color(argb): Rect&</code></td><td>染色（預設白色 ARGB_WHITE）</td></tr>
+        <tr><td><code>.pos(x, y) / .size(w, h): Rect&</code></td><td>位置與尺寸（預設 20×20）</td></tr>
+        <tr><td><code>.render_type("LIGHT_2"): Rect&</code></td><td>字串渲染層（預設 LIGHT_2）</td></tr>
+        <tr><td><code>.natural_light() / .z_order(z): Rect&</code></td><td>環境光照 / 層級（<code>z=-1</code> 自動分配）</td></tr>
       </tbody>
     </table>
     <p>對應的上下文方法（<code>PidsContext</code>）：</p>
     <ul>
-      <li><code>ctx.set_auto_z_ordering(bool)</code> —— 自動 z 序（預設開啟）</li>
-      <li><code>ctx.set_z_order_step(step)</code> —— 自動 z 序步長（預設 0.0002）</li>
+      <li><code>ctx.set_auto_z_ordering(bool): void</code> —— 自動 z 序（預設開啟）</li>
+      <li><code>ctx.set_z_order_step(step): void</code> —— 自動 z 序步長（預設 0.0002）</li>
     </ul>
     <p>渲染層（與 <code>mtr::Matrices</code> 無關的 2D 層列舉 <code>MtrRenderLayer</code>）：<code>MTR_LAYER_TEXT</code>（文字）、<code>MTR_LAYER_LIGHT</code>（發光體）、<code>MTR_LAYER_EXTERIOR</code> / <code>MTR_LAYER_INTERIOR</code>（外觀 / 內裝），與 MTR 的 <code>QueuedRenderLayer</code> 一致。</p>
 
     <h2 id="matrices">Matrices 與模型繪製</h2>
-    <p><code>&lt;mtr/matrices.hpp&gt;</code> 對應 JS 的全域 <code>Matrices</code>：變換推入堆疊、<code>compile()</code> 把目前堆疊編譯成一組矩陣寫進幀矩陣記憶體區：</p>
+    <p><code>&lt;mtr/matrices.hpp&gt;</code> 對應 JS 的全域 <code>Matrices</code>：變換推入堆疊、<code>compile(): int32_t</code> 把目前堆疊編譯成一組矩陣寫進幀矩陣記憶體區：</p>
     <pre><code class="lang-cpp">mtr::Matrices m;
 m.translate(0.5f, 1.0f, 0.0f);
 m.rotate_y_degrees(90.0f);
@@ -154,13 +154,13 @@ ctx.draw_model(model_handle, &amp;m);                   // 裝飾 / 電梯</code
     <table>
       <thead><tr><th>成員</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>translate(x, y, z)</code> / <code>scale(x, y, z)</code></td><td>平移 / 縮放</td></tr>
-        <tr><td><code>rotate_x / rotate_y / rotate_z(radians)</code></td><td>旋轉（弧度）</td></tr>
-        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg)</code></td><td>旋轉（角度）</td></tr>
-        <tr><td><code>compile()</code></td><td>把目前姿態編譯進幀（傳回矩陣組索引；傳給 draw 呼叫）</td></tr>
+        <tr><td><code>translate(x, y, z): void</code> / <code>scale(x, y, z): void</code></td><td>平移 / 縮放</td></tr>
+        <tr><td><code>rotate_x / rotate_y / rotate_z(radians): void</code></td><td>旋轉（弧度）</td></tr>
+        <tr><td><code>rotate_x_degrees / …_y… / …_z…(deg): void</code></td><td>旋轉（角度）</td></tr>
+        <tr><td><code>compile(): int32_t</code></td><td>把目前姿態編譯進幀（傳回矩陣組索引；傳給 draw 呼叫）</td></tr>
       </tbody>
     </table>
-    <p>車輛上下文另有 <code>draw_bogie_model(model, car, bogie, matrices)</code>（轉向架）、<code>play_car_sound(sound, car, x, y, z, volume, pitch)</code> 與 <code>play_ann_sound(sound, volume, pitch)</code>（僅乘坐玩家可聽見的報站廣播）。</p>
+    <p>車輛上下文另有 <code>draw_bogie_model(model, car, bogie, matrices): void</code>（轉向架）、<code>play_car_sound(sound, car, x, y, z, volume, pitch): void</code> 與 <code>play_ann_sound(sound, volume, pitch): void</code>（僅乘坐玩家可聽見的報站廣播）。</p>
     <h3>模型著色 / 發光 / 半透明（ABI 16）</h3>
     <p>模型記錄尾部新增 ARGB <code>tint</code>（<code>JcmDrawModel</code> 24 → 28 位元組）與兩個新記錄標誌：<code>MTR_RECORD_FLAG_EMISSIVE</code>（全亮繪製——夜間車頭燈、發光標誌，同裝飾物 fullBrightness）、<code>MTR_RECORD_FLAG_TRANSLUCENT</code>（半透明材質通道——車窗玻璃；alpha &lt; 0xFF 自動啟用）。車輛側經 <code>ModelStyle</code> 鏈式傳參：</p>
     <pre><code class="lang-cpp">ctx.draw_car_model(model, car, mats,
@@ -168,8 +168,8 @@ ctx.draw_model(model_handle, &amp;m);                   // 裝飾 / 電梯</code
                        .tint(0x80FF8000)   // 半透明橙色染色
                        .emissive()          // 全亮（車頭燈玻璃）
                        .translucent());     // 半透明通道</code></pre>
-    <p>裝飾物 / 道口 / 售檢票機上下文的帶參變體：<code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent)</code>（道口警示燈 emissive、燈罩玻璃 translucent + alpha 染色；售檢票機螢幕發光 emissive、玻璃罩 translucent）。<code>draw_bogie_model</code> 同款帶 <code>ModelStyle</code> 的多載。宿主按材質級副本快取著色變體（樣式切換僅重建一次，原模型不受影響）；<strong>ABI ≤ 15 模組的 24 位元組記錄繼續按原樣渲染</strong>（宿主按 <code>record_size</code> 步進，<code>tint</code> 僅在 ≥ 28 時讀取）。</p>
-    <p>模型控制代碼來自宿主服務：<code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json")</code> 取得、<code>release_model(user, handle)</code> 釋放；<code>acquire_quad_model(...)</code> 可用 4 個模型空間頂點 + UV 建構宿主持有的貼圖面片（把 <code>GraphicsTexture</code> 變成可貼到車廂上的螢幕）。細節見 <a href="abi.html">C ABI 與宿主服務</a>。</p>
+    <p>裝飾物 / 道口 / 售檢票機上下文的帶參變體：<code>ctx.draw_model(model, matrices, tint_argb, emissive, translucent): void</code>（道口警示燈 emissive、燈罩玻璃 translucent + alpha 染色；售檢票機螢幕發光 emissive、玻璃罩 translucent）。<code>draw_bogie_model</code> 同款帶 <code>ModelStyle</code> 的多載。宿主按材質級副本快取著色變體（樣式切換僅重建一次，原模型不受影響）；<strong>ABI ≤ 15 模組的 24 位元組記錄繼續按原樣渲染</strong>（宿主按 <code>record_size</code> 步進，<code>tint</code> 僅在 ≥ 28 時讀取）。</p>
+    <p>模型控制代碼來自宿主服務：<code>ctx.host()-&gt;acquire_model(user, "namespace:path/model.json"): ModelHandle</code> 取得、<code>release_model(user, handle): void</code> 釋放；<code>acquire_quad_model(...): ModelHandle</code> 可用 4 個模型空間頂點 + UV 建構宿主持有的貼圖面片（把 <code>GraphicsTexture</code> 變成可貼到車廂上的螢幕）。細節見 <a href="abi.html">C ABI 與宿主服務</a>。</p>
 
     <h2 id="texture2d">GraphicsTexture（像素畫布）</h2>
     <p><code>&lt;mtr/gfx.hpp&gt;</code> 的 <code>GraphicsTexture</code> 把像素緩衝留在你的模組裡，遊戲側只收<strong>髒矩形</strong>上傳——像素資料不逐幀跨邊界搬運：</p>
@@ -190,13 +190,13 @@ void render(mtr::VehicleContext&amp; ctx, LcdState&amp; s, const mtr::Vehicle&am
     <table>
       <thead><tr><th>成員</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>create(input, w, h)</code></td><td>配置像素緩衝區（BGRA8 列主序）並在宿主側建立 GPU 紋理，傳回後整體視為髒</td></tr>
-        <tr><td><code>pixels() / pixels32()</code></td><td>直接像素指標（<code>uint8_t*</code> / <code>uint32_t*</code>）</td></tr>
-        <tr><td><code>set_pixel(x, y, argb)</code></td><td>寫入單一像素並自動累計髒區</td></tr>
-        <tr><td><code>upload(frame)</code></td><td>把目前髒矩形寫入幀像素記憶體區（一條 <code>JCM_DRAW_TEXTURE_UPLOAD</code> 記錄），隨後髒區重置</td></tr>
-        <tr><td><code>last_upload_bytes()</code></td><td>上次上傳的位元組數——效能觀測利器</td></tr>
-        <tr><td><code>close(input)</code> / 解構</td><td>釋放宿主 GPU 紋理</td></tr>
-        <tr><td><code>handle() / width() / height() / texture_bytes()</code></td><td>宿主紋理控制代碼與尺寸資訊</td></tr>
+        <tr><td><code>create(input, w, h): void</code></td><td>配置像素緩衝區（BGRA8 列主序）並在宿主側建立 GPU 紋理，傳回後整體視為髒</td></tr>
+        <tr><td><code>pixels() / pixels32(): uint8_t* / uint32_t*</code></td><td>直接像素指標（<code>uint8_t*</code> / <code>uint32_t*</code>）</td></tr>
+        <tr><td><code>set_pixel(x, y, argb): void</code></td><td>寫入單一像素並自動累計髒區</td></tr>
+        <tr><td><code>upload(frame): void</code></td><td>把目前髒矩形寫入幀像素記憶體區（一條 <code>JCM_DRAW_TEXTURE_UPLOAD</code> 記錄），隨後髒區重置</td></tr>
+        <tr><td><code>last_upload_bytes(): int64_t</code></td><td>上次上傳的位元組數——效能觀測利器</td></tr>
+        <tr><td><code>close(input): void</code> / 解構</td><td>釋放宿主 GPU 紋理</td></tr>
+        <tr><td><code>handle() / width() / height() / texture_bytes(): int32_t / int32_t / int32_t / int64_t</code></td><td>宿主紋理控制代碼與尺寸資訊</td></tr>
       </tbody>
     </table>
     <div class="admonition tip">
@@ -219,17 +219,17 @@ g.pop_clip();</code></pre>
     <table>
       <thead><tr><th>圖元</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect</code></td><td>矩形（圓角弧半徑參數）</td></tr>
-        <tr><td><code>fill_oval / draw_oval</code></td><td>橢圓填充 / 描邊（線寬）</td></tr>
-        <tr><td><code>draw_line(x1, y1, x2, y2, lw)</code></td><td>線段</td></tr>
-        <tr><td><code>fill_polygon(xs, ys, n)</code></td><td>多邊形填充（GeneralPath 等價）</td></tr>
-        <tr><td><code>push_clip / pop_clip</code></td><td>裁切框堆疊；所有圖元先裁切再光柵化，髒區同樣受裁切約束</td></tr>
-        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text</code></td><td>文字（見下節字型）</td></tr>
-        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg)</code></td><td>圓角徽章底</td></tr>
-        <tr><td><code>full_aa() / no_aa()</code></td><td>一像素覆蓋率抗鋸齒開關（預設關閉，對應上游 <code>fullAA()</code> / <code>noAA()</code>）：橢圓 / 圓角矩形 / 描邊 / 多邊形填充的邊緣做整數 src-over 混合；文字恆為宿主 TTF 抗鋸齒，不受影響</td></tr>
+        <tr><td><code>fill_rect / fill_round_rect / draw_round_rect: void</code></td><td>矩形（圓角弧半徑參數）</td></tr>
+        <tr><td><code>fill_oval / draw_oval: void</code></td><td>橢圓填充 / 描邊（線寬）</td></tr>
+        <tr><td><code>draw_line(x1, y1, x2, y2, lw): void</code></td><td>線段</td></tr>
+        <tr><td><code>fill_polygon(xs, ys, n): void</code></td><td>多邊形填充（GeneralPath 等價）</td></tr>
+        <tr><td><code>push_clip / pop_clip: void</code></td><td>裁切框堆疊；所有圖元先裁切再光柵化，髒區同樣受裁切約束</td></tr>
+        <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>文字（見下節字型）</td></tr>
+        <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>圓角徽章底</td></tr>
+        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>一像素覆蓋率抗鋸齒開關（預設關閉，對應上游 <code>fullAA()</code> / <code>noAA()</code>）：橢圓 / 圓角矩形 / 描邊 / 多邊形填充的邊緣做整數 src-over 混合；文字恆為宿主 TTF 抗鋸齒，不受影響</td></tr>
       </tbody>
     </table>
-    <p>顏色輔助函式：<code>mtr::clr(r, g, b)</code> / <code>mtr::clra(r, g, b, a)</code>（不透明 / 帶 alpha），對應 JS <code>config.js</code> 裡的同名函式。半透明顏色走 src-over 合成；不透明顏色有快速路徑。</p>
+    <p>顏色輔助函式：<code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code>（不透明 / 帶 alpha），對應 JS <code>config.js</code> 裡的同名函式。半透明顏色走 src-over 合成；不透明顏色有快速路徑。</p>
 
     <h2 id="fonts">字型體系</h2>
     <p>三層字型，按可用性自動降級：</p>

@@ -84,12 +84,12 @@
       <thead><tr><th>Extension</th><th>Point d’entrée</th><th>En résumé</th></tr></thead>
       <tbody>
         <tr><td><a href="#mixed">Entrées mixtes JS + C++</a></td><td>entrées de déclaration</td><td>mélangez librement modules JS et C++ dans une même entrée ; les deux moteurs rendent simultanément</td></tr>
-        <tr><td><a href="#doordir">Mémoire du sens d’ouverture des portes</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening()</code></td><td>quel côté s’ouvrira à l’arrivée — à quai, en prédiction sur ligne principale, au-delà de la distance de rendu, c’est le serveur qui s’en souvient</td></tr>
-        <tr><td><a href="#dooranim">Animation de portes pilotée par script</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation()</code></td><td>Le script possède la courbe d’ouverture/fermeture de toutes les portes du train — durées, easing et chorégraphie plug deviennent du contenu de script (2.3.0-1.0.2, ligne mtr4.0.x uniquement ; le C++ partage la déclaration)</td></tr>
-        <tr><td><a href="#weather">API météo</a></td><td><code>wrapper.getWeather()</code></td><td>les cinq enveloppes lisent uniformément la météo côté client, retours identiques au C++ (beta.1)</td></tr>
-        <tr><td><a href="#datastore">Stockage de données de script</a></td><td><code>ctx.getDataStore()</code></td><td>stockage clé-valeur JSON à la portée de l’id de script, persistant entre redémarrages (beta.1, données partagées avec le C++)</td></tr>
-        <tr><td><a href="#transporttype">Subdivision des types de transport</a></td><td><code>VehicleWrapper.getTransportType()</code>, etc.</td><td>id de type étendu des lignes (en lien avec MAGIC MTR) et champs d’extension des correspondances</td></tr>
-        <tr><td><a href="#rawupload">Téléversement de pixels par écriture directe</a></td><td><code>GraphicsTexture.uploadRawABGR()</code></td><td>écriture directe d’un tableau d’octets + téléversement de la seule zone modifiée : le canal économe en bande passante des mises à jour pixel par pixel à haute fréquence</td></tr>
+        <tr><td><a href="#doordir">Mémoire du sens d’ouverture des portes</a></td><td><code>VehicleWrapper.getDirectionOfDoorOpening(): String</code></td><td>quel côté s’ouvrira à l’arrivée — à quai, en prédiction sur ligne principale, au-delà de la distance de rendu, c’est le serveur qui s’en souvient</td></tr>
+        <tr><td><a href="#dooranim">Animation de portes pilotée par script</a></td><td><code>door_animation_type</code> + <code>getDoorAnimation(): {x, z}</code></td><td>Le script possède la courbe d’ouverture/fermeture de toutes les portes du train — durées, easing et chorégraphie plug deviennent du contenu de script (2.3.0-1.0.2, ligne mtr4.0.x uniquement ; le C++ partage la déclaration)</td></tr>
+        <tr><td><a href="#weather">API météo</a></td><td><code>wrapper.getWeather(): String</code></td><td>les cinq enveloppes lisent uniformément la météo côté client, retours identiques au C++ (beta.1, ligne mtr4.0.x uniquement)</td></tr>
+        <tr><td><a href="#datastore">Stockage de données de script</a></td><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td>stockage clé-valeur JSON à la portée de l’id de script, persistant entre redémarrages (beta.1, ligne mtr4.0.x uniquement, données partagées avec le C++)</td></tr>
+        <tr><td><a href="#transporttype">Subdivision des types de transport</a></td><td><code>VehicleWrapper.getTransportType(): String</code>, etc.</td><td>id de type étendu des lignes (en lien avec MAGIC MTR) et champs d’extension des correspondances</td></tr>
+        <tr><td><a href="#rawupload">Téléversement de pixels par écriture directe</a></td><td><code>GraphicsTexture.uploadRawABGR(): void</code></td><td>écriture directe d’un tableau d’octets + téléversement de la seule zone modifiée : le canal économe en bande passante des mises à jour pixel par pixel à haute fréquence</td></tr>
         <tr><td>Alias de compatibilité</td><td>entrées de déclaration</td><td>accepte le nom de clé <code>script_input</code> des exemples de la documentation NTE ; <code>nativeLibrary</code> / <code>nativeLibraries</code> cohabite avec du <code>.js</code></td></tr>
       </tbody>
     </table>
@@ -161,7 +161,7 @@
 "vehicleScripts": [{ "id": "cst:kcx_doors",
                      "scriptLocations": ["mtr:my_pack/js/door_animation.js"] }]</code></pre>
     <ul>
-      <li><strong>JS</strong> : implémentez le hook synchrone <code>getDoorAnimation(ctx, state, vehicle, door)</code> → <code>{x, z}</code> ; les champs de <code>door</code> sont listés dans <a href="js-types.html#doorhook">Types de scripts JS</a>. Un script sans cette fonction reçoit un avertissement attribuable dans le journal et ses portes gardent la courbe intégrée.</li>
+      <li><strong>JS</strong> : implémentez le hook synchrone <code>getDoorAnimation(ctx, state, vehicle, door): {x, z}</code> → <code>{x, z}</code> ; les champs de <code>door</code> sont listés dans <a href="js-types.html#doorhook">Types de scripts JS</a>. Un script sans cette fonction reçoit un avertissement attribuable dans le journal et ses portes gardent la courbe intégrée.</li>
       <li><strong>C++</strong> : surchargez <code>VehicleScript::door_animation</code> (ABI natif 17) ; le SDK l’appelle pour chaque battant juste avant <code>render()</code>. La table des battants voyage dans l’instantané du véhicule et les réponses reviennent en enregistrements <code>JCM_DOOR_OFFSET</code> — voir <a href="abi.html#history">l’ABI C</a>.</li>
       <li><strong>Sémantique</strong> : un battant = <code>doorXMultiplier</code> / <code>doorZMultiplier</code> de la pièce + indicateur de retournement + boîte de baie associée, réutilisé pour chaque voiture du train. Quand MTR ne considère pas la baie ouverte (<code>door.open === false</code>), le battant est dessiné fermé et le hook n’est pas appelé ; le plancher de baie bloquée de MTR s’applique toujours.</li>
       <li><strong>Timing</strong> : <code>door.elapsedMs</code> repart à zéro à chaque changement de phase <code>closed</code> / <code>opening</code> / <code>open</code> / <code>closing</code> — pilotez le mouvement avec <code>min(elapsedMs / durée, 1)</code>, pas avec <code>door.value</code>.</li>
@@ -169,7 +169,7 @@
       <li><strong>Compatibilité</strong> : purement additif ; les scripts existants et les modules C++ plus anciens ne sont pas affectés. L’ABI de l’hôte passe à 17 (accepte l’ABI 6–17 ; un hôte ABI 16 refuse les modules ABI 17).</li>
     </ul>
 
-    <h2 id="weather">API météo</h2>
+    <h2 id="weather">API météo (ligne mtr4.0.x uniquement)</h2>
     <p>Les cinq enveloppes (<code>PIDSWrapper</code> / <code>VehicleWrapper</code> / <code>PSDWrapper</code> / <code>LiftWrapper</code> / <code>EyecandyBlockEntityWrapper</code>) gagnent toutes <code>getWeather(): String</code> — valeurs retournées : <code>"clear"</code> / <code>"rain"</code> / <code>"thunder"</code> :</p>
     <pre><code class="lang-js">function render(ctx, state, pids) {
     if (pids.getWeather() == "rain")      drawNotice(ctx, state, "Attention sol glissant");
@@ -177,11 +177,11 @@
 }</code></pre>
     <ul>
       <li>La décision est celle du composant PIDS météo natif de MTR : <code>isThundering()</code> prime sur <code>isRaining()</code> ; sans monde côté client, la valeur reste <code>"clear"</code>.</li>
-      <li><strong>Pareil côté C++</strong> (lecture directe du champ d’instantané ABI 15) : <code>vehicle.weather()</code> / <code>getWeather()</code>, etc. — mêmes noms sur les cinq enveloppes, retours identiques mot à mot ; les scripts des deux côtés peuvent partager leur logique de mise en page.</li>
+      <li><strong>Pareil côté C++</strong> (lecture directe du champ d’instantané ABI 15) : <code>vehicle.weather(): Weather</code> / <code>getWeather(): StrView</code>, etc. — mêmes noms sur les cinq enveloppes, retours identiques mot à mot ; les scripts des deux côtés peuvent partager leur logique de mise en page.</li>
     </ul>
 
-    <h2 id="datastore">Stockage de données de script</h2>
-    <p><code>ctx.getDataStore()</code> offre à chaque script un stockage clé-valeur JSON <strong>persistant entre les redémarrages du jeu</strong>. La portée est l’<strong>id de script</strong> : toutes les instances d’un même script (chaque bloc PIDS, chaque vitre de porte palière liée…) partagent le même fichier de stockage, persisté dans <code>&lt;répertoire d’exécution&gt;/data/mtrscripting/stores/&lt;id de script&gt;.json</code> (la même arborescence de données que <code>Files.readData/saveData</code>) — un même id de script est partagé entre mondes et serveurs. Pour un état à <strong>distinguer par instance</strong>, préfixez tout simplement les clés d’un identifiant d’instance exposé par l’enveloppe (<code>blockPos()</code>, id de véhicule / de quai).</p>
+    <h2 id="datastore">Stockage de données de script (ligne mtr4.0.x uniquement)</h2>
+    <p><code>ctx.getDataStore(): ScriptDataStore</code> offre à chaque script un stockage clé-valeur JSON <strong>persistant entre les redémarrages du jeu</strong>. La portée est l’<strong>id de script</strong> : toutes les instances d’un même script (chaque bloc PIDS, chaque vitre de porte palière liée…) partagent le même fichier de stockage, persisté dans <code>&lt;répertoire d’exécution&gt;/data/mtrscripting/stores/&lt;id de script&gt;.json</code> (la même arborescence de données que <code>Files.readData/saveData</code>) — un même id de script est partagé entre mondes et serveurs. Pour un état à <strong>distinguer par instance</strong>, préfixez tout simplement les clés d’un identifiant d’instance exposé par l’enveloppe (<code>blockPos(): Vector3f</code>, id de véhicule / de quai).</p>
     <pre><code class="lang-js">function render(ctx, state, pids) {
     let store = ctx.getDataStore();
     let next = pids.arrivals().get(0);
@@ -196,11 +196,11 @@
     <table>
       <thead><tr><th>Membre</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>get(key)</code></td><td>valeur JSON décodée (chaîne / nombre / booléen / null / liste / map ; null si la clé est absente)</td></tr>
-        <tr><td><code>getString(key, def)</code> / <code>getNumber(key, def)</code> / <code>getBoolean(key, def)</code></td><td>lecture typée (avec valeur par défaut)</td></tr>
-        <tr><td><code>set(key, value)</code></td><td>écriture (accepte chaînes / nombres / booléens / null / objets et tableaux JS — convertis via le runtime Rhino relogé)</td></tr>
-        <tr><td><code>has(key)</code> / <code>delete(key)</code></td><td>présence / suppression (delete indique si la clé existait)</td></tr>
-        <tr><td><code>size()</code> / <code>keys()</code> / <code>clear()</code></td><td>nombre de clés / ensemble des clés / vidage</td></tr>
+        <tr><td><code>get(key): Object?</code></td><td>valeur JSON décodée (chaîne / nombre / booléen / null / liste / map ; null si la clé est absente)</td></tr>
+        <tr><td><code>getString(key, def): String</code> / <code>getNumber(key, def): double</code> / <code>getBoolean(key, def): boolean</code></td><td>lecture typée (avec valeur par défaut)</td></tr>
+        <tr><td><code>set(key, value): void</code></td><td>écriture (accepte chaînes / nombres / booléens / null / objets et tableaux JS — convertis via le runtime Rhino relogé)</td></tr>
+        <tr><td><code>has(key): boolean</code> / <code>delete(key): boolean</code></td><td>présence / suppression (delete indique si la clé existait)</td></tr>
+        <tr><td><code>size(): int</code> / <code>keys(): Set&lt;String&gt;</code> / <code>clear(): void</code></td><td>nombre de clés / ensemble des clés / vidage</td></tr>
       </tbody>
     </table>
     <ul>
@@ -219,13 +219,13 @@
       <li>Sans MAGIC installé, ou sans subdivision attribuée à la ligne, tout retombe comme avant sur le mode de base — le script n’a pas à détecter la présence de l’addon. Le résultat des requêtes de type est mis en cache brièvement par ligne (environ 1 seconde) : un type modifié dans MTR est visible très vite.</li>
     </ul>
     <h3>Autres points d’appel</h3>
-    <p>L’id de type canonique n’est pas l’apanage de <code>vehicle.getTransportType()</code> — l’hôte l’appelle aussi en interne, et les scripts disposent d’entrées sœurs :</p>
+    <p>L’id de type canonique n’est pas l’apanage de <code>vehicle.getTransportType(): String</code> — l’hôte l’appelle aussi en interne, et les scripts disposent d’entrées sœurs :</p>
     <table>
       <thead><tr><th>Point d’appel</th><th>Côté</th><th>Détails</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle.getTransportType()</code></td><td>JS · scripts de véhicule</td><td>L’entrée principale ci-dessus ; le constructeur d’instantanés de l’hôte l’appelle aussi — une fois par véhicule et par frame — dès que le véhicule embarque un script C++, et place la chaîne dans le pool de chaînes de l’instantané</td></tr>
-        <tr><td><code>stop.routeInterchanges[i].getTransportType()</code><br><code>stop.connectingInterchanges[nomDeStationConnectée][i].getTransportType()</code></td><td>JS · scripts de véhicule</td><td>Le même id pour chaque correspondance ; en ligne, le type arrive pré-résolu avec les données de correspondance synchronisées (l’affectation du serveur prime — reçu que le client ait MAGIC ou non), la requête client via <code>getRouteId()</code> ne servant de repli qu’aux anciennes données</td></tr>
-        <tr><td><code>mtr::Vehicle::getTransportType()</code> (ancien nom <code>mtr::Train</code>)<br><code>mtr::Stop::interchange(i).getTransportType()</code></td><td>Instantané C++ · ABI 9 et plus</td><td>Lisent la chaîne que l’hôte a préalablement placée dans le pool de l’instantané — identique au résultat JS ; voir <a href="data.html#transport">Instantanés de données</a></td></tr>
+        <tr><td><code>vehicle.getTransportType(): String</code></td><td>JS · scripts de véhicule</td><td>L’entrée principale ci-dessus ; le constructeur d’instantanés de l’hôte l’appelle aussi — une fois par véhicule et par frame — dès que le véhicule embarque un script C++, et place la chaîne dans le pool de chaînes de l’instantané</td></tr>
+        <tr><td><code>stop.routeInterchanges[i].getTransportType(): String</code><br><code>stop.connectingInterchanges[nomDeStationConnectée][i].getTransportType()</code></td><td>JS · scripts de véhicule</td><td>Le même id pour chaque correspondance ; en ligne, le type arrive pré-résolu avec les données de correspondance synchronisées (l’affectation du serveur prime — reçu que le client ait MAGIC ou non), la requête client via <code>getRouteId(): long</code> ne servant de repli qu’aux anciennes données</td></tr>
+        <tr><td><code>mtr::Vehicle::getTransportType(): StrView</code> (ancien nom <code>mtr::Train</code>)<br><code>mtr::Stop::interchange(i).getTransportType(): StrView</code></td><td>Instantané C++ · ABI 9 et plus</td><td>Lisent la chaîne que l’hôte a préalablement placée dans le pool de l’instantané — identique au résultat JS ; voir <a href="data.html#transport">Instantanés de données</a></td></tr>
       </tbody>
     </table>
     <p>Tous ces points d’appel lisent la même résolution par ligne — l’id vu à un endroit est exactement celui vu aux autres.</p>
@@ -234,9 +234,9 @@
     <p><code>GraphicsTexture.uploadRawABGR(source: byte[], dstOffsetX: int, dstOffsetY: int, width: int, height: int, ppm: int[]): void</code></p>
     <p>Écrit directement dans le tampon de texture un tableau de pixels de <code>width × height × 4</code> octets, en ordre des lignes, composantes en ordre <strong>BGRA</strong>, puis ne téléverse vers le GPU que ce rectangle :</p>
     <ul>
-      <li><strong>Positionnement</strong> : le canal économe en bande passante des mises à jour pixel par pixel à haute fréquence. Le <code>upload()</code> de la voie AWT ordinaire déplace l’image entière ; un écran de 4 Mpx intégralement transféré à chaque frame, ce sont plus de dix Mo de copie, alors qu’une animation point à point (barre de progression, chiffres qui s’animent) ne modifie le plus souvent qu’une bande — ici, quelques centaines de Ko suffisent.</li>
+      <li><strong>Positionnement</strong> : le canal économe en bande passante des mises à jour pixel par pixel à haute fréquence. Le <code>upload(): void</code> de la voie AWT ordinaire déplace l’image entière ; un écran de 4 Mpx intégralement transféré à chaque frame, ce sont plus de dix Mo de copie, alors qu’une animation point à point (barre de progression, chiffres qui s’animent) ne modifie le plus souvent qu’une bande — ici, quelques centaines de Ko suffisent.</li>
       <li><code>ppm</code> est une <strong>table de recherche de prémultiplication</strong> de 4 × 256 entrées (quatre tranches de 256 : B / G / R / A dans l’ordre), détenue par l’appelant ; les octets sont développés via la table au moment de l’écriture, évitant une multiplication par pixel.</li>
-      <li>Après écriture, seul ce rectangle est téléversé automatiquement, le reste de la texture demeure intact — un pas de gagné sur <code>upload(x, y, w, h)</code>, qui commence par « modifier sur le canevas AWT ».</li>
+      <li>Après écriture, seul ce rectangle est téléversé automatiquement, le reste de la texture demeure intact — un pas de gagné sur <code>upload(x, y, w, h): void</code>, qui commence par « modifier sur le canevas AWT ».</li>
       <li>Utilisable depuis JS (assemblez le tableau d’octets avec <code>Java.newArray</code>), mais la raison d’être est le retour des pixels de frame du pont C++ ; les auteurs purement JS se contentent d’AWT + téléversement de sous-zone.</li>
     </ul>
 
@@ -245,14 +245,14 @@
     <table>
       <thead><tr><th>JS</th><th>C++ (SDK)</th><th>Introduit en</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle.getTransportType()</code></td><td><code>mtr::Vehicle::getTransportType()</code></td><td>ABI 9</td></tr>
-        <tr><td><code>Stop.routeInterchanges[i].getTransportType()</code>, etc.</td><td>le champ de type de <code>mtr::Stop::interchange(i)</code></td><td>ABI 9</td></tr>
-        <tr><td><code>vehicle.getDirectionOfDoorOpening()</code></td><td><code>mtr::Vehicle::doorDirection()</code> / <code>getDirectionOfDoorOpening()</code></td><td>ABI 11</td></tr>
-        <tr><td><code>pids.getWeather()</code>, etc. sur les cinq enveloppes</td><td><code>mtr::Pids::weather()</code> / <code>getWeather()</code>, etc.</td><td>ABI 15</td></tr>
-        <tr><td><code>ctx.getDataStore()</code></td><td><code>api.context().call("getDataStore")</code> (le même objet)</td><td>beta.1 (aucune nouvelle ABI)</td></tr>
-        <tr><td>express / ligne masquée FangSu (lecture directe C++)</td><td><code>arrival.isExpress()</code> / <code>isHiddenRoute()</code>, <code>vehicle.isExpressService()</code>, etc.</td><td>ABI 16</td></tr>
-        <tr><td>ouverture différée FangSu (lecture directe C++)</td><td><code>stop.stopStatus()</code> / <code>isDeferredStop()</code></td><td>ABI 14</td></tr>
-        <tr><td>état du signal NTE (lecture directe C++)</td><td><code>vehicle.signalState()</code> / <code>getSignalState()</code></td><td>ABI 16</td></tr>
+        <tr><td><code>vehicle.getTransportType(): String</code></td><td><code>mtr::Vehicle::getTransportType(): StrView</code></td><td>ABI 9</td></tr>
+        <tr><td><code>Stop.routeInterchanges[i].getTransportType(): String</code>, etc.</td><td>le champ de type de <code>mtr::Stop::interchange(i)</code></td><td>ABI 9</td></tr>
+        <tr><td><code>vehicle.getDirectionOfDoorOpening(): String</code></td><td><code>mtr::Vehicle::doorDirection(): DoorDirection</code> / <code>getDirectionOfDoorOpening(): StrView</code></td><td>ABI 11</td></tr>
+        <tr><td><code>pids.getWeather(): String</code>, etc. sur les cinq enveloppes</td><td><code>mtr::Pids::weather(): Weather</code> / <code>getWeather(): StrView</code>, etc.</td><td>ABI 15</td></tr>
+        <tr><td><code>ctx.getDataStore(): ScriptDataStore</code></td><td><code>api.context().call("getDataStore")</code> (le même objet)</td><td>beta.1 (aucune nouvelle ABI)</td></tr>
+        <tr><td>express / ligne masquée FangSu (lecture directe C++)</td><td><code>arrival.isExpress(): boolean</code> / <code>isHiddenRoute(): boolean</code>, <code>vehicle.isExpressService(): boolean</code>, etc.</td><td>ABI 16</td></tr>
+        <tr><td>ouverture différée FangSu (lecture directe C++)</td><td><code>stop.stopStatus(): String</code> / <code>isDeferredStop(): boolean</code></td><td>ABI 14</td></tr>
+        <tr><td>état du signal NTE (lecture directe C++)</td><td><code>vehicle.signalState(): String</code> / <code>getSignalState(): String</code></td><td>ABI 16</td></tr>
       </tbody>
     </table>
     <p>Le lecteur purement JS n’a qu’une chose à retenir : <strong>les extensions de cette page existent aussi côté C++</strong> (lecture directe des champs de l’instantané, coût de marshalling nul) — voir <a href="data.html">Instantanés de données</a>.</p>

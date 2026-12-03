@@ -94,13 +94,13 @@
 
     <h2 id="resources">資源與檔案</h2>
     <h3>Identifier（資源路徑）</h3>
-    <p>Minecraft 用 <code>命名空間:路徑</code> 形式的 <strong>Identifier</strong> 定位資源。自 JCM v2.3 起，大多數收 Identifier 的地方也能直接給普通字串：完整形式 <code>"mtr:asd.png"</code>，相對目前腳本目錄的路徑加 <code>./</code> 前綴（等價 <code>idr()</code>）。</p>
+    <p>Minecraft 用 <code>命名空間:路徑</code> 形式的 <strong>Identifier</strong> 定位資源。自 JCM v2.3 起，大多數收 Identifier 的地方也能直接給普通字串：完整形式 <code>"mtr:asd.png"</code>，相對目前腳本目錄的路徑加 <code>./</code> 前綴（等價 <code>idr(): Identifier</code>）。</p>
     <table>
       <thead><tr><th>函式</th><th>說明</th></tr></thead>
       <tbody>
         <tr><td><code>static Resources.id(idStr: String): Identifier</code></td><td>由字串建立 Identifier</td></tr>
         <tr><td><code>static Resources.idr(relPath: String): Identifier</code></td><td>相對<strong>目前腳本</strong>所在目錄解析；只能在解析階段用（執行期沒有「目前腳本」概念）</td></tr>
-        <tr><td><code>static Resources.id(id: Identifier, suffix: String): Identifier</code></td><td>在已有 Identifier 後追加後綴——解析期用 <code>idr()</code> 記下基準，執行期再拼路徑</td></tr>
+        <tr><td><code>static Resources.id(id: Identifier, suffix: String): Identifier</code></td><td>在已有 Identifier 後追加後綴——解析期用 <code>idr(): Identifier</code> 記下基準，執行期再拼路徑</td></tr>
       </tbody>
     </table>
     <h3>Resources（資源包讀取）</h3>
@@ -120,9 +120,9 @@
     <table>
       <thead><tr><th><span class="pill warn">已棄用</span></th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>Resources.readString(id)</code> / <code>readBufferedImage(id)</code> / <code>readFont(id)</code></td><td>統一改用 <code>read()</code> + <a href="#utils">DataReader</a></td></tr>
-        <tr><td><code>Resources.manager()</code> / <code>Resources.mgr()</code></td><td>MTR 4 跨版本框架不暴露，恆傳回 <code>null</code>；需要它的函式也接受 <code>null</code></td></tr>
-        <tr><td><code>Resources.getMTRVersion()</code> 等 NTE 版本函式</td><td>改用 <code>getAddonVersion()</code>；NTE 系列恆傳回舊值只為相容</td></tr>
+        <tr><td><code>Resources.readString(id): String?</code> / <code>readBufferedImage(id): BufferedImage?</code> / <code>readFont(id): Font?</code></td><td>統一改用 <code>read(): DataReader?</code> + <a href="#utils">DataReader</a></td></tr>
+        <tr><td><code>Resources.manager(): Object?</code> / <code>Resources.mgr(): Object?</code></td><td>MTR 4 跨版本框架不暴露，恆傳回 <code>null</code>；需要它的函式也接受 <code>null</code></td></tr>
+        <tr><td><code>Resources.getMTRVersion(): String</code> 等 NTE 版本函式</td><td>改用 <code>getAddonVersion(): String</code>；NTE 系列恆傳回舊值只為相容</td></tr>
       </tbody>
     </table>
     <h3>Files（本機檔案）</h3>
@@ -141,27 +141,27 @@
     <h2 id="math">數學與變換</h2>
     <h3>Vector3f（三維向量）</h3>
     <p>座標 (x, y, z)。JCM 實作底層是 double、對外收放 float，運算方法都傳回自身可鏈式呼叫：</p>
-    <p><code>new Vector3f(x, y, z)</code>（也可由 TSC 的 <code>Vector</code> / <code>Position</code> 建構）· <code>x() y() z()</code> · <code>copy()</code> · <code>normalize()</code> · <code>add(x,y,z)</code> / <code>add(v)</code> · <code>sub(v)</code> · <code>mul(x,y,z)</code> / <code>mul(n)</code> · <code>rotX(rad)</code> / <code>rotY(rad)</code> / <code>rotZ(rad)</code>（弧度）· <code>cross(v)</code> · <code>distance(v)</code> · <code>distanceSq(v)</code> · <code>rawBlockPos()</code>。常數 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>唯讀，別改動</strong>。</p>
+    <p><code>new Vector3f(x, y, z)</code>（也可由 TSC 的 <code>Vector</code> / <code>Position</code> 建構）· <code>x(): float · y(): float · z(): float</code> · <code>copy(): Vector3f</code> · <code>normalize(): Vector3f</code> · <code>add(x,y,z): Vector3f</code> / <code>add(v): Vector3f</code> · <code>sub(v): Vector3f</code> · <code>mul(x,y,z): Vector3f</code> / <code>mul(n): Vector3f</code> · <code>rotX(rad): Vector3f</code> / <code>rotY(rad): Vector3f</code> / <code>rotZ(rad): Vector3f</code>（弧度）· <code>cross(v): Vector3f</code> · <code>distance(v): float</code> · <code>distanceSq(v): float</code> · <code>rawBlockPos(): BlockPos</code>。常數 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>唯讀，別改動</strong>。</p>
     <h3>Matrices（變換堆疊）</h3>
     <p>渲染常需要「畫完這一段、回到之前的變換」。Matrices 是一個變換堆疊，<code>push</code> 與 <code>pop</code> 成對使用：</p>
-    <p><code>new Matrices()</code>（初始為單位矩陣）· <code>translate(x,y,z)</code> · <code>rotateX/Y/Z(rad)</code>（弧度）· <code>rotateX/Y/ZDegrees(deg)</code>（角度）· <code>pushPose()</code>（保留目前狀態）· <code>popPose()</code>（還原上次保留）· <code>popPushPose()</code>（先還原再保留）。</p>
+    <p><code>new Matrices()</code>（初始為單位矩陣）· <code>translate(x,y,z): void</code> · <code>rotateX/Y/Z(rad): void</code>（弧度）· <code>rotateX/Y/ZDegrees(deg): void</code>（角度）· <code>pushPose(): void</code>（保留目前狀態）· <code>popPose(): void</code>（還原上次保留）· <code>popPushPose(): void</code>（先還原再保留）。</p>
 
     <h2 id="render">渲染</h2>
     <p>腳本在背景執行緒跑，渲染在主執行緒——因此繪製走<strong>繪製指令（draw call）</strong>模式：你在 <code>render()</code> 裡把「怎麼畫」提交給 <code>RenderManager</code>，JCM 記住這批指令，直到你下一次執行前一直按它畫。舊指令在每次腳本執行後被清空，<strong>想持續顯示就得每輪重新提交</strong>；但執行慢導致漏幀也不怕——JCM 會沿用上一批指令直到你交出新的。</p>
     <h3>RenderManager</h3>
-    <p>由各類型 <code>ctx.getRenderManager()</code> 取得，自帶一個「基礎變換」（裝飾物 = 方塊位置 + GUI 位移與旋轉；車輛按車廂……各類型見 <a href="js-types.html">腳本類型</a>頁），一切提交相對它繪製：</p>
+    <p>由各類型 <code>ctx.getRenderManager(): RenderManager</code> 取得，自帶一個「基礎變換」（裝飾物 = 方塊位置 + GUI 位移與旋轉；車輛按車廂……各類型見 <a href="js-types.html">腳本類型</a>頁），一切提交相對它繪製：</p>
     <table>
       <thead><tr><th>函式</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>drawModel(model: Model, matrices?: Matrices)</code></td><td>提交模型；可選附加變換</td></tr>
-        <tr><td><code>drawModel(model, matrices?, light: int)</code></td><td>同上，自訂光照（<code>MinecraftClient.lightAt</code> 取值）</td></tr>
-        <tr><td><code>drawModel(holder: DynamicModelHolder, matrices?: Matrices)</code></td><td>直接提交動態模型持有器——內部自動處理「下一幀才傳完」的空檔，避免閃爍</td></tr>
-        <tr><td><code>draw(call: DrawCall)</code></td><td>提交裸繪製指令（<code>QuadDrawCall</code> 等）</td></tr>
+        <tr><td><code>drawModel(model: Model, matrices?: Matrices): void</code></td><td>提交模型；可選附加變換</td></tr>
+        <tr><td><code>drawModel(model, matrices?, light: int): void</code></td><td>同上，自訂光照（<code>MinecraftClient.lightAt</code> 取值）</td></tr>
+        <tr><td><code>drawModel(holder: DynamicModelHolder, matrices?: Matrices): void</code></td><td>直接提交動態模型持有器——內部自動處理「下一幀才傳完」的空檔，避免閃爍</td></tr>
+        <tr><td><code>draw(call: DrawCall): void</code></td><td>提交裸繪製指令（<code>QuadDrawCall</code> 等）</td></tr>
       </tbody>
     </table>
     <h3>QuadDrawCall（四邊形）</h3>
     <p>畫一個四邊形面，可指定紋理、UV、染色、光照——常拿來貼動態紋理模擬螢幕：</p>
-    <p><code>static QuadDrawCall.create()</code>（可帶註解參數）· <code>quad(c1, c2, c3, c4)</code> 或 <code>corner1..4(pos)</code>（四個 <code>Vector3f</code>）· <code>renderType(str)</code> · <code>color(rgb)</code> · <code>texture(id)</code> · <code>uv(u1,v1,u2,v2)</code>（0–1）· <code>matrices(m)</code>。</p>
+    <p><code>static QuadDrawCall.create(): QuadDrawCall</code>（可帶註解參數）· <code>quad(c1, c2, c3, c4): QuadDrawCall</code> 或 <code>corner1..4(pos): QuadDrawCall</code>（四個 <code>Vector3f</code>）· <code>renderType(str): QuadDrawCall</code> · <code>color(rgb): QuadDrawCall</code> · <code>texture(id): QuadDrawCall</code> · <code>uv(u1,v1,u2,v2): QuadDrawCall</code>（0–1）· <code>matrices(m): QuadDrawCall</code>。</p>
     <p><strong>renderType 取值</strong>：<code>EXTERIOR</code>（車外漆面，受位置光照，預設）、<code>EXTERIOR_TRANSLUCENT</code>、<code>INTERIOR</code>（車內，全亮帶面著色）、<code>INTERIOR_TRANSLUCENT</code>、<code>LIGHT</code>（全亮無陰影，適合 LCD）、<code>LIGHT_TRANSLUCENT</code>。模型側另有 <code>ALWAYS_ON_LIGHT</code>。</p>
 
     <h2 id="model">模型</h2>
@@ -170,10 +170,10 @@
       <thead><tr><th>類別</th><th>要點</th></tr></thead>
       <tbody>
         <tr><td><code>ModelManager</code></td><td><code>loadModel(id, flipV=true): RawModel</code>、<code>loadModelParts(id, flipV=true): Map&lt;String, RawModel&gt;</code>（按物件組拆分）、<code>upload(rawModel): Model</code>（上傳 GPU；<strong>僅解析階段</strong>——執行期用 DynamicModelHolder）</td></tr>
-        <tr><td><code>RawModel</code></td><td>頂點資料容器：<code>append(mesh|model)</code>、<code>applyTranslation(x,y,z)</code>、<code>applyRotation(dir, angleDeg)</code>、<code>applyScale(x,y,z)</code>、<code>applyMirror(x,y,z)</code>、<code>applyUVMirror(u,v)</code>、<code>setAllRenderType(str)</code>、<code>copy()</code>、<code>replaceTexture(fileName, id)</code>、<code>replaceAllTexture(id)</code></td></tr>
-        <tr><td><code>Model</code></td><td>已上傳 GPU：頂點不可再改，但仍可 <code>replaceTexture(...)</code> / <code>replaceAllTexture(...)</code> / <code>copyForMaterialChanges()</code> / <code>close()</code></td></tr>
-        <tr><td><code>RawMeshBuilder</code></td><td>程式碼建模型：<code>new RawMeshBuilder(faceSize, renderType, textureId)</code> 後 <code>vertex(pos)</code> → <code>normal(x,y,z)</code> → <code>uv(u,v)</code> → <code>endVertex()</code>（可加 <code>color(r,g,b,a)</code>），<code>getMesh()</code> 或 <code>asRawModel()</code> 收工</td></tr>
-        <tr><td><code>DynamicModelHolder</code></td><td>執行期上傳：<code>uploadLater(rawModel)</code>（下一幀在渲染執行緒上傳）、<code>getUploadedModel()</code>（可能為舊模型或 null，優先直接把持有器交給 <code>drawModel</code>）、<code>close()</code></td></tr>
+        <tr><td><code>RawModel</code></td><td>頂點資料容器：<code>append(mesh|model): void</code>、<code>applyTranslation(x,y,z): void</code>、<code>applyRotation(dir, angleDeg): void</code>、<code>applyScale(x,y,z): void</code>、<code>applyMirror(x,y,z): void</code>、<code>applyUVMirror(u,v): void</code>、<code>setAllRenderType(str): void</code>、<code>copy(): RawModel</code>、<code>replaceTexture(fileName, id): void</code>、<code>replaceAllTexture(id): void</code></td></tr>
+        <tr><td><code>Model</code></td><td>已上傳 GPU：頂點不可再改，但仍可 <code>replaceTexture(...): void</code> / <code>replaceAllTexture(...): void</code> / <code>copyForMaterialChanges(): Model</code> / <code>close(): void</code></td></tr>
+        <tr><td><code>RawMeshBuilder</code></td><td>程式碼建模型：<code>new RawMeshBuilder(faceSize, renderType, textureId)</code> 後 <code>vertex(pos): RawMeshBuilder</code> → <code>normal(x,y,z): RawMeshBuilder</code> → <code>uv(u,v): RawMeshBuilder</code> → <code>endVertex(): RawMeshBuilder</code>（可加 <code>color(r,g,b,a): RawMeshBuilder</code>），<code>getMesh(): RawMesh</code> 或 <code>asRawModel(): RawModel</code> 收工</td></tr>
+        <tr><td><code>DynamicModelHolder</code></td><td>執行期上傳：<code>uploadLater(rawModel): void</code>（下一幀在渲染執行緒上傳）、<code>getUploadedModel(): Model?</code>（可能為舊模型或 null，優先直接把持有器交給 <code>drawModel</code>）、<code>close(): void</code></td></tr>
       </tbody>
     </table>
     <div class="admonition tip">
@@ -188,39 +188,39 @@
       <thead><tr><th>成員</th><th>說明</th></tr></thead>
       <tbody>
         <tr><td><code>new GraphicsTexture(width, height)</code></td><td>建立。逐塊螢幕 / 逐車的內容請在 <code>create</code> 裡建並存進 <code>state</code></td></tr>
-        <tr><td><code>.identifier</code></td><td>該紋理的 Identifier——交給 <code>QuadDrawCall.texture()</code> 或替換模型貼圖</td></tr>
+        <tr><td><code>.identifier</code></td><td>該紋理的 Identifier——交給 <code>QuadDrawCall.texture(id): QuadDrawCall</code> 或替換模型貼圖</td></tr>
         <tr><td><code>.bufferedImage</code> / <code>.graphics</code></td><td>AWT <code>BufferedImage</code> 畫布與其 <code>Graphics2D</code>（預設只開文字抗鋸齒）</td></tr>
-        <tr><td><code>.fullAA()</code> / <code>.noAA()</code></td><td>全抗鋸齒 / 全關（點陣螢幕常用 noAA）</td></tr>
-        <tr><td><code>.upload()</code></td><td>把整張圖上傳 GPU。開銷不小——配合 <code>RateLimit</code> 降頻（如 10 Hz）、遠處不更新</td></tr>
-        <tr><td><code>.upload(x, y, width, height)</code></td><td>只上傳子區域，舊內容保留。參數形式 2：<code>upload(dstX, dstY, srcX, srcY, w, h)</code>；還可直接傳外部 <code>BufferedImage</code>：<code>upload(img, dstX, dstY, srcX, srcY, w, h)</code></td></tr>
-        <tr><td><code>.close()</code></td><td>釋放 GPU 記憶體。在 <code>create</code> 裡建就必須在 <code>dispose</code> 裡關，否則洩漏</td></tr>
-        <tr><td><span class="pill yy">晏陽</span> <code>.uploadRawABGR(bytes, dstX, dstY, w, h, lut)</code></td><td>把 BGRA 順序的逐列位元組直寫進紋理再只上傳該矩形——供逐像素高頻更新省頻寬，詳見 <a href="js-yanyang.html#rawupload">晏陽擴充</a></td></tr>
+        <tr><td><code>.fullAA(): GraphicsTexture</code> / <code>.noAA(): GraphicsTexture</code></td><td>全抗鋸齒 / 全關（點陣螢幕常用 noAA）</td></tr>
+        <tr><td><code>.upload(): void</code></td><td>把整張圖上傳 GPU。開銷不小——配合 <code>RateLimit</code> 降頻（如 10 Hz）、遠處不更新</td></tr>
+        <tr><td><code>.upload(x, y, width, height): void</code></td><td>只上傳子區域，舊內容保留。參數形式 2：<code>upload(dstX, dstY, srcX, srcY, w, h): void</code>；還可直接傳外部 <code>BufferedImage</code>：<code>upload(img, dstX, dstY, srcX, srcY, w, h): void</code></td></tr>
+        <tr><td><code>.close(): void</code></td><td>釋放 GPU 記憶體。在 <code>create</code> 裡建就必須在 <code>dispose</code> 裡關，否則洩漏</td></tr>
+        <tr><td><span class="pill yy">晏陽</span> <code>.uploadRawABGR(bytes, dstX, dstY, w, h, lut): void</code></td><td>把 BGRA 順序的逐列位元組直寫進紋理再只上傳該矩形——供逐像素高頻更新省頻寬，詳見 <a href="js-yanyang.html#rawupload">晏陽擴充</a></td></tr>
       </tbody>
     </table>
     <p>AWT 側常用：<code>Color.decode</code> / <code>new Color</code>、<code>graphics.setColor / setFont / setStroke</code>、<code>drawRect / fillRect / drawRoundRect / fillRoundRect</code>、<code>drawImage / drawString</code>、<code>Font.deriveFont</code>、<code>GradientPaint</code>、<code>AffineTransform</code>、<code>setClip</code>、<code>AlphaComposite</code>；用 Rhino 的 <code>importPackage(java.awt)</code> 引入。教學看 <a href="https://docs.oracle.com/javase/8/docs/api/java/awt/Graphics2D.html" rel="noopener">Graphics2D 的 JavaDoc</a>。</p>
     <div class="admonition warn">
       <span class="admonition-title">注意</span>
-      <p>新建的紋理內容不保證乾淨（可能復用舊記憶體顯示花屏）——建立後先 <code>upload()</code> 一次刷成自己的內容。</p>
+      <p>新建的紋理內容不保證乾淨（可能復用舊記憶體顯示花屏）——建立後先 <code>upload(): void</code> 一次刷成自己的內容。</p>
     </div>
     <p>車輛多螢幕需求可改用內建的 <strong>DisplayHelper</strong>（<code>include(Resources.id("mtrsteamloco:scripts/display_helper.js"))</code>）：一張大紋理切槽位、模型隨設定自動生成，見 <a href="js-types.html#displayhelper">腳本類型頁</a>。</p>
 
     <h2 id="sound">聲音</h2>
     <h3>SoundManager</h3>
-    <p>各類型 <code>ctx.getSoundManager()</code> 取得，基準位置隨類型而定：</p>
-    <p><code>playLocalSound(id, volume, pitch, category="MASTER")</code>（無定位，報站類）· <code>playSound(id, pos, volume, pitch, category="MASTER")</code>（世界定位，相對基準位置）· <code>play(soundInstance)</code> / <code>stop(soundInstance)</code>（可控制實例）。</p>
+    <p>各類型 <code>ctx.getSoundManager(): SoundManager</code> 取得，基準位置隨類型而定：</p>
+    <p><code>playLocalSound(id, volume, pitch, category="MASTER"): void</code>（無定位，報站類）· <code>playSound(id, pos, volume, pitch, category="MASTER"): void</code>（世界定位，相對基準位置）· <code>play(soundInstance): void</code> / <code>stop(soundInstance): void</code>（可控制實例）。</p>
     <h3>TickableSoundInstance</h3>
     <p>一次性音效播完就沒法再管；需要中途調音量 / 打斷的場景用可控制實例（車載複雜報站、馬達音、循環音樂）：</p>
-    <p><code>static create(id, category)</code> · <code>setSoundVolume(v)</code> / <code>setSoundPitch(v)</code>（1.0 為基準）· <code>setRepeatable(b)</code> · <code>setLoopDelay(tick)</code> · <code>setRelative(b)</code>（跟隨玩家恆定音量）· <code>setPos(v)</code>（循環聲音必須自己逐幀更新位置）· <code>isPlaying()</code>。播放由 <code>play()</code> / <code>play(delayTick)</code> / <code>play(ctx)</code> 驅動，<code>abort()</code> 可中途切斷（上游 v2.3.0-prerelease.3 重構）。循環實例務必在 <code>dispose</code> 裡 <code>stop</code>。</p>
-    <p><span class="pill warn">已棄用</span>：<code>setLoopable(b)</code>——v2.3.0-prerelease.3 重構後由 <code>setRepeatable(b)</code> 取代；既有腳本照常執行。</p>
+    <p><code>static create(id, category): TickableSoundInstance</code> · <code>setSoundVolume(v): TickableSoundInstance</code> / <code>setSoundPitch(v): TickableSoundInstance</code>（1.0 為基準）· <code>setRepeatable(b): TickableSoundInstance</code> · <code>setLoopDelay(tick): TickableSoundInstance</code> · <code>setRelative(b): TickableSoundInstance</code>（跟隨玩家恆定音量）· <code>setPos(v): TickableSoundInstance</code>（循環聲音必須自己逐幀更新位置）· <code>isPlaying(): boolean</code>。播放由 <code>play(): TickableSoundInstance</code> / <code>play(delayTick): TickableSoundInstance</code> / <code>play(ctx): TickableSoundInstance</code> 驅動，<code>abort(): void</code> 可中途切斷（上游 v2.3.0-prerelease.3 重構）。循環實例務必在 <code>dispose</code> 裡 <code>stop</code>。</p>
+    <p><span class="pill warn">已棄用</span>：<code>setLoopable(b): TickableSoundInstance</code>——v2.3.0-prerelease.3 重構後由 <code>setRepeatable(b): TickableSoundInstance</code> 取代；既有腳本照常執行。</p>
     <p><strong>聲音類別</strong>：<code>MASTER</code> <code>BLOCKS</code> <code>MUSIC</code> <code>RECORDS</code> <code>WEATHER</code> <code>HOSTILE</code> <code>NEUTRAL</code> <code>PLAYERS</code> <code>AMBIENT</code> <code>VOICE</code>。</p>
 
     <h2 id="net">網路與背景</h2>
     <h3>Networking</h3>
     <p><code>static Networking.fetch(url, requestOption?): NetworkResponse&lt;DataReader&gt;</code>。<code>RequestOption</code> 是普通 JS 物件：<code>method</code>（預設 GET）、<code>connectTimeout</code> / <code>readTimeout</code>（毫秒）、<code>headers</code>（物件）、<code>body</code>（字串，自動帶 Content-Length）。</p>
-    <p><code>NetworkResponse</code>：<code>getResponseCode()</code> · <code>success()</code>（拿到回應即為真——判業務成功用 <code>ok()</code>，即 200–299）· <code>getData()</code>（失敗為 null）· <code>exception()</code> · <code>getHeaders()</code>。</p>
+    <p><code>NetworkResponse</code>：<code>getResponseCode(): int</code> · <code>success(): boolean</code>（拿到回應即為真——判業務成功用 <code>ok(): boolean</code>，即 200–299）· <code>getData(): DataReader?</code>（失敗為 null）· <code>exception(): Exception?</code>（請求途中拋出的例外，成功為 null） · <code>getHeaders(): Map&lt;String, List&lt;String&gt;?</code>（回應標頭，失敗為 null）。</p>
     <p>請求預設帶 <code>User-Agent: Joban Client Mod (https://jcm.joban.org)</code>，正常途徑改不掉（除非玩家關閉腳本限制）。網路請求放背景執行緒做（見下）。</p>
     <h3>BackgroundWorker</h3>
-    <p><code>static BackgroundWorker.submit(task)</code> 把 lambda 任務交給單執行緒背景執行器——別過度依賴，其他腳本也要用它；任務內部的例外要自己 try/catch。資源包重新載入時佇列清空、在跑任務被中斷，卡死也能自癒。</p>
+    <p><code>static BackgroundWorker.submit(task): void</code> 把 lambda 任務交給單執行緒背景執行器——別過度依賴，其他腳本也要用它；任務內部的例外要自己 try/catch。資源包重新載入時佇列清空、在跑任務被中斷，卡死也能自癒。</p>
     <pre><code class="lang-js">BackgroundWorker.submit(() =&gt; {
     let resp = Networking.fetch("https://example.com/data.json");
     if (resp.ok()) {
@@ -230,52 +230,52 @@
 });</code></pre>
 
     <h2 id="console">控制台</h2>
-    <p><code>print(...)</code> 與 <code>console.log(...)</code> 等價（NTE 遺產，隨便用）。Console API 對齊 Web 慣例但不含表格 / profile 類方法：</p>
-    <p><code>console.log / warn / error / debug(...)</code>（debug 僅除錯模式輸出）· <code>console.count(label="default")</code> / <code>countReset(label)</code>（計數器按標籤獨立）· <code>console.time(label)</code> / <code>timeLog(label)</code> / <code>timeEnd(label)</code>（計時器按標籤獨立）。佔位符插值不支援，模板字串夠用。</p>
+    <p><code>print(...): void</code> 與 <code>console.log(...): void</code> 等價（NTE 遺產，隨便用）。Console API 對齊 Web 慣例但不含表格 / profile 類方法：</p>
+    <p><code>console.log / warn / error / debug(...): void</code>（debug 僅除錯模式輸出）· <code>console.count(label="default"): void</code> / <code>countReset(label): void</code>（計數器按標籤獨立）· <code>console.time(label): void</code> / <code>timeLog(label): void</code> / <code>timeEnd(label): void</code>（計時器按標籤獨立）。佔位符插值不支援，模板字串夠用。</p>
 
     <h2 id="mtrdata">MTR 資料</h2>
     <h3>MTR.ClientConfig（玩家偏好）</h3>
-    <p><code>isChatAnnouncementEnabled()</code> · <code>isTtsAnnouncementEnabled()</code> · <code>shouldHideTranslucentParts()</code> · <code>getLanguageDisplay()</code>（<code>NORMAL</code> / <code>CJK_ONLY</code> / <code>NON_CJK_ONLY</code>）· <code>getDynamicTextureResolution()</code>（0–8）· <code>getVehicleOscillationMultiplier()</code>（×10 得百分比）· <code>getDefaultRail3D()</code> · <code>isCustomFontEnabled()</code>。</p>
+    <p><code>isChatAnnouncementEnabled(): boolean</code> · <code>isTtsAnnouncementEnabled(): boolean</code> · <code>shouldHideTranslucentParts(): boolean</code> · <code>getLanguageDisplay(): String</code>（<code>NORMAL</code> / <code>CJK_ONLY</code> / <code>NON_CJK_ONLY</code>）· <code>getDynamicTextureResolution(): int</code>（0–8）· <code>getVehicleOscillationMultiplier(): int</code>（×10 得百分比）· <code>getDefaultRail3D(): boolean</code> · <code>isCustomFontEnabled(): boolean</code>。</p>
     <h3>MTR.Data（用戶端已知資料）</h3>
     <p>MTR 4 只同步<strong>附近</strong>的資料——查不到遠處不奇怪，很多函式會傳回 <code>null</code>：</p>
     <table>
       <thead><tr><th>分組</th><th>函式</th></tr></thead>
       <tbody>
-        <tr><td>車站 / 車廠</td><td><code>findStation(pos)</code> · <code>getStation(id)</code> · <code>getKnownStations()</code>；<code>findDepot(pos)</code> · <code>getDepot(id)</code> · <code>getKnownDepots()</code></td></tr>
-        <tr><td>線路</td><td><code>getRoute(id)</code> · <code>getKnownRoutes()</code> · <code>getKnownRoutesPassingPlatform(platformId)</code></td></tr>
-        <tr><td>載具</td><td><code>getVehicle(vehicleId)</code> · <code>getPlayerMountedVehicle()</code> · <code>getKnownVehicles()</code> · <code>isPlayerMounted(id)</code> · <code>getVehicleMountDetail(): MountDetail</code>（<code>ridingCarIndex(): int</code>、相對車厢中心的 <code>pos(): Vector3f</code>，上游 v2.3.0-prerelease.3）</td></tr>
-        <tr><td>電梯</td><td><code>getLift(id)</code> · <code>getPlayerMountedLift()</code> · <code>getKnownLifts()</code> · <code>getLiftFloors(tscLift): List&lt;Floor&gt;</code>（TSC 電梯的樓層表，上游 v2.3.0-prerelease.3）</td></tr>
-        <tr><td>軌道</td><td><code>getRailFromPath(pathData)</code> · <code>getKnownRails()</code> · <code>isRailBlocked(hexId)</code> · <code>getKnownBlockedRails()</code> · <code>getBlockedSignalColors(hexId)</code> · <code>getConnectedRails(pathData, front, back, excludeSelf = false)</code> / <code>getConnectedRails(pos)</code>（與路徑端點 / 軌道節點位置相連的軌道，上游 v2.3.0-prerelease.3）</td></tr>
-        <tr><td>月台 / 側線</td><td><code>getPlatform(id)</code> · <code>getKnownPlatforms()</code> · <code>findNearbyPlatforms(pos, radius)</code>；<code>getSiding(id)</code> · <code>getKnownSidings()</code> · <code>findNearbySidings(pos, radius)</code></td></tr>
-        <tr><td>到站</td><td><code>getArrivals(platformId | platformIds[]): ArrivalEntries</code>——與 PIDS 腳本裡 <code>pids.arrivals()</code> 同物</td></tr>
+        <tr><td>車站 / 車廠</td><td><code>findStation(pos): Station?</code> · <code>getStation(id): Station?</code> · <code>getKnownStations(): List&lt;Station&gt;</code>；<code>findDepot(pos): Depot?</code> · <code>getDepot(id): Depot?</code> · <code>getKnownDepots(): List&lt;Depot&gt;</code></td></tr>
+        <tr><td>線路</td><td><code>getRoute(id): SimplifiedRoute?</code> · <code>getKnownRoutes(): List&lt;SimplifiedRoute&gt;</code> · <code>getKnownRoutesPassingPlatform(platformId): List&lt;SimplifiedRoute&gt;</code></td></tr>
+        <tr><td>載具</td><td><code>getVehicle(vehicleId): VehicleExtension?</code> · <code>getPlayerMountedVehicle(): VehicleExtension?</code> · <code>getKnownVehicles(): List&lt;VehicleExtension&gt;</code> · <code>isPlayerMounted(id): boolean</code> · <code>getVehicleMountDetail(): MountDetail</code>（<code>ridingCarIndex(): int</code>、相對車厢中心的 <code>pos(): Vector3f</code>，上游 v2.3.0-prerelease.3）</td></tr>
+        <tr><td>電梯</td><td><code>getLift(id): Lift?</code> · <code>getPlayerMountedLift(): Lift?</code> · <code>getKnownLifts(): List&lt;Lift&gt;</code> · <code>getLiftFloors(tscLift): List&lt;Floor&gt;</code>（TSC 電梯的樓層表，上游 v2.3.0-prerelease.3）</td></tr>
+        <tr><td>軌道</td><td><code>getRailFromPath(pathData): Rail</code> · <code>getKnownRails(): List&lt;Rail&gt;</code> · <code>isRailBlocked(hexId): boolean</code> · <code>getKnownBlockedRails(): List&lt;String&gt;</code> · <code>getBlockedSignalColors(hexId): List&lt;Long&gt;</code> · <code>getConnectedRails(pathData, front, back, excludeSelf = false): List&lt;Rail&gt;</code> / <code>getConnectedRails(pos): List&lt;Rail&gt;</code>（與路徑端點 / 軌道節點位置相連的軌道，上游 v2.3.0-prerelease.3）</td></tr>
+        <tr><td>月台 / 側線</td><td><code>getPlatform(id): Platform?</code> · <code>getKnownPlatforms(): List&lt;Platform&gt;</code> · <code>findNearbyPlatforms(pos, radius): List&lt;Platform&gt;</code>；<code>getSiding(id): Siding?</code> · <code>getKnownSidings(): List&lt;Siding&gt;</code> · <code>findNearbySidings(pos, radius): List&lt;Siding&gt;</code></td></tr>
+        <tr><td>到站</td><td><code>getArrivals(platformId | platformIds[]): ArrivalEntries</code>——與 PIDS 腳本裡 <code>pids.arrivals(): ArrivalEntries</code> 同物</td></tr>
       </tbody>
     </table>
     <p><code>MTRClientData</code> 是 MTR 內部資料類別的直通引用，僅作最後手段——它沒有穩定性承諾，跨版本可能變。</p>
 
     <h2 id="mc">Minecraft 環境</h2>
     <h3>MinecraftClient</h3>
-    <p><code>worldIsRaining()</code> · <code>worldIsThundering()</code> · <code>worldIsRainingAt(pos)</code> · <code>worldDayTime()</code> · <code>blockLightAt(pos)</code> · <code>skyLightAt(pos)</code> · <code>lightAt(pos)</code>（渲染用打包值）· <code>lightLevelAt(pos)</code> · <code>renderDistance()</code> · <code>localPlayer()</code> · <code>gamePaused()</code>（TSC 模擬不隨暫停停！）· <code>narrate(msg)</code> · <code>displayMessage(msg, actionBar)</code>（也收 <code>VanillaText</code>）· <code>spawnParticleInWorld(id, pos, velocity, alwaysSpawn=false)</code> · <code>getScoreboardScore(objective, player)</code> · <code>getWorldPlayers()</code> · <code>getCurrentWorldId()</code> · <code>getCameraMode()</code> · <code>getRedstoneLevel(pos)</code> · <code>getWorldBlockState(pos, stateName)</code>。</p>
+    <p><code>worldIsRaining(): boolean</code> · <code>worldIsThundering(): boolean</code> · <code>worldIsRainingAt(pos): boolean</code> · <code>worldDayTime(): int</code> · <code>blockLightAt(pos): int</code> · <code>skyLightAt(pos): int</code> · <code>lightAt(pos): int</code>（渲染用打包值）· <code>lightLevelAt(pos): int</code> · <code>renderDistance(): int</code> · <code>localPlayer(): PlayerEntity?</code> · <code>gamePaused(): boolean</code>（TSC 模擬不隨暫停停！）· <code>narrate(msg): void</code> · <code>displayMessage(msg, actionBar): void</code>（也收 <code>VanillaText</code>）· <code>spawnParticleInWorld(id, pos, velocity, alwaysSpawn=false): void</code> · <code>getScoreboardScore(objective, player): int</code> · <code>getWorldPlayers(): List&lt;PlayerEntity&gt;</code> · <code>getCurrentWorldId(): String</code> · <code>getCameraMode(): int</code>（1 = 第一人稱 / 2 = 第三人稱背後 / 3 = 第三人稱正面） · <code>getRedstoneLevel(pos): int</code> · <code>getWorldBlockState(pos, stateName): String?</code>。</p>
     <h3>VanillaText（原版富文字）</h3>
-    <p>建構聊天 / 覆蓋層用的原版文字元件：<code>literal(str)</code> · <code>translatable(key, ...)</code> · <code>append(other)</code> · <code>withBold()</code> · <code>withItalic()</code> · <code>withFont(id)</code> · <code>withColor(rgb | name)</code> · <code>clickToCopyText(str)</code> · <code>clickToOpenURL(url)</code> · <code>withHoverText(str | VanillaText)</code> · <code>getString()</code>（拿在地化結果）。</p>
+    <p>建構聊天 / 覆蓋層用的原版文字元件：<code>literal(str): VanillaText</code> · <code>translatable(key, ...): VanillaText</code> · <code>append(other): VanillaText</code> · <code>withBold(): VanillaText</code> · <code>withItalic(): VanillaText</code> · <code>withFont(id): VanillaText</code> · <code>withColor(rgb | name): VanillaText</code> · <code>clickToCopyText(str): VanillaText</code> · <code>clickToOpenURL(url): VanillaText</code> · <code>withHoverText(str | VanillaText): VanillaText</code> · <code>getString(): String</code>（拿在地化結果）。</p>
     <h3>VoxelShape（方塊輪廓）</h3>
-    <p>裝飾物自訂碰撞 / 輪廓用：<code>empty()</code> · <code>fullCube()</code> · <code>create(minX, minY, minZ, maxX, maxY, maxZ, facing?)</code>（單位 16 = 一格）· <code>combine(other)</code>；配合 <code>ctx.setOutlineShape(...)</code> / <code>ctx.setCollisionShape(...)</code>。</p>
+    <p>裝飾物自訂碰撞 / 輪廓用：<code>empty(): VoxelShape</code> · <code>fullCube(): VoxelShape</code> · <code>create(minX, minY, minZ, maxX, maxY, maxZ, facing?): VoxelShape</code>（單位 16 = 一格）· <code>combine(other): VoxelShape</code>；配合 <code>ctx.setOutlineShape(...): void</code> / <code>ctx.setCollisionShape(...): void</code>。</p>
     <h3>ItemStack / PlayerEntity</h3>
-    <p><code>ItemStack</code>：<code>itemId()</code> · <code>translationId()</code> · <code>empty()</code> · <code>count()</code>。<code>PlayerEntity</code>（通常來自 <code>MinecraftClient.localPlayer()</code> 或事件）：<code>uuid()</code> · <code>pos() / blockPos() / smoothPos() / velocity()</code> · <code>pitch() / yaw() / bodyYaw()</code> · <code>playerName() / displayName()</code> · <code>hasPermissionLevel(level)</code>（用戶端資訊，別當真）· <code>mainHandItem() / offHandItem() / activeItem() / isHoldingItem(id)</code> · <code>isSneaking() / isSprinting() / isSwimming() / isCreative() / isSpectator()</code>。</p>
+    <p><code>ItemStack</code>：<code>itemId(): String</code> · <code>translationId(): String</code> · <code>empty(): boolean</code> · <code>count(): int</code>。<code>PlayerEntity</code>（通常來自 <code>MinecraftClient.localPlayer(): PlayerEntity?</code> 或事件）：<code>uuid(): String</code> · <code>pos(): Vector3f / blockPos(): Vector3f / smoothPos(): Vector3f / velocity(): Vector3f</code> · <code>pitch(): float / yaw(): float / bodyYaw(): float</code> · <code>playerName(): String / displayName(): String</code> · <code>hasPermissionLevel(level): boolean</code>（用戶端資訊，別當真）· <code>mainHandItem(): ItemStack / offHandItem(): ItemStack / activeItem(): ItemStack / isHoldingItem(id): boolean</code> · <code>isSneaking(): boolean / isSprinting(): boolean / isSwimming(): boolean / isCreative(): boolean / isSpectator(): boolean</code>。</p>
 
     <h2 id="utils">工具類別</h2>
     <h3>DataReader（統一解碼）</h3>
     <p><code>Resources.read</code> / <code>Files.read</code> / <code>Networking.fetch</code> 都傳回它——位元組序列的解碼器：</p>
-    <p><code>asString(): String?</code>（UTF-8）· <code>asBufferedImage(): BufferedImage?</code> · <code>asFont(): Font?</code>（TTF/OTF；實作會在臨時目錄落檔案，磁碟吃緊可清 <code>+~JF</code> 開頭的殘留）· <code>asByteArray(): byte[]</code> · <code>openInputStream(callback)</code>（自動關閉串流）· <code>asInputStream()</code>（要自己關閉）。解碼失敗傳回 <code>null</code> 並在控制台報錯。</p>
+    <p><code>asString(): String?</code>（UTF-8）· <code>asBufferedImage(): BufferedImage?</code> · <code>asFont(): Font?</code>（TTF/OTF；實作會在臨時目錄落檔案，磁碟吃緊可清 <code>+~JF</code> 開頭的殘留）· <code>asByteArray(): byte[]</code> · <code>openInputStream(callback): void</code>（自動關閉串流）· <code>asInputStream(): InputStream</code>（要自己關閉）。解碼失敗傳回 <code>null</code> 並在控制台報錯。</p>
     <h3>其餘工具</h3>
     <table>
       <thead><tr><th>類別</th><th>要點</th></tr></thead>
       <tbody>
-        <tr><td><code>Timing</code></td><td><code>elapsed()</code>（遊戲執行秒數，暫停也走）· <code>delta()</code>（距上次 render 的秒差——按幀率縮放動畫全靠它）· <code>currentTimeMillis()</code> · <code>nanoTime()</code></td></tr>
-        <tr><td><code>TextUtil</code></td><td>拆解 MTR 的 <code>中文|English||附加</code> 命名格式：<code>getCjkParts</code> / <code>getNonCjkParts</code> / <code>getExtraParts</code> / <code>getNonExtraParts</code> / <code>getNonCjkAndExtraParts</code> / <code>isCjk</code> / <code>cycleString(src[, tick])</code></td></tr>
-        <tr><td><code>StateTracker</code></td><td>狀態變遷追蹤（避免「滿足條件就每幀播一次」）：<code>setState(value): boolean</code>（變化才真）· <code>stateNow()</code> / <code>stateLast()</code> / <code>stateNowDuration()</code> / <code>stateNowFirst()</code> · <code>changedTo(v)</code> / <code>changedFromTo(old, v)</code>；逐物件一份，存 <code>state</code></td></tr>
-        <tr><td><code>CycleTracker</code></td><td>按時間循環輪播：<code>new CycleTracker(["route", 5, "next", 5])</code> + <code>tick()</code> · <code>stateNow()</code> / <code>stateLast()</code> / <code>stateNowDuration()</code> / <code>stateNowFirst()</code></td></tr>
-        <tr><td><code>RateLimit</code></td><td>限頻：<code>new RateLimit(intervalSec)</code> + <code>if (rl.shouldUpdate()) { ... }</code>；<code>resetCoolDown()</code> 立即到點</td></tr>
-        <tr><td><code>Java</code></td><td>Java 互通作業幫手：<code>Java.newArray(class, length | dims)</code>、<code>Java.toArray(class, list)</code>——AWT 某些方法要真 Java 陣列</td></tr>
+        <tr><td><code>Timing</code></td><td><code>elapsed(): double</code>（遊戲執行秒數，暫停也走）· <code>delta(): double</code>（距上次 render 的秒差——按幀率縮放動畫全靠它）· <code>currentTimeMillis(): long</code> · <code>nanoTime(): long</code></td></tr>
+        <tr><td><code>TextUtil</code></td><td>拆解 MTR 的 <code>中文|English||附加</code> 命名格式：<code>getCjkParts(): String</code> / <code>getNonCjkParts(): String</code> / <code>getExtraParts(): String</code> / <code>getNonExtraParts(): String</code> / <code>getNonCjkAndExtraParts(): String</code> / <code>isCjk(): boolean</code> / <code>cycleString(src[, tick]): String</code></td></tr>
+        <tr><td><code>StateTracker</code></td><td>狀態變遷追蹤（避免「滿足條件就每幀播一次」）：<code>setState(value): boolean</code>（變化才真）· <code>stateNow(): Object?</code> / <code>stateLast(): Object?</code> / <code>stateNowDuration(): double</code> / <code>stateNowFirst(): boolean</code> · <code>changedTo(v): boolean</code> / <code>changedFromTo(old, v): boolean</code>；逐物件一份，存 <code>state</code></td></tr>
+        <tr><td><code>CycleTracker</code></td><td>按時間循環輪播：<code>new CycleTracker(["route", 5, "next", 5])</code> + <code>tick(): void</code> · <code>stateNow(): String</code> / <code>stateLast(): String</code> / <code>stateNowDuration(): double</code> / <code>stateNowFirst(): boolean</code></td></tr>
+        <tr><td><code>RateLimit</code></td><td>限頻：<code>new RateLimit(intervalSec)</code> + <code>rl.shouldUpdate(): boolean</code>；<code>resetCoolDown(): void</code> 立即到點</td></tr>
+        <tr><td><code>Java</code></td><td>Java 互通作業幫手：<code>Java.newArray(class, length | dims): Object</code>、<code>Java.toArray(class, list): Object</code>——AWT 某些方法要真 Java 陣列</td></tr>
       </tbody>
     </table>
 
@@ -287,7 +287,7 @@ include("./util/common.js");                                     // 相對目前
     <h3>腳本條目互引</h3>
     <p>同包內沒有內容引用的腳本條目預設拒絕載入（防漏寫 <code>scriptId</code>）；給腳本條目加 <code>"forceLoad": true</code> 可強制載入——跨包共享腳本條目、MTR 3 條目借 MTR 4 共享宣告時用，注意資源包載入順序（宣告方先載入）。</p>
     <h3>ANTE 相容類別</h3>
-    <p><code>SoundHelper</code>（ANTE 風格放音）、<code>TickableSound</code>、<code>GlobalRegister</code>、<code>ComponentUtil</code>（原版文字元件工具）與全域 <code>asJavaArray(list, class)</code> 自 v2.3 起可用，簽章與 ANTE 一致，方便 ANTE 內容遷移。</p>
+    <p><code>SoundHelper</code>（ANTE 風格放音）、<code>TickableSound</code>、<code>GlobalRegister</code>、<code>ComponentUtil</code>（原版文字元件工具）與全域 <code>asJavaArray(list, class): Object</code> 自 v2.3 起可用，簽章與 ANTE 一致，方便 ANTE 內容遷移。</p>
 
     <hr>
     <p>接下來：<a href="js-types.html">JS 腳本類型</a> —— 車輛 / 裝飾物 / 電梯 / PIDS 的專屬 API；<a href="js-yanyang.html">晏陽擴充 API</a> —— 本分支在 JS 之上增加的能力。</p>

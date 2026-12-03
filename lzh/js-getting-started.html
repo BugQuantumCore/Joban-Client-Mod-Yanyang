@@ -179,7 +179,7 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
     </table>
     <ul>
       <li><strong>非同步之行</strong>：運行期之回呼，行於專用後臺線程凡四之上（解析之期，仍在主線程）。勿以 <code>Thread.sleep</code> 或死循環佔其線程——同一腳本之條，恆繫於同一線程，他腳本或亦列於佇列之中。</li>
-      <li><strong>逐幀而不保其逐幀</strong>：<code>render</code> 以每幀一遭為則；前幀未竟，則不入焉。幀率起伏之際，勿設「每秒恆 N 遭」。須按真時而進之量，以 <code>Timing.delta()</code> 縮放之。</li>
+      <li><strong>逐幀而不保其逐幀</strong>：<code>render</code> 以每幀一遭為則；前幀未竟，則不入焉。幀率起伏之際，勿設「每秒恆 N 遭」。須按真時而進之量，以 <code>Timing.delta(): double</code> 縮放之。</li>
       <li><strong>運行之誤</strong>：日誌以 <code>[Scripting] Error executing script!</code> 起首而誌其誤，並指文件行號；既而全份腳本停四秒復試。遊戲之內，可啟<a href="#aids">除錯覆層</a>，逕於屏上觀其誤。</li>
       <li><strong>JS 線程無所保</strong>：諸回呼函數之外，彼此局部之變數不相見——跨呼共享之數據，納諸 <code>state</code>。</li>
     </ul>
@@ -192,7 +192,7 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
     <ul>
       <li><strong>腳本除錯之覆層</strong>：Mod Menu（Fabric）或模組配置之界面（Forge）→ JCM → Configure → 勾 <strong>Script debug mode</strong>。屏之左上，列每腳本之條與其實例；實例按其所費，藍者（如常）也，黃者（偏遲）也，紅者（遲甚）也。一遭逾五秒，則標為無應；更候五秒，則逕止之。按 <code>[</code> / <code>]</code>，於 [MTR] 與 [JCM] 二源之間切換焉。</li>
       <li><strong>疾速重載</strong>：除錯之式既啟，<kbd>Ctrl</kbd>+<kbd>R</kbd> 重載 MTR 側之腳（車輛 / 裝飾 / 電梯），<kbd>Shift</kbd>+<kbd>R</kbd> 重載 JCM 側之腳（PIDS 預設）——無須全然之 F3+T。三鍵所實繫者，「衝刺」「潛行」「JCM 重載」之鍵也，可於按鍵之設改之。</li>
-      <li><strong>日誌</strong>：<code>print(...)</code> 與 <code>console.log(...)</code> 出於遊戲之控制臺；解析期之誤，惟於聊天之欄示一句，其細務觀啟動器之 <code>logs/latest.log</code>。</li>
+      <li><strong>日誌</strong>：<code>print(...): void</code> 與 <code>console.log(...): void</code> 出於遊戲之控制臺；解析期之誤，惟於聊天之欄示一句，其細務觀啟動器之 <code>logs/latest.log</code>。</li>
       <li><strong>IDE 補全</strong>：VSCode 有第三方之擴 <em>MTR Scripting Tools</em>（Visual Studio Marketplace / Open VSX 可搜得之），為 JCM 腳本之類型供補全之能；有問，請告擴之作者。</li>
     </ul>
 
@@ -209,19 +209,19 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
     <h3>行為之層</h3>
     <ul>
       <li><strong>勿阻塞、勿死循環</strong>：無「少待而復行」之寫——計其時而置諸後續之回呼以行之；耗時之事（網路也，巨檔也），付諸 <code>BackgroundWorker</code>。死循環約十秒，則遭強止，依運行之誤而處之。</li>
-      <li><strong>內部 API 之疆界</strong>：本檔未書之法 / 欄，<code>MTRClientData</code> 內部之構，<code>VehicleWrapper.getMtrVehicle()</code> 以降深層之物，悉屬內部之實，版本之間或逕變焉；公開散布之資源包，勿依賴之。</li>
+      <li><strong>內部 API 之疆界</strong>：本檔未書之法 / 欄，<code>MTRClientData</code> 內部之構，<code>VehicleWrapper.getMtrVehicle(): VehicleExtension</code> 以降深層之物，悉屬內部之實，版本之間或逕變焉；公開散布之資源包，勿依賴之。</li>
       <li><strong>類之白單</strong>：預設惟放行此諸包——<code>com.lx862.jcm.mod.scripting</code>、<code>com.lx862.mtrscripting.util</code>、<code>com.lx862.mtrscripting.wrapper</code>、<code>java.lang</code>、<code>java.awt</code>、<code>java.text</code>、<code>java.math</code>、<code>java.util</code>、<code>java.time</code>、<code>javax.imageio</code>、<code>sun.java2d</code>、<code>sun.font</code>、<code>sun.awt</code>、<code>org.mtr</code>。玩家可於設置解之；然散布之包若須解其限，務於說明之中醒目告之。</li>
       <li><strong>state 之變數宜加前綴</strong>：多腳本得同懸一實例之上，<code>state</code> 乃共享者也——以 <code>state.myfx_ratelimit</code> 之屬為前綴，免其相撞。</li>
-      <li><strong>疾徐有預算</strong>：單幀 16 ms，視若足用；然玩家或同時行數十腳本之實例。逐幀重繪巨紋理之前，先算其總帳：一列八節，每節十屏，每幀全量 <code>upload()</code>，即紋理之搬凡八十遭——降解析度、跨門復用、降低更新之頻（<code>RateLimit</code>），皆正道也。客戶端之腳，得其「足矣」即止，勿求 1:1 之複刻。</li>
+      <li><strong>疾徐有預算</strong>：單幀 16 ms，視若足用；然玩家或同時行數十腳本之實例。逐幀重繪巨紋理之前，先算其總帳：一列八節，每節十屏，每幀全量 <code>upload(): void</code>，即紋理之搬凡八十遭——降解析度、跨門復用、降低更新之頻（<code>RateLimit</code>），皆正道也。客戶端之腳，得其「足矣」即止，勿求 1:1 之複刻。</li>
       <li><strong>腳本非安全之界</strong>：腳本純行於客戶端，人人得於本地改寫之——凡權限之判（如 <code>hasPermissionLevel</code>），皆莫能禦有心之人；勿恃之以為訪問之制。</li>
     </ul>
 
     <h2 id="compat">與 NTE / MTR 3 之淵源</h2>
     <p>JCM 腳本之體，受 <a href="https://modrinth.com/mod/mtr-nte" rel="noopener">Nemo Transit Expansion（NTE）</a>之啟，乃 NTE 腳本之能於 MTR 四代之上非官方之續也；同名等價之相容 API，存者甚夥（檔中標「已廢」者是也）。其異之要曰：</p>
     <ul>
-      <li>舊格之註冊，行如常；MTR 三代與四代雙棲之腳本，得以 <code>Resources.getAddonVersion("mtr")</code>（舊腳本之 <code>Resources.getMTRVersion()</code>）辨其版本而後分支。</li>
-      <li>NTE 之 <code>Vector3f</code> 運算，昔返 <code>void</code> 者，今返其自身，得鏈式而呼；<code>Resources.manager()</code> 於 MTR 四代返 <code>null</code>，相關之函亦受 <code>null</code> 焉。</li>
-      <li>ANTE 風格相容之類（<code>SoundHelper</code> / <code>TickableSound</code> / <code>GlobalRegister</code> / <code>ComponentUtil</code> / 全域 <code>asJavaArray()</code>）自 v2.3 而可用，法之簽名與 ANTE 一致。</li>
+      <li>舊格之註冊，行如常；MTR 三代與四代雙棲之腳本，得以 <code>Resources.getAddonVersion("mtr"): String</code>（舊腳本之 <code>Resources.getMTRVersion(): String</code>）辨其版本而後分支。</li>
+      <li>NTE 之 <code>Vector3f</code> 運算，昔返 <code>void</code> 者，今返其自身，得鏈式而呼；<code>Resources.manager(): Object?</code> 於 MTR 四代返 <code>null</code>，相關之函亦受 <code>null</code> 焉。</li>
+      <li>ANTE 風格相容之類（<code>SoundHelper</code> / <code>TickableSound</code> / <code>GlobalRegister</code> / <code>ComponentUtil</code> / 全域 <code>asJavaArray(): Object</code>）自 v2.3 而可用，法之簽名與 ANTE 一致。</li>
       <li>MTR 四代惟以<strong>鄰近</strong>之車站 / 線路數據同步於客戶端——腳本查不得遠處之數據，非 bug 也，乃刻意省其流也；車輛腳本數據獲取之三式，見 <a href="js-types.html#fetch">數據獲取之式</a>。</li>
     </ul>
 
