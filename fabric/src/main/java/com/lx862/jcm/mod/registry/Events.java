@@ -47,6 +47,15 @@ public class Events {
 
     public static void registerClient() {
         EventRegistryClient.registerStartClientTick(() -> {
+            /* Yanyang: consume the deferred post-reload script pipeline (set by
+               onClientReloadResource below) as soon as the resource reload is
+               actually over — the overlay being gone means the whole first
+               reload (or an F3+T reload) completed. Running it here keeps the
+               pipeline on the render thread and ahead of every other tick
+               consumer, but OUT of the reload itself. */
+            if (pendingPostReloadScriptPipeline && Minecraft.getInstance().getOverlay() == null) {
+                runPostReloadScriptPipeline();
+            }
             JCMClient.getMcMetaManager().tick();
             JCMScripting.tick();
             MTRContentScripting.tick();
@@ -133,7 +142,37 @@ public class Events {
         });
     }
 
+    /* Yanyang: on NeoForge, MTR-Yanyang runs its ENTIRE custom resource
+       reload (vehicle/sign/rail/object/lift scan, async parse drain, preload)
+       from the blocks.png TextureAtlasStitchedEvent — i.e. in the MIDDLE of
+       the first resource reload's apply phase, with every remaining atlas
+       and reload listener queued behind it. JCM's TAIL hook on that reload
+       used to re-parse every JS script and rediscover every C++ module
+       synchronously inside the same event, so the loading overlay (the red
+       Mojang screen) stayed frozen for the whole pipeline — and on large
+       modpacks the first class-loading of the pipeline's classes under
+       Sinytra Connector could freeze that window indefinitely (no log line
+       between MTR's "Loaded N lifts" and "[MTR Scripting via JCM] Loading
+       MTR scripts...", 2026-12-04 report). This flag defers the pipeline:
+       the reload itself now finishes first, and the pipeline runs on the
+       first client tick after the overlay is gone (title screen, before any
+       world can be joined). Fabric gets the same shape for F3+T: the
+       reload completes, scripts re-parse one tick later — still on the
+       render thread, still before the next frame is rendered. */
+    private static boolean pendingPostReloadScriptPipeline = false;
+
+    /** Set from the CustomResourceLoaderMixin TAIL hook on every MTR custom
+     *  resource reload; see {@link #pendingPostReloadScriptPipeline}. */
     public static void onClientReloadResource() {
+        pendingPostReloadScriptPipeline = true;
+    }
+
+    /** The actual post-reload script pipeline, previously run inline from
+     *  {@link #onClientReloadResource()}. Runs on the render thread via the
+     *  start-client-tick handler once the resource reload is over. */
+    private static void runPostReloadScriptPipeline() {
+        pendingPostReloadScriptPipeline = false;
+        com.lx862.jcm.mod.util.JCMLogger.info("[JCM] Resource reload finished — reloading JCM/MTR scripts (deferred off the reload hook)");
         com.lx862.jcm.mod.scripting.psd.PSDScriptRenderer.reset();
         /* Yanyang: reset the C++ script runtime BEFORE the JS side re-parses.
            Without this, F3+T kept every dlopen'd module running (an updated
