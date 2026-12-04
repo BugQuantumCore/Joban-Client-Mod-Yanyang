@@ -77,6 +77,7 @@
         <li><a href="#pids">PIDS 腳本</a></li>
         <li><a href="#psd">PSD 腳本（屏蔽門）</a></li>
         <li><a href="#displayhelper">DisplayHelper</a></li>
+        <li><a href="#tsc">TSC 物件（模擬核心）</a></li>
       </ol>
     </div>
 
@@ -93,6 +94,7 @@ function dispose(ctx, state, vehicle) { /* 退場：釋放紋理 */ }</code></pr
       <tbody>
         <tr><td><code>getCarRenderManager(carIndex): RenderManager?</code></td><td>取第 carIndex 節車廂的渲染管理器。基準 = 車廂中心、底面上方 1 m。非本項目掛的車傳回 null</td></tr>
         <tr><td><code>getCarBogieRenderManager(carIndex, bogieIndex): RenderManager?</code></td><td>轉向架渲染：基準相對第 bogieIndex 個轉向架（0 前 1 後；單轉向架車廂為 0）</td></tr>
+        <tr><td><code>drawConnModel(model, carIndex, matrices?): void</code></td><td>繪製 carIndex 車廂與下一節車廂之間的貫通道 / 連接器模型（接受 ModelJS 或 DynamicModelHolder）。</td></tr>
         <tr><td><code>getCarSoundManager(carIndex): SoundManager?</code></td><td>取車廂聲源（基準 = 車廂中心）</td></tr>
         <tr><td><code>playAnnSound(id, volume, pitch): void</code></td><td>播報站廣播——只在玩家<strong>乘坐本列</strong>時可聞，不定位</td></tr>
         <tr><td><code>getScriptEntryId(): String</code></td><td>腳本項目 id</td></tr>
@@ -174,6 +176,33 @@ function dispose(ctx, state, vehicle) { /* 退場：釋放紋理 */ }</code></pr
     </table>
     <p>返回 <code>{x, z}</code>（亦可 <code>[x, z]</code>，或單個數字 = 僅 Z 滑移；不返回 = 關閉位）。<code>x</code> / <code>z</code> 為<strong>模型空間像素</strong>偏移，加在部件關閉位置上，與 <code>doorXMultiplier</code> / <code>doorZMultiplier</code> 同一量綱；同一葉片在整列車每節車廂複用（與內置曲線一致）。鉤子在渲染執行緒同步執行——保持輕量；拋錯進入 4 秒失敗冷卻並按關閉位繪製。僅以 <code>door_animation_type</code> 引用的腳本不會再被驅動 <code>render()</code>（除非同時是 <code>scriptId</code>），其 <code>state</code> 與 <code>scriptId</code> 實例互相獨立。C++ 對應 <code>VehicleScript::door_animation</code>，見 <a href="js-to-cpp.html#vehicle">遷移篇</a>。</p>
 
+    
+    <h3>NTE 舊式取值名</h3>
+    <p>按 NTE / 上游示例寫成的腳本常使用 NTE 時代 <code>NTETrainWrapper</code> 的舊式取值名。它們在本 fork 中仍作為別名可用；每個舊名對應的現代 <code>VehicleWrapper</code> 成員如下：</p>
+    <table>
+      <thead><tr><th>NTETrainWrapper</th><th>VehicleWrapper</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>getAllPlatforms()</code></td><td><code>getStops()</code></td><td>車輛的全部停靠站。</td></tr>
+        <tr><td><code>getThisRoutePlatforms()</code></td><td><code>getThisRouteStops()</code></td><td>當前線路的停靠站。</td></tr>
+        <tr><td><code>getNextRoutePlatforms()</code></td><td><code>getNextRouteStops()</code></td><td>下一條線路的停靠站。</td></tr>
+        <tr><td><code>getAllPlatformsNextIndex()</code></td><td><code>getNextStopIndex(getStops())</code></td><td>下一停站在全部停靠站中的序號。</td></tr>
+        <tr><td><code>getThisRoutePlatformsNextIndex()</code></td><td><code>getNextStopIndex(getThisRouteStops())</code></td><td>下一停站在當前線路停靠站中的序號。</td></tr>
+        <tr><td><code>mtrTrain()</code></td><td><code>getMtrVehicle() / vehicle extension</code></td><td>底層的 MTR VehicleExtension（原始模擬物件）。</td></tr>
+        <tr><td><code>path()</code></td><td><code>getPathData()</code></td><td>車輛的路徑分段。</td></tr>
+        <tr><td><code>railProgress()</code></td><td><code>getRailProgress()</code></td><td>軌道進度（米）。</td></tr>
+        <tr><td><code>speed()</code></td><td><code>getSpeedMs()</code></td><td>速度（米/毫秒，×1000 即米/秒）。</td></tr>
+        <tr><td><code>siding()</code></td><td><code>getSiding()</code></td><td>所屬側線。</td></tr>
+        <tr><td><code>transportMode()</code></td><td><code>getTransportMode()</code></td><td>交通運輸模式。</td></tr>
+        <tr><td><code>trainCars()</code></td><td><code>getCarCount()</code></td><td>編組數量。</td></tr>
+        <tr><td><code>trainTypeId()</code></td><td><code>getVehicleId(0)</code></td><td>首節車廂的資源包車輛 id。</td></tr>
+        <tr><td><code>spacing()</code></td><td><code>—</code></td><td>車廂中心間距；請改由車廂長度推算。</td></tr>
+        <tr><td><code>accelerationConstant()</code></td><td><code>getServiceAcceleration()</code></td><td>側線配置的加速度。</td></tr>
+        <tr><td><code>manualAllowed()</code></td><td><code>isManualAllowed()</code></td><td>是否允許手動駕駛。</td></tr>
+        <tr><td><code>manualToAutomaticTime()</code></td><td><code>getManualToAutomaticTime()</code></td><td>手動駕駛恢復為自動的時限。</td></tr>
+        <tr><td><code>shouldRenderDetail()</code></td><td><code>isRendered()</code></td><td>車輛是否正在渲染（未被剔除）。</td></tr>
+      </tbody>
+    </table>
+
     <h2 id="fetch">車輛資料獲取模式</h2>
     <p>MTR 4 只同步附近資料，而車輛腳本往往要整趟路線的車站名。JCM 的三級模式（<code>dataFetchMode</code> 欄位）：</p>
     <table>
@@ -186,7 +215,7 @@ function dispose(ctx, state, vehicle) { /* 退場：釋放紋理 */ }</code></pr
     </table>
 
     <h2 id="eyecandy">裝飾物腳本</h2>
-    <p>掛在 MTR 裝飾物（Decoration Object）模型項目上：資源包裏選取該模型的裝飾物方塊被渲染時腳本開始工作。註冊用 <code>objects</code> + <code>objectScripts</code>（MTR 3 舊格式寫在 <code>eyecandy.json</code>），內容項目上 <code>isScriptControlled: true</code> 可隱藏原模型把畫面全交給腳本。</p>
+    <p>掛在 MTR 裝飾物（Decoration Object）模型項目上：資源包裏選取該模型的裝飾物方塊被渲染時腳本開始工作。註冊用 <code>objects</code> + <code>objectScripts</code>（MTR 3 舊格式寫在 <code>eyecandy.json</code>），內容項目上 <code>isScriptControlled: true</code> 可隱藏原模型把畫面全交給腳本。 <code>eyecandy.getTranslateX(): float / getTranslateY(): float / getTranslateZ(): float</code> 與 <code>getRotateX(): float / getRotateY(): float / getRotateZ(): float</code> 返回配置的平移 / 旋轉（與方塊模型變換所用的值相同），<code>getTransformPosVector3f(): Vector3f</code> 返回應用該變換後的世界位置，<code>getWorldPosVector3f(): Vector3f</code> 返回方塊的世界位置（Vector3f）。</p>
     <p>三個回呼：<code>ctx</code> 是 <code>EyeCandyScriptContext</code>，<code>eyecandy</code> 是 <code>EyecandyWrapper</code>。</p>
     <h3>EyeCandyScriptContext（ctx）</h3>
     <table>
@@ -361,6 +390,269 @@ function dispose(ctx, state, vehicle) {
       <li>上載放 <code>RateLimit</code> 裏、畫模型放外面——模型必須每幀提交。</li>
     </ul>
 
+    
+    <h2 id="tsc">TSC（運輸模擬核心）物件</h2>
+    <p>MTR 4 的模擬後端——運輸模擬核心（TSC）——可經由包裝物件暴露的原始物件在腳本中存取（<code>getMtrVehicle()</code>、<code>getSiding()</code>、<code>getPathData()</code>、到站條目等）。下表列出這些類型的常用成員，與上游 JCM 開發文件對齊；表中即 TSC 的原生名稱，可直接在原始物件上調用。長整型 id 以 JavaScript 數值表示；位置均為方塊位置（整數座標）。</p>
+    <h3>Siding</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Siding.getName(): String</code></td><td>側線的名稱 / 編號。</td></tr>
+        <tr><td><code>Siding.getHexId(): String</code></td><td>以十六進制字串表示的 id。</td></tr>
+        <tr><td><code>Siding.getId(): long</code></td><td>id。</td></tr>
+        <tr><td><code>Siding.getRailLength(): double</code></td><td>軌道長度（米）。</td></tr>
+        <tr><td><code>Siding.getDepotName(): String</code></td><td>所屬車廠名稱；無車廠資料引用時為空字串。</td></tr>
+        <tr><td><code>Siding.getEarlyVehicleIncreaseDwellTime(): boolean</code></td><td>早到車輛是否延長停站時間。</td></tr>
+        <tr><td><code>Siding.getMaxVehicles(): int</code></td><td>最多容納車輛數；0 表示不限。</td></tr>
+        <tr><td><code>Siding.getIsUnlimited(): boolean</code></td><td>是否不限車輛數（等價於 getMaxVehicles() == 0）。</td></tr>
+        <tr><td><code>Siding.getDelayedVehicleSpeedIncreasePercentage(): int</code></td><td>晚點車輛提速的百分比（整數）。</td></tr>
+        <tr><td><code>Siding.getDelayedVehicleReduceDwellTimePercentage(): int</code></td><td>晚點車輛縮短停站時間的百分比（整數）。</td></tr>
+        <tr><td><code>Siding.getMidPosition(): Position</code></td><td>側線軌道中點的位置。</td></tr>
+        <tr><td><code>Siding.containsPos(pos: Position): boolean</code></td><td>pos 是否為軌道的起點或終點。</td></tr>
+      </tbody>
+    </table>
+    <h3>Platform</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Platform.routes: ObjectAVLTreeSet&lt;Route&gt;</code></td><td>經停本站台的線路（有序集合）。</td></tr>
+        <tr><td><code>Platform.routeColors: IntAVLTreeSet</code></td><td>經停本站台的全部線路顏色。</td></tr>
+        <tr><td><code>Platform.getName(): String</code></td><td>站台名稱 / 編號。</td></tr>
+        <tr><td><code>Platform.getHexId(): String</code></td><td>以十六進制字串表示的 id。</td></tr>
+        <tr><td><code>Platform.getId(): long</code></td><td>id。</td></tr>
+        <tr><td><code>Platform.getDwellTime(): long</code></td><td>站台停站時間（毫秒）。</td></tr>
+        <tr><td><code>Platform.getMidPosition(): Position</code></td><td>站台軌道中點的位置。</td></tr>
+        <tr><td><code>Platform.containsPos(pos: Position): boolean</code></td><td>pos 是否為軌道的起點或終點。</td></tr>
+      </tbody>
+    </table>
+    <h3>Station</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Station.getHexId(): String</code></td><td>以十六進制字串表示的 id。</td></tr>
+        <tr><td><code>Station.getId(): long</code></td><td>id。</td></tr>
+        <tr><td><code>Station.getName(): String</code></td><td>車站名稱。</td></tr>
+        <tr><td><code>Station.getColor(): int</code></td><td>車站的 RGB 顏色。</td></tr>
+        <tr><td><code>Station.getColorHex(): String</code></td><td>以十六進制字串表示的 RGB 顏色。</td></tr>
+        <tr><td><code>Station.getZone1(): long / getZone2(): long / getZone3(): long</code></td><td>車站的票務分區 1 / 2 / 3。</td></tr>
+        <tr><td><code>Station.getMinX(): long / getMinY(): long / getMinZ(): long</code></td><td>車站區域的最小 X / Y / Z。</td></tr>
+        <tr><td><code>Station.getMaxX(): long / getMaxY(): long / getMaxZ(): long</code></td><td>車站區域的最大 X / Y / Z。</td></tr>
+        <tr><td><code>Station.inArea(pos: Position): boolean</code></td><td>pos 是否位於車站區域內。</td></tr>
+        <tr><td><code>Station.isTransportMode(mode: TransportMode): boolean</code></td><td>mode 是否與車站的交通運輸模式相同。</td></tr>
+        <tr><td><code>Station.getCenter(): Position</code></td><td>車站區域的中心點。</td></tr>
+        <tr><td><code>Station.getExits(): List&lt;StationExit&gt;</code></td><td>車站出口列表（見 StationExit）。</td></tr>
+      </tbody>
+    </table>
+    <h3>StationExit</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>StationExit.getName(): String</code></td><td>出口名稱（出口字母）。</td></tr>
+        <tr><td><code>StationExit.getDestinations(): List&lt;String&gt;</code></td><td>出口指向的目的地列表；第一項即 MTR 鐵路標識所顯示者。</td></tr>
+      </tbody>
+    </table>
+    <h3>TransportMode</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>static TransportMode.TRAIN: TransportMode</code></td><td>軌道運輸。</td></tr>
+        <tr><td><code>static TransportMode.BOAT: TransportMode</code></td><td>船運。</td></tr>
+        <tr><td><code>static TransportMode.CABLE_CAR: TransportMode</code></td><td>纜車運輸。</td></tr>
+        <tr><td><code>static TransportMode.AIRPLANE: TransportMode</code></td><td>航空運輸。</td></tr>
+        <tr><td><code>TransportMode.maxLength: int</code></td><td>該運輸方式允許的最大車輛長度。</td></tr>
+      </tbody>
+    </table>
+    <h3>Depot</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Depot.getHexId(): String</code></td><td>以十六進制字串表示的 id。</td></tr>
+        <tr><td><code>Depot.getId(): long</code></td><td>id。</td></tr>
+        <tr><td><code>Depot.getName(): String</code></td><td>車廠名稱。</td></tr>
+        <tr><td><code>Depot.getColor(): int</code></td><td>車廠的 RGB 顏色。</td></tr>
+        <tr><td><code>Depot.getColorHex(): String</code></td><td>以十六進制字串表示的 RGB 顏色。</td></tr>
+        <tr><td><code>Depot.getRouteIds(): List&lt;Long&gt;</code></td><td>分配給本車廠的線路 id。</td></tr>
+        <tr><td><code>Depot.getLastGeneratedMillis(): long</code></td><td>上次成功生成路徑的時間戳（毫秒）。</td></tr>
+        <tr><td><code>Depot.getRepeatInfinitely(): boolean</code></td><td>車廠是否循環執行發車指令。</td></tr>
+        <tr><td><code>Depot.getUseRealTime(): boolean</code></td><td>車廠是否使用實時時刻表而非 Minecraft 時間。</td></tr>
+        <tr><td><code>Depot.getRealTimeDepartures(): List&lt;Long&gt;</code></td><td>分配的發車時刻（僅實時時刻表）。</td></tr>
+        <tr><td><code>Depot.getMinX(): long / getMinY(): long / getMinZ(): long</code></td><td>車廠區域的最小 X / Y / Z。</td></tr>
+        <tr><td><code>Depot.getMaxX(): long / getMaxY(): long / getMaxZ(): long</code></td><td>車廠區域的最大 X / Y / Z。</td></tr>
+        <tr><td><code>Depot.inArea(pos: Position): boolean</code></td><td>pos 是否位於車廠區域內。</td></tr>
+        <tr><td><code>Depot.isTransportMode(mode: TransportMode): boolean</code></td><td>mode 是否與車廠的交通運輸模式相同。</td></tr>
+        <tr><td><code>Depot.getCenter(): Position</code></td><td>車廠區域的中心點。</td></tr>
+      </tbody>
+    </table>
+    <h3>SimplifiedRoute</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>SimplifiedRoute.getName(): String</code></td><td>線路名稱。</td></tr>
+        <tr><td><code>SimplifiedRoute.getId(): long</code></td><td>線路 id。</td></tr>
+        <tr><td><code>SimplifiedRoute.getColor(): int</code></td><td>線路的 RGB 顏色。</td></tr>
+        <tr><td><code>SimplifiedRoute.getCircularState(): Route.CircularState</code></td><td>線路的環線狀態。</td></tr>
+        <tr><td><code>SimplifiedRoute.getPlatforms(): List&lt;SimplifiedRoutePlatform&gt;</code></td><td>線路的全部停靠站（有序）。</td></tr>
+        <tr><td><code>SimplifiedRoute.getPlatformIndex(platformId: long): int</code></td><td>platformId 在線路中首次出現的序號；不存在時為 -1。</td></tr>
+      </tbody>
+    </table>
+    <h3>SimplifiedRoutePlatform</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>SimplifiedRoutePlatform.getPlatformId(): long</code></td><td>站台 id。</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getStationId(): long</code></td><td>所屬車站區域的 id。</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getStationName(): String</code></td><td>所屬車站區域的名稱。</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getDestination(): String</code></td><td>本站在該線路中的目的地字樣。</td></tr>
+      </tbody>
+    </table>
+    <h3>Route.CircularState</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>static CircularState.NONE: CircularState</code></td><td>非環線。</td></tr>
+        <tr><td><code>static CircularState.CLOCKWISE: CircularState</code></td><td>順時針環線。</td></tr>
+        <tr><td><code>static CircularState.ANTICLOCKWISE: CircularState</code></td><td>逆時針環線。</td></tr>
+      </tbody>
+    </table>
+    <h3>Vehicle (TSC side)</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Vehicle.vehicleExtraData: VehicleExtraData</code></td><td>車輛的實時運營資料（目標速度、停站序號等）；見 VehicleExtraData。</td></tr>
+      </tbody>
+    </table>
+    <h3>VehicleExtraData</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>VehicleExtraData.getDepotId(): long</code></td><td>車輛所屬側線所在車廠的 id。</td></tr>
+        <tr><td><code>VehicleExtraData.getSidingId(): long</code></td><td>車輛所屬側線的 id。</td></tr>
+        <tr><td><code>VehicleExtraData.getStopIndex(): int</code></td><td>沿路徑的下一停站序號。</td></tr>
+        <tr><td><code>VehicleExtraData.getIsTerminating(): boolean</code></td><td>是否已到達或越過終點站。</td></tr>
+        <tr><td><code>VehicleExtraData.getStoppingPoint(): double</code></td><td>預計停車的絕對軌道進度。</td></tr>
+        <tr><td><code>VehicleExtraData.getSpeedTarget(): double</code></td><td>目標速度（米/毫秒，×1000 即米/秒）；進站停車時為 -1。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteId(): long</code></td><td>上一停靠站的線路 id；無則返回 0。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteColor(): int</code></td><td>上一停靠站的線路顏色（RGB）；無則返回 0。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteName(): String</code></td><td>上一停靠站的線路名稱；無則返回空字串。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteNumber(): String</code></td><td>上一停靠站的線路編號（即 MTR 3 的 lightRailRouteNumber）；未設定時為空字串。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteCircularState(): Route.CircularState</code></td><td>上一線路的環線狀態；無則返回 NONE。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteType(): RouteType</code></td><td>上一停靠站的線路類型；無則返回 NORMAL。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteDestination(): String</code></td><td>上一停靠站的目的地；無則返回空字串。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousPlatformId(): long</code></td><td>上一停靠站的站台 id；無則返回 0。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousStationId(): long</code></td><td>上一停靠站的車站 id；無則返回 0。</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousStationName(): String</code></td><td>上一停靠站的車站名稱；無則返回空字串。</td></tr>
+      </tbody>
+    </table>
+    <h3>Lift (TSC side)</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Lift.getHeight(): double / getWidth(): double / getDepth(): double</code></td><td>配置的高 / 寬 / 深（米）。</td></tr>
+        <tr><td><code>Lift.getOffsetX(): double / getOffsetY(): double / getOffsetZ(): double</code></td><td>配置的偏移（米）。</td></tr>
+        <tr><td><code>Lift.getIsDoubleSided(): boolean</code></td><td>電梯是否兩側有門。</td></tr>
+        <tr><td><code>Lift.getStyles(): String</code></td><td>電梯的樣式 id（貼圖）。</td></tr>
+        <tr><td><code>Lift.getAngle(): Angle</code></td><td>電梯的旋轉角度。</td></tr>
+        <tr><td><code>Lift.getDoorValue(): float</code></td><td>開門程度，0（關閉）至 1（打開）。</td></tr>
+      </tbody>
+    </table>
+    <h3>RouteType</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>static RouteType.NORMAL: RouteType</code></td><td>普通重軌線路。</td></tr>
+        <tr><td><code>static RouteType.LIGHT_RAIL: RouteType</code></td><td>輕軌線路。</td></tr>
+        <tr><td><code>static RouteType.HIGH_SPEED: RouteType</code></td><td>高速線路。</td></tr>
+      </tbody>
+    </table>
+    <h3>PathData</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>PathData.getStartDistance(): double</code></td><td>路徑起點距離；可與車輛的 railProgress 比較。</td></tr>
+        <tr><td><code>PathData.getEndDistance(): double</code></td><td>路徑終點距離；可與車輛的 railProgress 比較。</td></tr>
+        <tr><td><code>PathData.getRail(): Rail</code></td><td>本路徑所在的軌道。</td></tr>
+        <tr><td><code>PathData.getOrderedPosition1(): Position</code></td><td>世界中的起點位置。</td></tr>
+        <tr><td><code>PathData.getOrderedPosition2(): Position</code></td><td>世界中的終點位置。</td></tr>
+        <tr><td><code>PathData.isSameRail(other: PathData): boolean</code></td><td>other 是否為同一路徑（起終點相同）。</td></tr>
+        <tr><td><code>PathData.isOppositeRail(other: PathData): boolean</code></td><td>other 是否為本路徑的反向（如折返路徑）。</td></tr>
+        <tr><td><code>PathData.getSpeedLimitKilometersPerHour(): long</code></td><td>本軌道限速（km/h）。</td></tr>
+        <tr><td><code>PathData.getRailLength(): double</code></td><td>路徑長度（米）。</td></tr>
+        <tr><td><code>PathData.isDescending(): boolean</code></td><td>終點是否低於起點。</td></tr>
+        <tr><td><code>PathData.getDwellTime(): long</code></td><td>停站時間（毫秒）；大於 0 表示車輛應停車開門。</td></tr>
+      </tbody>
+    </table>
+    <h3>Rail</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Rail.getTransportMode(): TransportMode</code></td><td>本軌道對應的交通運輸模式。</td></tr>
+        <tr><td><code>Rail.getStyles(): List&lt;String&gt;</code></td><td>本軌道應用的軌道模型 id（樣式）。</td></tr>
+        <tr><td><code>Rail.canAccelerate(): boolean</code></td><td>列車是否可加速至本軌道限速；站台軌與折返軌為 false。</td></tr>
+      </tbody>
+    </table>
+    <h3>ArrivalResponse</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>ArrivalResponse.getDestination(): String</code></td><td>到站條目的目的地名稱（終點站或自定義目的地字樣）。</td></tr>
+        <tr><td><code>ArrivalResponse.getArrival(): long</code></td><td>到達的時刻戳（毫秒）；new Date(value) 可得 JS Date。</td></tr>
+        <tr><td><code>ArrivalResponse.getDeparture(): long</code></td><td>發車的時刻戳（毫秒）；new Date(value) 可得 JS Date。</td></tr>
+        <tr><td><code>ArrivalResponse.getDeviation(): long</code></td><td>相對時刻表的偏差：正為晚點，負為早到。</td></tr>
+        <tr><td><code>ArrivalResponse.getRealtime(): boolean</code></td><td>是否為實時估算（車輛運行中）而非計劃時刻。</td></tr>
+        <tr><td><code>ArrivalResponse.getDepartureIndex(): long</code></td><td>車輛的發車序號（每條側線每次計劃發車遞增）。</td></tr>
+        <tr><td><code>ArrivalResponse.getIsTerminating(): boolean</code></td><td>車輛是否在本站台終到。</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteId(): long</code></td><td>車輛所運行線路的 id。</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteName(): String</code></td><td>車輛所運行線路的名稱。</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteNumber(): String</code></td><td>線路編號字樣；未設定時為空字串。</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteColor(): int</code></td><td>車輛所運行線路的顏色。</td></tr>
+        <tr><td><code>ArrivalResponse.getCircularState(): Route.CircularState</code></td><td>車輛所運行線路的環線狀態。</td></tr>
+        <tr><td><code>ArrivalResponse.getPlatformId(): long</code></td><td>車輛將到達站台的 id。</td></tr>
+        <tr><td><code>ArrivalResponse.getPlatformName(): String</code></td><td>車輛將到達站台的名稱。</td></tr>
+        <tr><td><code>ArrivalResponse.getCarCount(): int</code></td><td>車輛的編組數量。</td></tr>
+        <tr><td><code>ArrivalResponse.iterateCarDetails(consumer: Consumer&lt;CarDetails&gt;): void</code></td><td>對車輛每節車廂的 CarDetails 調用 consumer。</td></tr>
+      </tbody>
+    </table>
+    <h3>CarDetails</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>CarDetails.getVehicleId(): String</code></td><td>車廂的車輛 id（資源包中定義）。</td></tr>
+        <tr><td><code>CarDetails.getOccupancy(): double</code></td><td>佔位值，恆為 0；MTR 4.1 已移除——請勿使用。</td></tr>
+      </tbody>
+    </table>
+    <h3>Angle</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>static Angle.E / SEE / SE / SSE / S / SSW / SW / SWW / W / NWW / NW / NNW / N / NNE / NE / NEE</code></td><td>16 個方位角，步進 22.5°（東 = 0°，南 = 90°，西 = 180°，北 = 270°）。</td></tr>
+        <tr><td><code>Angle.angleDegrees</code></td><td>方位角（度），歸一化到 [-180, 180)。</td></tr>
+        <tr><td><code>Angle.angleRadians</code></td><td>angleDegrees 的弧度值。</td></tr>
+      </tbody>
+    </table>
+    <h3>Vector</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>Vector.x(): double / y(): double / z(): double</code></td><td>x / y / z 分量。</td></tr>
+        <tr><td><code>Vector.multiply(x: double, y: double, z: double): Vector / multiply(vec: Vector): Vector</code></td><td>返回乘以給定係數 / 向量的新向量。</td></tr>
+        <tr><td><code>Vector.rotateX(angle: double): Vector / rotateY(angle: double): Vector / rotateZ(angle: double): Vector</code></td><td>返回繞給定軸旋轉後的新向量。</td></tr>
+        <tr><td><code>Vector.distanceTo(vec: Vector): double</code></td><td>與 vec 的距離（米）。</td></tr>
+        <tr><td><code>Vector.normalize(): Vector</code></td><td>返回歸一化的新向量。</td></tr>
+        <tr><td><code>static Vector.getAverage(vec1: Vector, vec2: Vector): Vector</code></td><td>返回 vec1 與 vec2 的平均位置。</td></tr>
+      </tbody>
+    </table>
+    <h3>Position</h3>
+    <table>
+      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>new Position(x: long, y: long, z: long)</code></td><td>以整數座標構造位置。</td></tr>
+        <tr><td><code>new Position(railPosition: Vector)</code></td><td>由 Vector 構造位置（向下取整）。</td></tr>
+        <tr><td><code>Position.getX(): long / getY(): long / getZ(): long</code></td><td>x / y / z 座標。</td></tr>
+        <tr><td><code>Position.offset(offsetX: long, offsetY: long, offsetZ: long): Position / offset(pos: Position): Position</code></td><td>返回加上偏移後的副本。</td></tr>
+        <tr><td><code>Position.manhattanDistance(pos: Position): long</code></td><td>與 pos 的曼哈頓距離。</td></tr>
+        <tr><td><code>static Position.getMin(pos1: Position?, pos2: Position?): Position / getMax(pos1: Position?, pos2: Position?): Position</code></td><td>逐軸取兩位置的最小 / 最大值；某一參數為 null 時返回另一個。</td></tr>
+      </tbody>
+    </table>
     <hr>
     <p>接下來：<a href="js-yanyang.html">晏陽擴展 API</a> —— 混合 JS+C++ 項目、開門方向記憶、交通類型細分與直寫像素上載。</p>
   </article>

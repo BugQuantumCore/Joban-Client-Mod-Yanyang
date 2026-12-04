@@ -129,24 +129,20 @@
     </table>
 
     <h3>Car（車廂）</h3>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>length()</code> / <code>width()</code></td><td>車廂長度 / 寬度</td></tr>
-        <tr><td><code>left_door_open()</code> / <code>right_door_open()</code></td><td>左右門是否完全打開</td></tr>
-        <tr><td><code>rendered()</code></td><td>該廂本幀經剔除後是否仍可見</td></tr>
-        <tr><td><code>vehicle_type()</code></td><td>車廂類型 id（如 <code>mtr_custom_train_demo_cab_1</code>）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>length()</code> / <code>width()</code></td><td><code>float</code></td><td>車廂長度 / 寬度</td></tr>
+        <tr><td><code>left_door_open()</code> / <code>right_door_open()</code></td><td><code>bool</code></td><td>左右門是否完全打開</td></tr>
+        <tr><td><code>rendered()</code></td><td><code>bool</code></td><td>該廂本幀經剔除後是否仍可見</td></tr>
+        <tr><td><code>vehicle_type()</code></td><td><code>StrView</code></td><td>車廂類型 id（如 <code>mtr_custom_train_demo_cab_1</code>）</td></tr>
+      </tbody></table>
 
     <h3>StopList</h3>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>size()</code> / <code>empty()</code> / <code>at(i)</code> / <code>operator[](i)</code></td><td>容量與隨機存取（越界擲出例外）</td></tr>
-        <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td>按軌道進度推算下一站；目前路線清單請直接用 <code>Vehicle::next_stop_index()</code>（宿主已預先計算）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>size()</code> / <code>empty()</code> / <code>at(i)</code> / <code>operator[](i)</code></td><td><code>int32_t</code> / <code>bool</code> / <code>Stop</code> / <code>Stop</code></td><td>容量與隨機存取（越界擲出例外）</td></tr>
+        <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td><code>int32_t</code></td><td>按軌道進度推算下一站；目前路線清單請直接用 <code>Vehicle::next_stop_index()</code>（宿主已預先計算）</td></tr>
+      </tbody></table>
 
     <h3 id="doorleaf">DoorLeaf（車門葉片，ABI 17）</h3>
     <p>僅在腳本被車輛的 <code>door_animation_type</code> 引用時，<code>VehicleContext::door_leaf(i)</code> 才會返回葉片（見 <a href="script-model.html#doorhook">腳本模型</a>）。葉片 = 一個車門部件在某位置定義下的繪製記錄，整列車每節車廂複用。</p>
@@ -169,23 +165,21 @@
 
     <h2 id="stop">Stop / 轉乘 / 出口</h2>
     <p><code>mtr::Stop</code> 對應 JS 的 <code>VehicleWrapper.Stop</code>：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>name()</code></td><td>站名</td></tr>
-        <tr><td><code>destination_name()</code></td><td>該月台的終點站顯示名稱</td></tr>
-        <tr><td><code>has_custom_destination()</code> / <code>custom_destination()</code></td><td>自訂終點站（未設定時 JS 傳回 null，C++ 用 <code>has_custom_destination()</code> 判斷是否為空）</td></tr>
-        <tr><td><code>distance()</code></td><td>軌道進度（不可用時為 -1）</td></tr>
-        <tr><td><code>dwell_time_millis()</code></td><td>該站停站時間</td></tr>
-        <tr><td><code>route_id()</code> / <code>station_id()</code> / <code>platform_id()</code></td><td>路線 / 車站 / 月台 id（64 位）</td></tr>
-        <tr><td><code>is_route_switchover()</code></td><td>是否路線切換站</td></tr>
-        <tr><td><code>route_circular_state()</code></td><td>該站所屬路線的環狀線狀態（區分跨線後的方向變化）</td></tr>
-        <tr><td><code>interchange_count()</code> / <code>interchange(i)</code></td><td>轉乘資訊：每項含 <code>color</code>（ARGB）、<code>name</code>（路線名）、<code>getTransportMode()</code>、<code>getTransportType()</code></td></tr>
-        <tr><td><code>exit_count()</code> / <code>exit(i)</code></td><td>車站出口：每項含 <code>name</code>（出口字母，如 <code>"A"</code>）與 <code>destination(j)</code>（地標字串清單）</td></tr>
-        <tr><td><code>stopStatus()</code> / <code>getStopStatus()</code></td><td>停靠狀態（ABI 14，方速暫緩開通模型）：<code>NORMAL</code> / <code>"normal"</code>、<code>DISABLED</code> / <code>"disabled"</code>（車站暫緩開通或月台被劃線——列車越行通過）、<code>SKIPPED</code> / <code>"skipped"</code>（列車行經越行軌）。快照欄位為原 <code>_pad0[2]</code> 升格，無方速時恆為 normal</td></tr>
-        <tr><td><code>isStationDeferred()</code> / <code>isDeferredStop()</code></td><td>車站級暫緩開通標記 / 顯示便捷方法（<code>stopStatus() != NORMAL || isStationDeferred()</code>——方速自身顯示劃線判定的同一裁決，「把這一站劃線」）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>name()</code></td><td><code>StrView</code></td><td>站名</td></tr>
+        <tr><td><code>destination_name()</code></td><td><code>StrView</code></td><td>該月台的終點站顯示名稱</td></tr>
+        <tr><td><code>has_custom_destination()</code> / <code>custom_destination()</code></td><td><code>bool</code> / <code>StrView</code></td><td>自訂終點站（未設定時 JS 傳回 null，C++ 用 <code>has_custom_destination()</code> 判斷是否為空）</td></tr>
+        <tr><td><code>distance()</code></td><td><code>double</code></td><td>軌道進度（不可用時為 -1）</td></tr>
+        <tr><td><code>dwell_time_millis()</code></td><td><code>double</code></td><td>該站停站時間</td></tr>
+        <tr><td><code>route_id()</code> / <code>station_id()</code> / <code>platform_id()</code></td><td><code>int64_t</code></td><td>路線 / 車站 / 月台 id（64 位）</td></tr>
+        <tr><td><code>is_route_switchover()</code></td><td><code>bool</code></td><td>是否路線切換站</td></tr>
+        <tr><td><code>route_circular_state()</code></td><td><code>uint8_t</code></td><td>該站所屬路線的環狀線狀態（區分跨線後的方向變化）</td></tr>
+        <tr><td><code>interchange_count()</code> / <code>interchange(i)</code></td><td><code>int32_t</code> / <code>Interchange</code></td><td>轉乘資訊：每項含 <code>color</code>（ARGB）、<code>name</code>（路線名）、<code>getTransportMode()</code>、<code>getTransportType()</code></td></tr>
+        <tr><td><code>exit_count()</code> / <code>exit(i)</code></td><td><code>int32_t</code> / <code>Exit</code></td><td>車站出口：每項含 <code>name</code>（出口字母，如 <code>"A"</code>）與 <code>destination(j)</code>（地標字串清單）</td></tr>
+        <tr><td><code>stopStatus()</code> / <code>getStopStatus()</code></td><td><code>StopStatus</code> / <code>StrView</code></td><td>停靠狀態（ABI 14，方速暫緩開通模型）：<code>NORMAL</code> / <code>"normal"</code>、<code>DISABLED</code> / <code>"disabled"</code>（車站暫緩開通或月台被劃線——列車越行通過）、<code>SKIPPED</code> / <code>"skipped"</code>（列車行經越行軌）。快照欄位為原 <code>_pad0[2]</code> 升格，無方速時恆為 normal</td></tr>
+        <tr><td><code>isStationDeferred()</code> / <code>isDeferredStop()</code></td><td><code>bool</code></td><td>車站級暫緩開通標記 / 顯示便捷方法（<code>stopStatus() != NORMAL || isStationDeferred()</code>——方速自身顯示劃線判定的同一裁決，「把這一站劃線」）</td></tr>
+      </tbody></table>
 
     <h2 id="transport">交通模式與類型</h2>
     <p>兩條互補的口徑，與 JS 側 <code>getTransportMode()</code> / <code>getTransportType()</code> 傳回<strong>完全相同的值</strong>，跨語言腳本可共用版面配置邏輯：</p>
@@ -206,81 +200,69 @@ for (int i = 0; i &lt; stop.interchange_count(); i++) {
 
     <h2 id="pids">Pids（到站顯示器）</h2>
     <p><code>mtr::Pids</code> 對應 JS 的 <code>PIDSWrapper</code>：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>width()</code> / <code>height()</code></td><td>顯示器寬高（1.0 單位 = 16 px，螢幕座標系）</td></tr>
-        <tr><td><code>rows()</code> / <code>is_row_hidden(i)</code></td><td>文字行數 / 第 i 行是否被隱藏（最多 32 行）</td></tr>
-        <tr><td><code>station_id()</code></td><td>所在車站 id</td></tr>
-        <tr><td><code>is_key_block()</code> / <code>is_platform_number_hidden()</code></td><td>是否按鍵方塊（控制隱藏其它螢幕）/ 是否隱藏月台號</td></tr>
-        <tr><td><code>get_custom_message(i)</code></td><td>第 i 行自訂訊息；未設定時傳回空（JS 傳回 null）</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>Arrivals</code>：到站清單（見下）</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>時鐘（已做伺服器偏移校正）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>width()</code> / <code>height()</code></td><td><code>int32_t</code></td><td>顯示器寬高（1.0 單位 = 16 px，螢幕座標系）</td></tr>
+        <tr><td><code>rows()</code> / <code>is_row_hidden(i)</code></td><td><code>int32_t</code> / <code>bool</code></td><td>文字行數 / 第 i 行是否被隱藏（最多 32 行）</td></tr>
+        <tr><td><code>station_id()</code></td><td><code>int64_t</code></td><td>所在車站 id</td></tr>
+        <tr><td><code>is_key_block()</code> / <code>is_platform_number_hidden()</code></td><td><code>bool</code></td><td>是否按鍵方塊（控制隱藏其它螢幕）/ 是否隱藏月台號</td></tr>
+        <tr><td><code>get_custom_message(i)</code></td><td><code>StrView</code></td><td>第 i 行自訂訊息；未設定時傳回空（JS 傳回 null）</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>Arrivals</code></td><td><code>Arrivals</code>：到站清單（見下）</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>時鐘（已做伺服器偏移校正）</td></tr>
+      </tbody></table>
 
     <h3>Arrivals / Arrival</h3>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>arrivals().size()</code> / <code>.at(i)</code></td><td>到站條目數與存取</td></tr>
-        <tr><td><code>arrivals().next_for_platform(platform_id, out, cursor)</code></td><td>按月台順序遍歷（對應 JS 的 <code>forEach(platformId, cb)</code>），游標可複用、零配置</td></tr>
-        <tr><td><code>arrivals().mixed_car_length()</code></td><td>各條目車廂數是否不一致（對應 <code>mixedCarLength()</code>）</td></tr>
-        <tr><td><code>destination()</code> / <code>route_name()</code> / <code>route_number()</code> / <code>platform_name()</code></td><td>終點站 / 路線名 / 路線號 / 月台名</td></tr>
-        <tr><td><code>arrival_time()</code> / <code>departure_time()</code> / <code>deviation()</code></td><td>到站 / 離站時刻與偏差（epoch 毫秒，已校正）</td></tr>
-        <tr><td><code>arrived()</code> / <code>departed()</code></td><td>是否已到站 / 已離站（以目前時刻比較）</td></tr>
-        <tr><td><code>realtime()</code> / <code>terminating()</code> / <code>circular_state()</code></td><td>即時資料 / 本班次終止 / 環狀線狀態</td></tr>
-        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td>方速服務標誌（ABI 16）：本班為快車（越行非快車站） / 本線路只在方速隱藏線路快取中——PIDS/PSD 可據此渲染「快車通過」「隱藏線路到達」提示。無方速時恆為 false（<code>JcmArrival.flags</code>，偏移 59，原填補）</td></tr>
-        <tr><td><code>route_id()</code> / <code>platform_id()</code> / <code>route_color()</code> / <code>car_count()</code> / <code>departure_index()</code></td><td>路線 / 月台 id、路線顏色 ARGB、車廂數、發車序號</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>arrivals().size()</code> / <code>.at(i)</code></td><td><code>int32_t</code> / <code>Arrival</code></td><td>到站條目數與存取</td></tr>
+        <tr><td><code>arrivals().next_for_platform(platform_id, out, cursor)</code></td><td><code>bool</code></td><td>按月台順序遍歷（對應 JS 的 <code>forEach(platformId, cb)</code>），游標可複用、零配置</td></tr>
+        <tr><td><code>arrivals().mixed_car_length()</code></td><td><code>bool</code></td><td>各條目車廂數是否不一致（對應 <code>mixedCarLength()</code>）</td></tr>
+        <tr><td><code>destination()</code> / <code>route_name()</code> / <code>route_number()</code> / <code>platform_name()</code></td><td><code>StrView</code></td><td>終點站 / 路線名 / 路線號 / 月台名</td></tr>
+        <tr><td><code>arrival_time()</code> / <code>departure_time()</code> / <code>deviation()</code></td><td><code>int64_t</code></td><td>到站 / 離站時刻與偏差（epoch 毫秒，已校正）</td></tr>
+        <tr><td><code>arrived()</code> / <code>departed()</code></td><td><code>bool</code></td><td>是否已到站 / 已離站（以目前時刻比較）</td></tr>
+        <tr><td><code>realtime()</code> / <code>terminating()</code> / <code>circular_state()</code></td><td><code>bool</code> / <code>bool</code> / <code>int32_t</code></td><td>即時資料 / 本班次終止 / 環狀線狀態</td></tr>
+        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td><code>bool</code></td><td>方速服務標誌（ABI 16）：本班為快車（越行非快車站） / 本線路只在方速隱藏線路快取中——PIDS/PSD 可據此渲染「快車通過」「隱藏線路到達」提示。無方速時恆為 false（<code>JcmArrival.flags</code>，偏移 59，原填補）</td></tr>
+        <tr><td><code>route_id()</code> / <code>platform_id()</code> / <code>route_color()</code> / <code>car_count()</code> / <code>departure_index()</code></td><td><code>int64_t</code> / <code>int64_t</code> / <code>int32_t</code> / <code>int32_t</code> / <code>int64_t</code></td><td>路線 / 月台 id、路線顏色 ARGB、車廂數、發車序號</td></tr>
+      </tbody></table>
 
     <h2 id="psd">Psd（屏蔽門）</h2>
     <p><code>mtr::Psd</code> 鏡像 JS 的 <code>PSDWrapper</code>（<code>psdScripts</code> 條目，见 <a href="js-types.html#psd">JS 腳本類型 · PSD 腳本</a>）：</p>
-    <table>
-      <thead><tr><th>訪問器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>訪問器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>type()</code> / <code>is_glass()</code> / <code>is_top()</code></td><td>綁定表面：<code>Psd::GLASS</code>（玻璃）或 <code>Psd::TOP</code>（頂部面板）</td></tr>
-        <tr><td><code>width()</code> / <code>height()</code></td><td>畫布尺寸（PIDS 像素）：玻璃為整段透明視窗的尺寸（每方塊 96 像素，整柱兩格上下合併為一）；頂部面板每方塊寬約 96（扣除邊距）× 高 42</td></tr>
-        <tr><td><code>platform_id()</code> / <code>has_platform()</code> / <code>station_id()</code></td><td>所服務的站台與車站（無站台時 id 為 0）</td></tr>
-        <tr><td><code>platform_number()</code> / <code>station_name()</code></td><td>月台編號（如 "1"）與車站名</td></tr>
-        <tr><td><code>door_value()</code> / <code>is_door_open()</code></td><td>整牆当前開門量（0..1）與是否有門在开</td></tr>
-        <tr><td><code>doors()</code></td><td><code>PsdDoorList</code>：門單元列表（见下）</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>PsdArrivalList</code>：到站列車（见下）</td></tr>
-        <tr><td><code>routes()</code></td><td><code>PsdRouteList</code>：经停線路（见下；<code>dataFetchMode: "ALL"</code> 才含車站列表）</td></tr>
-        <tr><td><code>stop()</code> / <code>has_station()</code></td><td>所服務車站的完整資訊（ABI 13）：<code>mtr::PsdStation</code> 存取器見下；整牆無月台 / 車站時 <code>has_station()</code> 為假（<code>stop()</code> 為空）</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>時鐘（已做伺服器偏移校正）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>type()</code> / <code>is_glass()</code> / <code>is_top()</code></td><td><code>Psd::Type</code> / <code>bool</code> / <code>bool</code></td><td>綁定表面：<code>Psd::GLASS</code>（玻璃）或 <code>Psd::TOP</code>（頂部面板）</td></tr>
+        <tr><td><code>width()</code> / <code>height()</code></td><td><code>int32_t</code></td><td>畫布尺寸（PIDS 像素）：玻璃為整段透明視窗的尺寸（每方塊 96 像素，整柱兩格上下合併為一）；頂部面板每方塊寬約 96（扣除邊距）× 高 42</td></tr>
+        <tr><td><code>platform_id()</code> / <code>has_platform()</code> / <code>station_id()</code></td><td><code>int64_t</code> / <code>bool</code> / <code>int64_t</code></td><td>所服務的站台與車站（無站台時 id 為 0）</td></tr>
+        <tr><td><code>platform_number()</code> / <code>station_name()</code></td><td><code>StrView</code></td><td>月台編號（如 "1"）與車站名</td></tr>
+        <tr><td><code>door_value()</code> / <code>is_door_open()</code></td><td><code>double</code> / <code>bool</code></td><td>整牆当前開門量（0..1）與是否有門在开</td></tr>
+        <tr><td><code>doors()</code></td><td><code>PsdDoorList</code></td><td><code>PsdDoorList</code>：門單元列表（见下）</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>PsdArrivalList</code></td><td><code>PsdArrivalList</code>：到站列車（见下）</td></tr>
+        <tr><td><code>routes()</code></td><td><code>PsdRouteList</code></td><td><code>PsdRouteList</code>：经停線路（见下；<code>dataFetchMode: "ALL"</code> 才含車站列表）</td></tr>
+        <tr><td><code>stop()</code> / <code>has_station()</code></td><td><code>PsdStation</code> / <code>bool</code></td><td>所服務車站的完整資訊（ABI 13）：<code>mtr::PsdStation</code> 存取器見下；整牆無月台 / 車站時 <code>has_station()</code> 為假（<code>stop()</code> 為空）</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>時鐘（已做伺服器偏移校正）</td></tr>
+      </tbody></table>
 
     <h3>PsdDoor（門單元）</h3>
-    <table>
-      <thead><tr><th>訪問器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>訪問器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>number()</code></td><td>門單元編號（1 起，沿牆方向计）——一面連續牆内的滑動門組（2 塊 LEFT+RIGHT 或 3 塊奇数門為一單元）</td></tr>
-        <tr><td><code>is_open()</code> / <code>is_locked()</code></td><td>即時開門 / 上鎖狀態（逐幀直讀門方塊實體）</td></tr>
-        <tr><td><code>x()</code> / <code>y()</code> / <code>z()</code></td><td>單元首門方塊的坐标</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>number()</code></td><td><code>int32_t</code></td><td>門單元編號（1 起，沿牆方向计）——一面連續牆内的滑動門組（2 塊 LEFT+RIGHT 或 3 塊奇数門為一單元）</td></tr>
+        <tr><td><code>is_open()</code> / <code>is_locked()</code></td><td><code>bool</code></td><td>即時開門 / 上鎖狀態（逐幀直讀門方塊實體）</td></tr>
+        <tr><td><code>x()</code> / <code>y()</code> / <code>z()</code></td><td><code>int64_t</code></td><td>單元首門方塊的坐标</td></tr>
+      </tbody></table>
 
     <h3>PsdArrival（到站列車）</h3>
     <p>具備 Pids Arrival 的全部訪問器（destination / route_name / route_number / platform_name / arrival_time / departure_time / deviation / realtime / terminating / circular_state / route_id / platform_id / route_color / car_count / departure_index，见 <a href="#pids">Pids</a>），另有：</p>
-    <table>
-      <thead><tr><th>訪問器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>訪問器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>door_count()</code> / <code>door_number(i)</code></td><td>該列車<strong>將開啟的門單元編號</strong>：停站中的列車读實際開門狀態（門動画間隙回退預測）；未到站按「列車停于站台中点 + 按車輛资源逐卡累加車長」近似預測</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>door_count()</code> / <code>door_number(i)</code></td><td><code>int32_t</code></td><td>該列車<strong>將開啟的門單元編號</strong>：停站中的列車读實際開門狀態（門動画間隙回退預測）；未到站按「列車停于站台中点 + 按車輛资源逐卡累加車長」近似預測</td></tr>
+      </tbody></table>
 
     <h3>PsdRoute / PsdStop（線路與車站）</h3>
-    <table>
-      <thead><tr><th>訪問器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>訪問器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>id()</code> / <code>name()</code> / <code>route_number()</code> / <code>color()</code> / <code>circular_state()</code> / <code>getTransportType()</code></td><td>線路 id / 名稱 / 編號 / 顏色 ARGB / 環線狀態 / 規範交通類型 id</td></tr>
-        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td>方速服務標誌（ABI 16，<code>route_flags</code> 偏移 13）：該線路目前班次為快車 / 隱藏線路——路線條可渲染「快車不停靠」樣式；無方速時恆為 false</td></tr>
-        <tr><td><code>stops()</code></td><td><code>PsdStopList</code>：按序車站，布局同車輛 <code>Stop</code>（name / destination_name / custom_destination / dwell_time_millis / route_id / station_id / platform_id / route_circular_state / <code>interchange(i)</code> / <code>exit(i)</code>，见 <a href="#stop">Stop / 轉乘 / 出口</a>）</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>id()</code> / <code>name()</code> / <code>route_number()</code> / <code>color()</code> / <code>circular_state()</code> / <code>getTransportType()</code></td><td><code>int64_t</code> / <code>StrView</code> / <code>StrView</code> / <code>int32_t</code> / <code>uint8_t</code> / <code>StrView</code></td><td>線路 id / 名稱 / 編號 / 顏色 ARGB / 環線狀態 / 規範交通類型 id</td></tr>
+        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td><code>bool</code></td><td>方速服務標誌（ABI 16，<code>route_flags</code> 偏移 13）：該線路目前班次為快車 / 隱藏線路——路線條可渲染「快車不停靠」樣式；無方速時恆為 false</td></tr>
+        <tr><td><code>stops()</code></td><td><code>PsdStopList</code></td><td><code>PsdStopList</code>：按序車站，布局同車輛 <code>Stop</code>（name / destination_name / custom_destination / dwell_time_millis / route_id / station_id / platform_id / route_circular_state / <code>interchange(i)</code> / <code>exit(i)</code>，见 <a href="#stop">Stop / 轉乘 / 出口</a>）</td></tr>
+      </tbody></table>
 
     <h3>PsdStation（車站記錄，ABI 13）</h3>
     <p><code>JcmPsdSnapshot.station_offset</code>（位元組偏移 124；<code>-1</code> = 無車站——該欄位在 ABI 12 中是填補位）指向 96 位元組的 <code>JcmPsdStation</code> 記錄——與 JS <code>psd.stop()</code> 物件同一資料：</p>
@@ -302,38 +284,34 @@ for (int i = 0; i &lt; stop.interchange_count(); i++) {
 
     <h2 id="lift">Lift（電梯）</h2>
     <p><code>mtr::Lift</code>（快照 + Java 包裝器結合；快照部分）：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>id()</code></td><td>電梯實例 id</td></tr>
-        <tr><td><code>should_render()</code> / <code>is_double_sided()</code> / <code>is_client_player_riding()</code></td><td>渲染 / 雙面 / 玩家乘坐</td></tr>
-        <tr><td><code>width()</code> / <code>height()</code> / <code>depth()</code></td><td>尺寸</td></tr>
-        <tr><td><code>door_value()</code></td><td>門開度 0..1</td></tr>
-        <tr><td><code>angle_degrees()</code> / <code>angle_radians()</code></td><td>朝向角</td></tr>
-        <tr><td><code>direction()</code></td><td>行進方向</td></tr>
-        <tr><td><code>floor_count()</code> / <code>floor(i)</code></td><td>樓層表：每層含 <code>index</code>、<code>current_floor</code> / <code>target_floor</code> 旗標、<code>position[3]</code>、樓層號與描述字串（經 <code>string(offset,len)</code> 取得）</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>時鐘</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>id()</code></td><td><code>int64_t</code></td><td>電梯實例 id</td></tr>
+        <tr><td><code>should_render()</code> / <code>is_double_sided()</code> / <code>is_client_player_riding()</code></td><td><code>bool</code></td><td>渲染 / 雙面 / 玩家乘坐</td></tr>
+        <tr><td><code>width()</code> / <code>height()</code> / <code>depth()</code></td><td><code>double</code></td><td>尺寸</td></tr>
+        <tr><td><code>door_value()</code></td><td><code>double</code></td><td>門開度 0..1</td></tr>
+        <tr><td><code>angle_degrees()</code> / <code>angle_radians()</code></td><td><code>double</code></td><td>朝向角</td></tr>
+        <tr><td><code>direction()</code></td><td><code>int</code></td><td>行進方向</td></tr>
+        <tr><td><code>floor_count()</code> / <code>floor(i)</code></td><td><code>int</code> / <code>JcmLiftFloor&</code></td><td>樓層表：每層含 <code>index</code>、<code>current_floor</code> / <code>target_floor</code> 旗標、<code>position[3]</code>、樓層號與描述字串（經 <code>string(offset,len)</code> 取得）</td></tr>
+        <tr><td><code>raw()</code></td><td><code>JcmLiftSnapshot&</code></td><td>原始快照；時鐘以 <code>game_time_millis</code> / <code>in_game_time</code> 欄位存放於此（<code>mtr::Lift</code> 未提供專用存取器——JS 的 lift 物件有）</td></tr>
+      </tbody></table>
     <p>渲染管理器、聲音管理器、可見性等更深的介面經 <code>Api</code> 的 <code>wrapper()</code> 存取（電梯沒有獨立的 JS 文件頁，以 Java 包裝器為準）。</p>
 
     <h2 id="eyecandy">EyeCandy（裝飾）</h2>
     <p><code>mtr::EyeCandy</code> 對應 <code>EyecandyBlockEntityWrapper</code>：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>model_id()</code></td><td>目前模型 id</td></tr>
-        <tr><td><code>translate_x() / _y() / _z()</code> / <code>rotate_x() / _y() / _z()</code></td><td>使用者設定的平移 / 旋轉</td></tr>
-        <tr><td><code>facing()</code></td><td>朝向（MC <code>Direction.ordinal()</code>，0..5）</td></tr>
-        <tr><td><code>facing_angle()</code></td><td>朝向角（<code>Direction.asRotation()</code> 度數：南 0 / 西 90 / 北 180 / 東 270）——與 JS <code>facingAngle()</code> 一致</td></tr>
-        <tr><td><code>full_brightness()</code></td><td>全亮渲染</td></tr>
-        <tr><td><code>redstone_level()</code></td><td>紅石訊號 0..15</td></tr>
-        <tr><td><code>is_crosshair_target()</code></td><td>是否被準星指向</td></tr>
-        <tr><td><code>block_pos(i)</code></td><td>方塊座標分量（i = 0..2）</td></tr>
-        <tr><td><code>consume_block_use()</code></td><td>取用一次本幀累積的 onBlockUse 事件（每幀至多一次；同幀多次點擊被合併——與 JS 事件佇列行為一致）</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>時鐘</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>model_id()</code></td><td><code>StrView</code></td><td>目前模型 id</td></tr>
+        <tr><td><code>translate_x() / _y() / _z()</code> / <code>rotate_x() / _y() / _z()</code></td><td><code>float</code></td><td>使用者設定的平移 / 旋轉</td></tr>
+        <tr><td><code>facing()</code></td><td><code>int32_t</code></td><td>朝向（MC <code>Direction.ordinal()</code>，0..5）</td></tr>
+        <tr><td><code>facing_angle()</code></td><td><code>float</code></td><td>朝向角（<code>Direction.asRotation()</code> 度數：南 0 / 西 90 / 北 180 / 東 270）——與 JS <code>facingAngle()</code> 一致</td></tr>
+        <tr><td><code>full_brightness()</code></td><td><code>bool</code></td><td>全亮渲染</td></tr>
+        <tr><td><code>redstone_level()</code></td><td><code>int32_t</code></td><td>紅石訊號 0..15</td></tr>
+        <tr><td><code>is_crosshair_target()</code></td><td><code>bool</code></td><td>是否被準星指向</td></tr>
+        <tr><td><code>block_pos(i)</code></td><td><code>int64_t</code></td><td>方塊座標分量（i = 0..2）</td></tr>
+        <tr><td><code>consume_block_use()</code></td><td><code>bool</code></td><td>取用一次本幀累積的 onBlockUse 事件（每幀至多一次；同幀多次點擊被合併——與 JS 事件佇列行為一致）</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>時鐘</td></tr>
+      </tbody></table>
     <p>事件詳情（玩家、手持物品等）經 <code>Api</code> 讀取：</p>
     <pre><code class="lang-cpp">mtr::Api api(ctx.input());
 auto event = api.context().call("events").get("onBlockUse");
@@ -364,56 +342,48 @@ switch (vehicle.weather()) {
 
     <h3>LevelCrossing（道口）</h3>
     <p>快照 <code>JcmLevelCrossingSnapshot</code>（72 位元組）攜帶幾何摘要與接近列車集區；<strong>欄木動畫由腳本狀態自行驅動</strong>，宿主只給出目標狀態：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>pos_x() / pos_y() / pos_z()</code></td><td>綁定方塊的世界座標</td></tr>
-        <tr><td><code>track_yaw_degrees()</code></td><td>主軌走向 yaw 角（方速幾何取樣；<code>-1</code> = 未知）——欄木對齊用</td></tr>
-        <tr><td><code>warningState()</code> / <code>isWarning()</code></td><td>宿主推導的警示狀態：<code>IDLE</code> / <code>WARNING</code>（至少一列車進入警戒半徑）</td></tr>
-        <tr><td><code>barrierTarget()</code> / <code>barrier_closed()</code></td><td>宿主推導的欄木目標：<code>OPEN</code> / <code>CLOSED</code>（警示期間放下）——腳本把自己的欄木動畫朝該目標推進</td></tr>
-        <tr><td><code>approaches()</code></td><td><code>CrossingApproachList</code>：接近列車集區（見下）</td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>game_time_millis()</code></td><td>天氣（ABI 15 同款）/ 綁定的方塊確為方速道口 / 時鐘</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>pos_x() / pos_y() / pos_z()</code></td><td><code>int64_t</code></td><td>綁定方塊的世界座標</td></tr>
+        <tr><td><code>track_yaw_degrees()</code></td><td><code>double</code></td><td>主軌走向 yaw 角（方速幾何取樣；<code>-1</code> = 未知）——欄木對齊用</td></tr>
+        <tr><td><code>warningState()</code> / <code>isWarning()</code></td><td><code>CrossingWarning</code> / <code>bool</code></td><td>宿主推導的警示狀態：<code>IDLE</code> / <code>WARNING</code>（至少一列車進入警戒半徑）</td></tr>
+        <tr><td><code>barrierTarget()</code> / <code>barrier_closed()</code></td><td><code>CrossingBarrier</code> / <code>bool</code></td><td>宿主推導的欄木目標：<code>OPEN</code> / <code>CLOSED</code>（警示期間放下）——腳本把自己的欄木動畫朝該目標推進</td></tr>
+        <tr><td><code>approaches()</code></td><td><code>CrossingApproachList</code></td><td><code>CrossingApproachList</code>：接近列車集區（見下）</td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code></td><td>天氣（ABI 15 同款）/ 綁定的方塊確為方速道口 / 時鐘</td></tr>
+      </tbody></table>
     <p>每個 <code>CrossingApproach</code>（64 位元組）：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle_id()</code> / <code>route_id()</code></td><td>車輛 / 線路 id（64 位）</td></tr>
-        <tr><td><code>distance_blocks()</code> / <code>speed_kmh()</code> / <code>seconds_to_arrival()</code></td><td>距離（格）/ 速度 / 到站秒數估算</td></tr>
-        <tr><td><code>car_count()</code> / <code>destination()</code> / <code>arrival_millis()</code> / <code>arrived()</code></td><td>車廂數 / 目的地 / 校正後的到站時刻（0 = 未知）/ 是否已到</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>vehicle_id()</code> / <code>route_id()</code></td><td><code>int64_t</code></td><td>車輛 / 線路 id（64 位）</td></tr>
+        <tr><td><code>distance_blocks()</code> / <code>speed_kmh()</code> / <code>seconds_to_arrival()</code></td><td><code>double</code></td><td>距離（格）/ 速度 / 到站秒數估算</td></tr>
+        <tr><td><code>car_count()</code> / <code>destination()</code> / <code>arrival_millis()</code> / <code>arrived()</code></td><td><code>int32_t</code> / <code>StrView</code> / <code>int64_t</code> / <code>bool</code></td><td>車廂數 / 目的地 / 校正後的到站時刻（0 = 未知）/ 是否已到</td></tr>
+      </tbody></table>
     <p>繪製上下文 <code>LevelCrossingContext</code>（回放路徑與裝飾物同款渲染管理器）：<code>draw_model(model, matrices)</code> 及帶樣式變體 <code>draw_model(model, matrices, tint_argb, emissive, translucent)</code>（警示燈 emissive、燈罩玻璃 translucent——見 <a href="drawing.html#matrices">繪製與畫布</a>）、<code>play_sound(sound, volume, pitch)</code>（定位音，位於方塊處）。</p>
 
     <h3>FareMachine（售檢票機）</h3>
     <p>快照 <code>JcmFareMachineSnapshot</code>（96 位元組）——小螢幕動態內容（票價、餘額提示、擁擠度）的資料面：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>machineType()</code></td><td><code>BARRIER</code>（閘機，錨定方速 <code>ticket_barrier</code>）/ <code>TICKET_MACHINE</code>（售票機，錨定 <code>ticket_machine</code>）</td></tr>
-        <tr><td><code>open()</code> / <code>door_value()</code></td><td>閘機開合（方速 isOpen extraConfig）/ 翼門動畫值 0（開）..1（合）——按方速 200ms 開 / 500+200ms 關時序由開合沿推導；售票機恆為 0</td></tr>
-        <tr><td><code>exit_side()</code> / <code>facing()</code></td><td>出站側（區域票價閘機）/ 朝向（MC Direction 0..5）</td></tr>
-        <tr><td><code>fareType()</code> / <code>fare_value()</code></td><td><code>ZONE_BASED</code> / <code>FLAT</code>；一口價票價（區域票經快照的車站名與 JS 側票價表解析）</td></tr>
-        <tr><td><code>player_balance()</code></td><td>用戶端玩家的 <code>mtr_balance</code> 計分板值（<code>-1</code> 未知）——「餘額提示」螢幕顯示的數字</td></tr>
-        <tr><td><code>station_name()</code> / <code>arrivals()</code></td><td>所屬車站（未解析為空）/ 最近月台的到站集區（<code>FareArrival</code> 具備 Pids Arrival 的全部存取器 + <code>isExpress()</code> / <code>isHiddenRoute()</code>）</td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td>同上</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>machineType()</code></td><td><code>FareMachineType</code></td><td><code>BARRIER</code>（閘機，錨定方速 <code>ticket_barrier</code>）/ <code>TICKET_MACHINE</code>（售票機，錨定 <code>ticket_machine</code>）</td></tr>
+        <tr><td><code>open()</code> / <code>door_value()</code></td><td><code>bool</code> / <code>double</code></td><td>閘機開合（方速 isOpen extraConfig）/ 翼門動畫值 0（開）..1（合）——按方速 200ms 開 / 500+200ms 關時序由開合沿推導；售票機恆為 0</td></tr>
+        <tr><td><code>exit_side()</code> / <code>facing()</code></td><td><code>bool</code> / <code>uint8_t</code></td><td>出站側（區域票價閘機）/ 朝向（MC Direction 0..5）</td></tr>
+        <tr><td><code>fareType()</code> / <code>fare_value()</code></td><td><code>FareType</code> / <code>int32_t</code></td><td><code>ZONE_BASED</code> / <code>FLAT</code>；一口價票價（區域票經快照的車站名與 JS 側票價表解析）</td></tr>
+        <tr><td><code>player_balance()</code></td><td><code>int32_t</code></td><td>用戶端玩家的 <code>mtr_balance</code> 計分板值（<code>-1</code> 未知）——「餘額提示」螢幕顯示的數字</td></tr>
+        <tr><td><code>station_name()</code> / <code>arrivals()</code></td><td><code>StrView</code> / <code>FareArrivalList</code></td><td>所屬車站（未解析為空）/ 最近月台的到站集區（<code>FareArrival</code> 具備 Pids Arrival 的全部存取器 + <code>isExpress()</code> / <code>isHiddenRoute()</code>）</td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>同上</td></tr>
+      </tbody></table>
     <p>繪製上下文 <code>FareMachineContext</code>：<code>draw_model(model, matrices[, tint, emissive, translucent])</code>（螢幕發光 emissive、玻璃罩 translucent + alpha 染色）、<code>play_sound(...)</code>。</p>
 
     <h3>Announcement（報站廣播）</h3>
     <p>快照 <code>JcmAnnouncementSnapshot</code>（88 位元組）——統一音訊排程 API，「本班已廣播過」去重由腳本狀態（<code>departure_key()</code>）完成：</p>
-    <table>
-      <thead><tr><th>存取器</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>存取器</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>lead_seconds()</code> / <code>all_stops()</code></td><td>提前廣播秒數（剩餘時間進入視窗即觸發）/ 是否非站站停班次也播報</td></tr>
-        <tr><td><code>template_id()</code> / <code>variant()</code></td><td>範本 / 變體標識（未設定為空）——無需自帶設定即可切換播報風格</td></tr>
-        <tr><td><code>binding_count()</code> / <code>binding_route(i)</code> / <code>binding_platform(i)</code></td><td>綁定（線路, 月台）對（≤ 32；方速模型中 <code>(0, 0)</code> 表示範圍內全部月台——宿主原樣轉發）</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>AnnouncementArrivalList</code>：全部綁定月台的到站集區（按 departure 去重、按到站時刻排序）；每項含 <code>arrival_time()</code> / <code>departure_time()</code> / <code>route_id()</code> / <code>destination()</code> / <code>route_name()</code> / <code>seconds_until_arrival()</code> / <code>isExpress()</code> / <code>isHiddenRoute()</code> / <code>realtime()</code> / <code>terminating()</code> / <code>car_count()</code></td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td>同上</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>lead_seconds()</code> / <code>all_stops()</code></td><td><code>int32_t</code> / <code>bool</code></td><td>提前廣播秒數（剩餘時間進入視窗即觸發）/ 是否非站站停班次也播報</td></tr>
+        <tr><td><code>template_id()</code> / <code>variant()</code></td><td><code>StrView</code></td><td>範本 / 變體標識（未設定為空）——無需自帶設定即可切換播報風格</td></tr>
+        <tr><td><code>binding_count()</code> / <code>binding_route(i)</code> / <code>binding_platform(i)</code></td><td><code>int32_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>綁定（線路, 月台）對（≤ 32；方速模型中 <code>(0, 0)</code> 表示範圍內全部月台——宿主原樣轉發）</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>AnnouncementArrivalList</code></td><td><code>AnnouncementArrivalList</code>：全部綁定月台的到站集區（按 departure 去重、按到站時刻排序）；每項含 <code>arrival_time()</code> / <code>departure_time()</code> / <code>route_id()</code> / <code>destination()</code> / <code>route_name()</code> / <code>seconds_until_arrival()</code> / <code>isExpress()</code> / <code>isHiddenRoute()</code> / <code>realtime()</code> / <code>terminating()</code> / <code>car_count()</code></td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>同上</td></tr>
+      </tbody></table>
     <p>音訊經統一聲音記錄回放（與 PIDS 的 ScriptSoundManager 同一語意——音量 / 音高 / 距離裁剪一致）：<code>ctx.play_sound(id, volume, pitch)</code>（定位音，揚聲器方塊處，範圍內所有玩家可聽見）、<code>ctx.play_local_sound(id, volume, pitch)</code>（乘坐玩家專屬通道）。範例（SDK <code>examples/</code> 風格）：</p>
     <pre><code class="lang-cpp">struct State { std::unordered_set&lt;int64_t&gt; announced; };
 void render(mtr::AnnouncementContext&amp; ctx, State&amp; s, const mtr::Announcement&amp; an) override {
@@ -436,15 +406,13 @@ void render(mtr::AnnouncementContext&amp; ctx, State&amp; s, const mtr::Announce
     <pre><code class="lang-cpp">// "A|B|C" 每 40 tick 輪替一段，視圖切換只做偏移計算
 mtr::CycleTracker dest{"KOWLOON|TSUEN WAN"};
 StrView current = dest.value(vehicle.in_game_time());</code></pre>
-    <table>
-      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>成員</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>CycleTracker(packed, interval_ticks=40)</code></td><td>建構輪播器（對應 <code>TextUtil.cycleString</code>）</td></tr>
-        <tr><td><code>value(game_tick)</code> / <code>value_str(game_tick)</code></td><td>目前活躍段（視圖 / 字串）</td></tr>
-        <tr><td><code>interval()</code> / <code>part_count()</code></td><td>輪替間隔與段數</td></tr>
-        <tr><td><code>StrView</code></td><td><code>{data, len}</code> 字串視圖：<code>.str()</code>、<code>.empty()</code>，可用 <code>==</code> 比較</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>CycleTracker(packed, interval_ticks=40)</code></td><td><code>CycleTracker</code></td><td>建構輪播器（對應 <code>TextUtil.cycleString</code>）</td></tr>
+        <tr><td><code>value(game_tick)</code> / <code>value_str(game_tick)</code></td><td><code>StrView</code> / <code>std::string</code></td><td>目前活躍段（視圖 / 字串）</td></tr>
+        <tr><td><code>interval()</code> / <code>part_count()</code></td><td><code>int32_t</code></td><td>輪替間隔與段數</td></tr>
+        <tr><td><code>StrView</code></td><td>—</td><td><code>{data, len}</code> 字串視圖：<code>.str()</code>、<code>.empty()</code>，可用 <code>==</code> 比較</td></tr>
+      </tbody></table>
     <p>狀態機追蹤 <code>mtr::StateTracker&lt;T&gt;</code>（對應上游 <code>StateTrackerJS</code>；時鐘顯式傳入——快照的 <code>game_time_millis()</code> 即為天然等價物）：把狀態欄位放進 <code>State</code>，在 render 裡只做一次轉移判定：</p>
     <pre><code class="lang-cpp">struct State {
     mtr::StateTracker&lt;Phase&gt; phase;   // 跨幀持久
@@ -456,15 +424,13 @@ if (s.phase.set_state(next, vehicle.game_time_millis())) {
 }
 double staying = s.phase.state_now_duration(vehicle.game_time_millis());
 if (s.phase.changed_from_to(PHASE_IDLE, PHASE_ARRIVING)) { /* 播放進站動畫 */ }</code></pre>
-    <table>
-      <thead><tr><th>成員</th><th>說明</th></tr></thead>
+    <table><thead><tr><th>成員</th><th>型別</th><th>說明</th></tr></thead>
       <tbody>
-        <tr><td><code>set_state(value, now_ms)</code></td><td>更新狀態；<strong>傳回是否為進入該狀態的首幀</strong>（上游 v2.3.0-prerelease.2 起 <code>setState</code> 傳回布林值）</td></tr>
-        <tr><td><code>state_now() / state_last() / state_now_first()</code></td><td>目前 / 上一狀態；是否首幀</td></tr>
-        <tr><td><code>state_now_duration(now_ms)</code></td><td>目前狀態已持續時間（毫秒）</td></tr>
-        <tr><td><code>changed_to(state) / changed_from_to(old, new)</code></td><td>本幀是否進入指定狀態 / 從指定狀態轉入</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>set_state(value, now_ms)</code></td><td><code>bool</code></td><td>更新狀態；<strong>傳回是否為進入該狀態的首幀</strong>（上游 v2.3.0-prerelease.2 起 <code>setState</code> 傳回布林值）</td></tr>
+        <tr><td><code>state_now() / state_last() / state_now_first()</code></td><td><code>const T&</code> / <code>const T&</code> / <code>bool</code></td><td>目前 / 上一狀態；是否首幀</td></tr>
+        <tr><td><code>state_now_duration(now_ms)</code></td><td><code>double</code></td><td>目前狀態已持續時間（毫秒）</td></tr>
+        <tr><td><code>changed_to(state) / changed_from_to(old, new)</code></td><td><code>bool</code></td><td>本幀是否進入指定狀態 / 從指定狀態轉入</td></tr>
+      </tbody></table>
 
     <hr>
     <p>接下來：<a href="drawing.html">繪製與畫布</a> —— 把這些資料畫出來。</p>

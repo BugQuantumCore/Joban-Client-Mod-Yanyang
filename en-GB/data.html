@@ -129,24 +129,20 @@
     </table>
 
     <h3>Car</h3>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>length()</code> / <code>width()</code></td><td>Car length / width</td></tr>
-        <tr><td><code>left_door_open()</code> / <code>right_door_open()</code></td><td>Whether the left / right doors are fully open</td></tr>
-        <tr><td><code>rendered()</code></td><td>Whether this car survived culling and is visible this frame</td></tr>
-        <tr><td><code>vehicle_type()</code></td><td>Car type id (e.g. <code>mtr_custom_train_demo_cab_1</code>)</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>length()</code> / <code>width()</code></td><td><code>float</code></td><td>Car length / width</td></tr>
+        <tr><td><code>left_door_open()</code> / <code>right_door_open()</code></td><td><code>bool</code></td><td>Whether the left / right doors are fully open</td></tr>
+        <tr><td><code>rendered()</code></td><td><code>bool</code></td><td>Whether this car survived culling and is visible this frame</td></tr>
+        <tr><td><code>vehicle_type()</code></td><td><code>StrView</code></td><td>Car type id (e.g. <code>mtr_custom_train_demo_cab_1</code>)</td></tr>
+      </tbody></table>
 
     <h3>StopList</h3>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>size()</code> / <code>empty()</code> / <code>at(i)</code> / <code>operator[](i)</code></td><td>Size and random access (out-of-range access throws)</td></tr>
-        <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td>Works out the next stop from rail progress; for the current route's list, just use <code>Vehicle::next_stop_index()</code> (already precomputed by the host)</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>size()</code> / <code>empty()</code> / <code>at(i)</code> / <code>operator[](i)</code></td><td><code>int32_t</code> / <code>bool</code> / <code>Stop</code> / <code>Stop</code></td><td>Size and random access (out-of-range access throws)</td></tr>
+        <tr><td><code>next_stop_index(rail_progress, tolerance=0.5)</code></td><td><code>int32_t</code></td><td>Works out the next stop from rail progress; for the current route's list, just use <code>Vehicle::next_stop_index()</code> (already precomputed by the host)</td></tr>
+      </tbody></table>
 
     <h3 id="doorleaf">DoorLeaf (door leaf, ABI 17)</h3>
     <p><code>VehicleContext::door_leaf(i)</code> only returns leaves when a vehicle references the script through <code>door_animation_type</code> (see the <a href="script-model.html#doorhook">script model</a>). A leaf is one door model part as drawn for a position definition; it recurs for every car of the train.</p>
@@ -169,23 +165,21 @@
 
     <h2 id="stop">Stop / interchanges / exits</h2>
     <p><code>mtr::Stop</code> mirrors the JS <code>VehicleWrapper.Stop</code>:</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>name()</code></td><td>Station name</td></tr>
-        <tr><td><code>destination_name()</code></td><td>Destination display name for this platform</td></tr>
-        <tr><td><code>has_custom_destination()</code> / <code>custom_destination()</code></td><td>Custom destination (JS returns null when unset; in C++ test with <code>has_custom_destination()</code>)</td></tr>
-        <tr><td><code>distance()</code></td><td>Rail progress (-1 when unavailable)</td></tr>
-        <tr><td><code>dwell_time_millis()</code></td><td>Dwell time at this stop</td></tr>
-        <tr><td><code>route_id()</code> / <code>station_id()</code> / <code>platform_id()</code></td><td>Route / station / platform ids (64-bit)</td></tr>
-        <tr><td><code>is_route_switchover()</code></td><td>Whether this is a route switchover stop</td></tr>
-        <tr><td><code>route_circular_state()</code></td><td>Circular state of the route this stop belongs to (to distinguish direction changes after crossing routes)</td></tr>
-        <tr><td><code>interchange_count()</code> / <code>interchange(i)</code></td><td>Interchange information: each carries <code>color</code> (ARGB), <code>name</code> (route name), <code>getTransportMode()</code> and <code>getTransportType()</code></td></tr>
-        <tr><td><code>exit_count()</code> / <code>exit(i)</code></td><td>Station exits: each carries <code>name</code> (the exit letter, e.g. <code>"A"</code>) and <code>destination(j)</code> (a list of landmark strings)</td></tr>
-        <tr><td><code>stopStatus()</code> / <code>getStopStatus()</code></td><td>Stop status (ABI 14, the FangSu deferred-opening model): <code>NORMAL</code> / <code>"normal"</code>, <code>DISABLED</code> / <code>"disabled"</code> (the station's opening is deferred or the platform is struck through—trains pass without stopping), <code>SKIPPED</code> / <code>"skipped"</code> (the train takes the passing loop). The snapshot field is the former <code>_pad0[2]</code> promoted in place; without FangSu it is always normal</td></tr>
-        <tr><td><code>isStationDeferred()</code> / <code>isDeferredStop()</code></td><td>Station-level deferred-opening flag / a display convenience method (<code>stopStatus() != NORMAL || isStationDeferred()</code>—the same verdict FangSu itself uses for its strike-through display, "strike this stop through")</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>name()</code></td><td><code>StrView</code></td><td>Station name</td></tr>
+        <tr><td><code>destination_name()</code></td><td><code>StrView</code></td><td>Destination display name for this platform</td></tr>
+        <tr><td><code>has_custom_destination()</code> / <code>custom_destination()</code></td><td><code>bool</code> / <code>StrView</code></td><td>Custom destination (JS returns null when unset; in C++ test with <code>has_custom_destination()</code>)</td></tr>
+        <tr><td><code>distance()</code></td><td><code>double</code></td><td>Rail progress (-1 when unavailable)</td></tr>
+        <tr><td><code>dwell_time_millis()</code></td><td><code>double</code></td><td>Dwell time at this stop</td></tr>
+        <tr><td><code>route_id()</code> / <code>station_id()</code> / <code>platform_id()</code></td><td><code>int64_t</code></td><td>Route / station / platform ids (64-bit)</td></tr>
+        <tr><td><code>is_route_switchover()</code></td><td><code>bool</code></td><td>Whether this is a route switchover stop</td></tr>
+        <tr><td><code>route_circular_state()</code></td><td><code>uint8_t</code></td><td>Circular state of the route this stop belongs to (to distinguish direction changes after crossing routes)</td></tr>
+        <tr><td><code>interchange_count()</code> / <code>interchange(i)</code></td><td><code>int32_t</code> / <code>Interchange</code></td><td>Interchange information: each carries <code>color</code> (ARGB), <code>name</code> (route name), <code>getTransportMode()</code> and <code>getTransportType()</code></td></tr>
+        <tr><td><code>exit_count()</code> / <code>exit(i)</code></td><td><code>int32_t</code> / <code>Exit</code></td><td>Station exits: each carries <code>name</code> (the exit letter, e.g. <code>"A"</code>) and <code>destination(j)</code> (a list of landmark strings)</td></tr>
+        <tr><td><code>stopStatus()</code> / <code>getStopStatus()</code></td><td><code>StopStatus</code> / <code>StrView</code></td><td>Stop status (ABI 14, the FangSu deferred-opening model): <code>NORMAL</code> / <code>"normal"</code>, <code>DISABLED</code> / <code>"disabled"</code> (the station's opening is deferred or the platform is struck through—trains pass without stopping), <code>SKIPPED</code> / <code>"skipped"</code> (the train takes the passing loop). The snapshot field is the former <code>_pad0[2]</code> promoted in place; without FangSu it is always normal</td></tr>
+        <tr><td><code>isStationDeferred()</code> / <code>isDeferredStop()</code></td><td><code>bool</code></td><td>Station-level deferred-opening flag / a display convenience method (<code>stopStatus() != NORMAL || isStationDeferred()</code>—the same verdict FangSu itself uses for its strike-through display, "strike this stop through")</td></tr>
+      </tbody></table>
 
     <h2 id="transport">Transport modes and types</h2>
     <p>Two complementary classifications, for which the JS-side <code>getTransportMode()</code> / <code>getTransportType()</code> return <strong>exactly the same values</strong>, so scripts across languages can share layout logic:</p>
@@ -206,81 +200,69 @@ for (int i = 0; i &lt; stop.interchange_count(); i++) {
 
     <h2 id="pids">Pids (arrival display)</h2>
     <p><code>mtr::Pids</code> mirrors the JS <code>PIDSWrapper</code>:</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>width()</code> / <code>height()</code></td><td>Display width and height (1.0 unit = 16 px, screen coordinate system)</td></tr>
-        <tr><td><code>rows()</code> / <code>is_row_hidden(i)</code></td><td>Number of text rows / whether row i is hidden (32 rows at most)</td></tr>
-        <tr><td><code>station_id()</code></td><td>Id of the station the block is in</td></tr>
-        <tr><td><code>is_key_block()</code> / <code>is_platform_number_hidden()</code></td><td>Whether this is a key block (controls hiding the other screens) / whether the platform number is hidden</td></tr>
-        <tr><td><code>get_custom_message(i)</code></td><td>Custom message for row i; empty when unset (JS returns null)</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>Arrivals</code>: the arrival list (see below)</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>Clocks (server offset already corrected)</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>width()</code> / <code>height()</code></td><td><code>int32_t</code></td><td>Display width and height (1.0 unit = 16 px, screen coordinate system)</td></tr>
+        <tr><td><code>rows()</code> / <code>is_row_hidden(i)</code></td><td><code>int32_t</code> / <code>bool</code></td><td>Number of text rows / whether row i is hidden (32 rows at most)</td></tr>
+        <tr><td><code>station_id()</code></td><td><code>int64_t</code></td><td>Id of the station the block is in</td></tr>
+        <tr><td><code>is_key_block()</code> / <code>is_platform_number_hidden()</code></td><td><code>bool</code></td><td>Whether this is a key block (controls hiding the other screens) / whether the platform number is hidden</td></tr>
+        <tr><td><code>get_custom_message(i)</code></td><td><code>StrView</code></td><td>Custom message for row i; empty when unset (JS returns null)</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>Arrivals</code></td><td><code>Arrivals</code>: the arrival list (see below)</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>Clocks (server offset already corrected)</td></tr>
+      </tbody></table>
 
     <h3>Arrivals / Arrival</h3>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>arrivals().size()</code> / <code>.at(i)</code></td><td>Arrival entry count and access</td></tr>
-        <tr><td><code>arrivals().next_for_platform(platform_id, out, cursor)</code></td><td>Iterates in platform order (mirroring the JS <code>forEach(platformId, cb)</code>); the cursor is reused, zero allocation</td></tr>
-        <tr><td><code>arrivals().mixed_car_length()</code></td><td>Whether the entries disagree on car count (mirrors <code>mixedCarLength()</code>)</td></tr>
-        <tr><td><code>destination()</code> / <code>route_name()</code> / <code>route_number()</code> / <code>platform_name()</code></td><td>Destination / route name / route number / platform name</td></tr>
-        <tr><td><code>arrival_time()</code> / <code>departure_time()</code> / <code>deviation()</code></td><td>Arrival / departure times and deviation (epoch milliseconds, already corrected)</td></tr>
-        <tr><td><code>arrived()</code> / <code>departed()</code></td><td>Whether the vehicle has arrived / departed (compared against the current time)</td></tr>
-        <tr><td><code>realtime()</code> / <code>terminating()</code> / <code>circular_state()</code></td><td>Real-time data / terminating here / circular state</td></tr>
-        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td>FangSu service flags (ABI 16): this departure is an express (passing the non-express stops) / this route exists only in FangSu's hidden-route cache—PIDS/PSD can render "express passing" / "hidden-route arrival" notices from them. Always false without FangSu (<code>JcmArrival.flags</code>, offset 59, former padding)</td></tr>
-        <tr><td><code>route_id()</code> / <code>platform_id()</code> / <code>route_color()</code> / <code>car_count()</code> / <code>departure_index()</code></td><td>Route / platform ids, route colour ARGB, car count, departure index</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>arrivals().size()</code> / <code>.at(i)</code></td><td><code>int32_t</code> / <code>Arrival</code></td><td>Arrival entry count and access</td></tr>
+        <tr><td><code>arrivals().next_for_platform(platform_id, out, cursor)</code></td><td><code>bool</code></td><td>Iterates in platform order (mirroring the JS <code>forEach(platformId, cb)</code>); the cursor is reused, zero allocation</td></tr>
+        <tr><td><code>arrivals().mixed_car_length()</code></td><td><code>bool</code></td><td>Whether the entries disagree on car count (mirrors <code>mixedCarLength()</code>)</td></tr>
+        <tr><td><code>destination()</code> / <code>route_name()</code> / <code>route_number()</code> / <code>platform_name()</code></td><td><code>StrView</code></td><td>Destination / route name / route number / platform name</td></tr>
+        <tr><td><code>arrival_time()</code> / <code>departure_time()</code> / <code>deviation()</code></td><td><code>int64_t</code></td><td>Arrival / departure times and deviation (epoch milliseconds, already corrected)</td></tr>
+        <tr><td><code>arrived()</code> / <code>departed()</code></td><td><code>bool</code></td><td>Whether the vehicle has arrived / departed (compared against the current time)</td></tr>
+        <tr><td><code>realtime()</code> / <code>terminating()</code> / <code>circular_state()</code></td><td><code>bool</code> / <code>bool</code> / <code>int32_t</code></td><td>Real-time data / terminating here / circular state</td></tr>
+        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td><code>bool</code></td><td>FangSu service flags (ABI 16): this departure is an express (passing the non-express stops) / this route exists only in FangSu's hidden-route cache—PIDS/PSD can render "express passing" / "hidden-route arrival" notices from them. Always false without FangSu (<code>JcmArrival.flags</code>, offset 59, former padding)</td></tr>
+        <tr><td><code>route_id()</code> / <code>platform_id()</code> / <code>route_color()</code> / <code>car_count()</code> / <code>departure_index()</code></td><td><code>int64_t</code> / <code>int64_t</code> / <code>int32_t</code> / <code>int32_t</code> / <code>int64_t</code></td><td>Route / platform ids, route colour ARGB, car count, departure index</td></tr>
+      </tbody></table>
 
     <h2 id="psd">Psd (platform screen door)</h2>
     <p><code>mtr::Psd</code> mirrors the JS <code>PSDWrapper</code> (a <code>psdScripts</code> entry — see <a href="js-types.html#psd">JS script types · PSD scripts</a>):</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>type()</code> / <code>is_glass()</code> / <code>is_top()</code></td><td>Binding surface: <code>Psd::GLASS</code> or <code>Psd::TOP</code></td></tr>
-        <tr><td><code>width()</code> / <code>height()</code></td><td>Canvas size (PIDS pixels): glass — the whole segment's transparent window (96 px per block, full-height columns merge vertically); top panel — ~96 px per block wide (minus padding) × 42 high</td></tr>
-        <tr><td><code>platform_id()</code> / <code>has_platform()</code> / <code>station_id()</code></td><td>Served platform and station (ids are 0 without a platform)</td></tr>
-        <tr><td><code>platform_number()</code> / <code>station_name()</code></td><td>Platform number (e.g. "1") and station name</td></tr>
-        <tr><td><code>door_value()</code> / <code>is_door_open()</code></td><td>Wall-wide current open amount (0..1) and whether any door is open</td></tr>
-        <tr><td><code>doors()</code></td><td><code>PsdDoorList</code>: the door units (below)</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>PsdArrivalList</code>: upcoming trains (below)</td></tr>
-        <tr><td><code>routes()</code></td><td><code>PsdRouteList</code>: routes calling at the platform (below; stop lists only with <code>dataFetchMode: "ALL"</code>)</td></tr>
-        <tr><td><code>stop()</code> / <code>has_station()</code></td><td>Complete station info of the served station (ABI 13): the <code>mtr::PsdStation</code> accessors below; <code>has_station()</code> is false (and <code>stop()</code> empty) when the wall has no platform / station</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>Clocks (server-offset corrected)</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>type()</code> / <code>is_glass()</code> / <code>is_top()</code></td><td><code>Psd::Type</code> / <code>bool</code> / <code>bool</code></td><td>Binding surface: <code>Psd::GLASS</code> or <code>Psd::TOP</code></td></tr>
+        <tr><td><code>width()</code> / <code>height()</code></td><td><code>int32_t</code></td><td>Canvas size (PIDS pixels): glass — the whole segment's transparent window (96 px per block, full-height columns merge vertically); top panel — ~96 px per block wide (minus padding) × 42 high</td></tr>
+        <tr><td><code>platform_id()</code> / <code>has_platform()</code> / <code>station_id()</code></td><td><code>int64_t</code> / <code>bool</code> / <code>int64_t</code></td><td>Served platform and station (ids are 0 without a platform)</td></tr>
+        <tr><td><code>platform_number()</code> / <code>station_name()</code></td><td><code>StrView</code></td><td>Platform number (e.g. "1") and station name</td></tr>
+        <tr><td><code>door_value()</code> / <code>is_door_open()</code></td><td><code>double</code> / <code>bool</code></td><td>Wall-wide current open amount (0..1) and whether any door is open</td></tr>
+        <tr><td><code>doors()</code></td><td><code>PsdDoorList</code></td><td><code>PsdDoorList</code>: the door units (below)</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>PsdArrivalList</code></td><td><code>PsdArrivalList</code>: upcoming trains (below)</td></tr>
+        <tr><td><code>routes()</code></td><td><code>PsdRouteList</code></td><td><code>PsdRouteList</code>: routes calling at the platform (below; stop lists only with <code>dataFetchMode: "ALL"</code>)</td></tr>
+        <tr><td><code>stop()</code> / <code>has_station()</code></td><td><code>PsdStation</code> / <code>bool</code></td><td>Complete station info of the served station (ABI 13): the <code>mtr::PsdStation</code> accessors below; <code>has_station()</code> is false (and <code>stop()</code> empty) when the wall has no platform / station</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>Clocks (server-offset corrected)</td></tr>
+      </tbody></table>
 
     <h3>PsdDoor (door unit)</h3>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>number()</code></td><td>1-based unit number along the wall — one sliding panel group (a LEFT+RIGHT pair, or the 3-block odd style) within one contiguous wall run</td></tr>
-        <tr><td><code>is_open()</code> / <code>is_locked()</code></td><td>Live open / locked state (read straight off the door block entities every frame)</td></tr>
-        <tr><td><code>x()</code> / <code>y()</code> / <code>z()</code></td><td>Block position of the unit's first door block</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>number()</code></td><td><code>int32_t</code></td><td>1-based unit number along the wall — one sliding panel group (a LEFT+RIGHT pair, or the 3-block odd style) within one contiguous wall run</td></tr>
+        <tr><td><code>is_open()</code> / <code>is_locked()</code></td><td><code>bool</code></td><td>Live open / locked state (read straight off the door block entities every frame)</td></tr>
+        <tr><td><code>x()</code> / <code>y()</code> / <code>z()</code></td><td><code>int64_t</code></td><td>Block position of the unit's first door block</td></tr>
+      </tbody></table>
 
     <h3>PsdArrival (upcoming train)</h3>
     <p>Carries every Pids Arrival accessor (destination / route_name / route_number / platform_name / arrival_time / departure_time / deviation / realtime / terminating / circular_state / route_id / platform_id / route_color / car_count / departure_index — see <a href="#pids">Pids</a>), plus:</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>door_count()</code> / <code>door_number(i)</code></td><td>The <strong>door units this train will open</strong>: the actually-open units while the train dwells (falling back to the prediction during the door-animation gaps); before arrival, an approximation — the train stops centered on the platform midpoint, its length summed from the per-car vehicle resources</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>door_count()</code> / <code>door_number(i)</code></td><td><code>int32_t</code></td><td>The <strong>door units this train will open</strong>: the actually-open units while the train dwells (falling back to the prediction during the door-animation gaps); before arrival, an approximation — the train stops centered on the platform midpoint, its length summed from the per-car vehicle resources</td></tr>
+      </tbody></table>
 
     <h3>PsdRoute / PsdStop (routes and stations)</h3>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>id()</code> / <code>name()</code> / <code>route_number()</code> / <code>color()</code> / <code>circular_state()</code> / <code>getTransportType()</code></td><td>Route id / name / number / ARGB color / circular state / canonical transport type id</td></tr>
-        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td>FangSu service flags (ABI 16, <code>route_flags</code> at offset 13): the route's current departure is an express / a hidden route—route strips can render the "express, not stopping" style; always false without FangSu</td></tr>
-        <tr><td><code>stops()</code></td><td><code>PsdStopList</code>: the ordered stops, laid out like the vehicle <code>Stop</code> (name / destination_name / custom_destination / dwell_time_millis / route_id / station_id / platform_id / route_circular_state / <code>interchange(i)</code> / <code>exit(i)</code> — see <a href="#stop">Stop / interchanges / exits</a>)</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>id()</code> / <code>name()</code> / <code>route_number()</code> / <code>color()</code> / <code>circular_state()</code> / <code>getTransportType()</code></td><td><code>int64_t</code> / <code>StrView</code> / <code>StrView</code> / <code>int32_t</code> / <code>uint8_t</code> / <code>StrView</code></td><td>Route id / name / number / ARGB color / circular state / canonical transport type id</td></tr>
+        <tr><td><code>isExpress()</code> / <code>isHiddenRoute()</code></td><td><code>bool</code></td><td>FangSu service flags (ABI 16, <code>route_flags</code> at offset 13): the route's current departure is an express / a hidden route—route strips can render the "express, not stopping" style; always false without FangSu</td></tr>
+        <tr><td><code>stops()</code></td><td><code>PsdStopList</code></td><td><code>PsdStopList</code>: the ordered stops, laid out like the vehicle <code>Stop</code> (name / destination_name / custom_destination / dwell_time_millis / route_id / station_id / platform_id / route_circular_state / <code>interchange(i)</code> / <code>exit(i)</code> — see <a href="#stop">Stop / interchanges / exits</a>)</td></tr>
+      </tbody></table>
 
     <h3>PsdStation (the station record, ABI 13)</h3>
     <p><code>JcmPsdSnapshot.station_offset</code> (byte offset 124; <code>-1</code> = no station — the field was padding in ABI 12) points at the 96-byte <code>JcmPsdStation</code> record — the same data the JS <code>psd.stop()</code> object exposes:</p>
@@ -302,38 +284,34 @@ for (int i = 0; i &lt; stop.interchange_count(); i++) {
 
     <h2 id="lift">Lift</h2>
     <p><code>mtr::Lift</code> (a snapshot + Java wrapper combination; the snapshot part):</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>id()</code></td><td>Lift instance id</td></tr>
-        <tr><td><code>should_render()</code> / <code>is_double_sided()</code> / <code>is_client_player_riding()</code></td><td>Should render / double-sided / client player riding</td></tr>
-        <tr><td><code>width()</code> / <code>height()</code> / <code>depth()</code></td><td>Dimensions</td></tr>
-        <tr><td><code>door_value()</code></td><td>Door opening 0..1</td></tr>
-        <tr><td><code>angle_degrees()</code> / <code>angle_radians()</code></td><td>Facing angle</td></tr>
-        <tr><td><code>direction()</code></td><td>Travel direction</td></tr>
-        <tr><td><code>floor_count()</code> / <code>floor(i)</code></td><td>Floor list: each floor carries <code>index</code>, the <code>current_floor</code> / <code>target_floor</code> flags, <code>position[3]</code>, and its floor number and description strings (fetched via <code>string(offset,len)</code>)</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>Clocks</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>id()</code></td><td><code>int64_t</code></td><td>Lift instance id</td></tr>
+        <tr><td><code>should_render()</code> / <code>is_double_sided()</code> / <code>is_client_player_riding()</code></td><td><code>bool</code></td><td>Should render / double-sided / client player riding</td></tr>
+        <tr><td><code>width()</code> / <code>height()</code> / <code>depth()</code></td><td><code>double</code></td><td>Dimensions</td></tr>
+        <tr><td><code>door_value()</code></td><td><code>double</code></td><td>Door opening 0..1</td></tr>
+        <tr><td><code>angle_degrees()</code> / <code>angle_radians()</code></td><td><code>double</code></td><td>Facing angle</td></tr>
+        <tr><td><code>direction()</code></td><td><code>int</code></td><td>Travel direction</td></tr>
+        <tr><td><code>floor_count()</code> / <code>floor(i)</code></td><td><code>int</code> / <code>JcmLiftFloor&</code></td><td>Floor list: each floor carries <code>index</code>, the <code>current_floor</code> / <code>target_floor</code> flags, <code>position[3]</code>, and its floor number and description strings (fetched via <code>string(offset,len)</code>)</td></tr>
+        <tr><td><code>raw()</code></td><td><code>JcmLiftSnapshot&</code></td><td>Raw snapshot; the clocks live on it as <code>game_time_millis</code> / <code>in_game_time</code> (no dedicated accessors on <code>mtr::Lift</code> — the JS lift object has them)</td></tr>
+      </tbody></table>
     <p>Deeper interfaces—the render manager, the sound manager, visibility and so on—are reached through <code>Api</code>'s <code>wrapper()</code> (lifts have no dedicated JS documentation page; the Java wrapper is authoritative).</p>
 
     <h2 id="eyecandy">EyeCandy</h2>
     <p><code>mtr::EyeCandy</code> mirrors <code>EyecandyBlockEntityWrapper</code>:</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>model_id()</code></td><td>Current model id</td></tr>
-        <tr><td><code>translate_x() / _y() / _z()</code> / <code>rotate_x() / _y() / _z()</code></td><td>User-configured translation / rotation</td></tr>
-        <tr><td><code>facing()</code></td><td>Facing (MC <code>Direction.ordinal()</code>, 0..5)</td></tr>
-        <tr><td><code>facing_angle()</code></td><td>Facing angle in degrees (<code>Direction.asRotation()</code>: S 0 / W 90 / N 180 / E 270) — same as the JS <code>facingAngle()</code></td></tr>
-        <tr><td><code>full_brightness()</code></td><td>Full-brightness rendering</td></tr>
-        <tr><td><code>redstone_level()</code></td><td>Redstone level 0..15</td></tr>
-        <tr><td><code>is_crosshair_target()</code></td><td>Whether targeted by the crosshair</td></tr>
-        <tr><td><code>block_pos(i)</code></td><td>Block position component (i = 0..2)</td></tr>
-        <tr><td><code>consume_block_use()</code></td><td>Consumes one onBlockUse event accumulated this frame (at most once per frame; multiple clicks within a frame are merged—consistent with the JS event queue behaviour)</td></tr>
-        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td>Clocks</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>model_id()</code></td><td><code>StrView</code></td><td>Current model id</td></tr>
+        <tr><td><code>translate_x() / _y() / _z()</code> / <code>rotate_x() / _y() / _z()</code></td><td><code>float</code></td><td>User-configured translation / rotation</td></tr>
+        <tr><td><code>facing()</code></td><td><code>int32_t</code></td><td>Facing (MC <code>Direction.ordinal()</code>, 0..5)</td></tr>
+        <tr><td><code>facing_angle()</code></td><td><code>float</code></td><td>Facing angle in degrees (<code>Direction.asRotation()</code>: S 0 / W 90 / N 180 / E 270) — same as the JS <code>facingAngle()</code></td></tr>
+        <tr><td><code>full_brightness()</code></td><td><code>bool</code></td><td>Full-brightness rendering</td></tr>
+        <tr><td><code>redstone_level()</code></td><td><code>int32_t</code></td><td>Redstone level 0..15</td></tr>
+        <tr><td><code>is_crosshair_target()</code></td><td><code>bool</code></td><td>Whether targeted by the crosshair</td></tr>
+        <tr><td><code>block_pos(i)</code></td><td><code>int64_t</code></td><td>Block position component (i = 0..2)</td></tr>
+        <tr><td><code>consume_block_use()</code></td><td><code>bool</code></td><td>Consumes one onBlockUse event accumulated this frame (at most once per frame; multiple clicks within a frame are merged—consistent with the JS event queue behaviour)</td></tr>
+        <tr><td><code>game_time_millis()</code> / <code>in_game_time()</code></td><td><code>int64_t</code></td><td>Clocks</td></tr>
+      </tbody></table>
     <p>Event details (player, held item and so on) are read through <code>Api</code>:</p>
     <pre><code class="lang-cpp">mtr::Api api(ctx.input());
 auto event = api.context().call("events").get("onBlockUse");
@@ -364,56 +342,48 @@ switch (vehicle.weather()) {
 
     <h3>LevelCrossing (level crossing)</h3>
     <p>The <code>JcmLevelCrossingSnapshot</code> snapshot (72 bytes) carries a geometry summary and a pool of approaching trains; <strong>the barrier animation is driven by the script's own state</strong>—the host only supplies the target:</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>pos_x() / pos_y() / pos_z()</code></td><td>World coordinates of the bound block</td></tr>
-        <tr><td><code>track_yaw_degrees()</code></td><td>Yaw of the main track's direction (FangSu geometry sampling; <code>-1</code> = unknown)—for aligning the barriers</td></tr>
-        <tr><td><code>warningState()</code> / <code>isWarning()</code></td><td>Host-derived warning state: <code>IDLE</code> / <code>WARNING</code> (at least one train has entered the warning radius)</td></tr>
-        <tr><td><code>barrierTarget()</code> / <code>barrier_closed()</code></td><td>Host-derived barrier target: <code>OPEN</code> / <code>CLOSED</code> (lowered whilst warning)—the script advances its own barrier animation towards this target</td></tr>
-        <tr><td><code>approaches()</code></td><td><code>CrossingApproachList</code>: the pool of approaching trains (below)</td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>game_time_millis()</code></td><td>Weather (same as ABI 15) / the bound block really is a FangSu level crossing / clocks</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>pos_x() / pos_y() / pos_z()</code></td><td><code>int64_t</code></td><td>World coordinates of the bound block</td></tr>
+        <tr><td><code>track_yaw_degrees()</code></td><td><code>double</code></td><td>Yaw of the main track's direction (FangSu geometry sampling; <code>-1</code> = unknown)—for aligning the barriers</td></tr>
+        <tr><td><code>warningState()</code> / <code>isWarning()</code></td><td><code>CrossingWarning</code> / <code>bool</code></td><td>Host-derived warning state: <code>IDLE</code> / <code>WARNING</code> (at least one train has entered the warning radius)</td></tr>
+        <tr><td><code>barrierTarget()</code> / <code>barrier_closed()</code></td><td><code>CrossingBarrier</code> / <code>bool</code></td><td>Host-derived barrier target: <code>OPEN</code> / <code>CLOSED</code> (lowered whilst warning)—the script advances its own barrier animation towards this target</td></tr>
+        <tr><td><code>approaches()</code></td><td><code>CrossingApproachList</code></td><td><code>CrossingApproachList</code>: the pool of approaching trains (below)</td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code></td><td>Weather (same as ABI 15) / the bound block really is a FangSu level crossing / clocks</td></tr>
+      </tbody></table>
     <p>Each <code>CrossingApproach</code> (64 bytes):</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>vehicle_id()</code> / <code>route_id()</code></td><td>Vehicle / route ids (64-bit)</td></tr>
-        <tr><td><code>distance_blocks()</code> / <code>speed_kmh()</code> / <code>seconds_to_arrival()</code></td><td>Distance (blocks) / speed / estimated seconds to arrival</td></tr>
-        <tr><td><code>car_count()</code> / <code>destination()</code> / <code>arrival_millis()</code> / <code>arrived()</code></td><td>Car count / destination / corrected arrival time (0 = unknown) / whether it has arrived</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>vehicle_id()</code> / <code>route_id()</code></td><td><code>int64_t</code></td><td>Vehicle / route ids (64-bit)</td></tr>
+        <tr><td><code>distance_blocks()</code> / <code>speed_kmh()</code> / <code>seconds_to_arrival()</code></td><td><code>double</code></td><td>Distance (blocks) / speed / estimated seconds to arrival</td></tr>
+        <tr><td><code>car_count()</code> / <code>destination()</code> / <code>arrival_millis()</code> / <code>arrived()</code></td><td><code>int32_t</code> / <code>StrView</code> / <code>int64_t</code> / <code>bool</code></td><td>Car count / destination / corrected arrival time (0 = unknown) / whether it has arrived</td></tr>
+      </tbody></table>
     <p>The drawing context <code>LevelCrossingContext</code> (its replay path uses the same render manager as eyecandy): <code>draw_model(model, matrices)</code> plus the styled variant <code>draw_model(model, matrices, tint_argb, emissive, translucent)</code> (warning lamps emissive, lamp glass translucent—see <a href="drawing.html#matrices">Drawing and canvases</a>) and <code>play_sound(sound, volume, pitch)</code> (a positioned sound at the block's location).</p>
 
     <h3>FareMachine (fare machine)</h3>
     <p>The <code>JcmFareMachineSnapshot</code> snapshot (96 bytes)—the data plane for small-screen dynamic content (fares, balance notices, crowding):</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>machineType()</code></td><td><code>BARRIER</code> (a ticket barrier, anchored to the FangSu <code>ticket_barrier</code>) / <code>TICKET_MACHINE</code> (a ticket machine, anchored to <code>ticket_machine</code>)</td></tr>
-        <tr><td><code>open()</code> / <code>door_value()</code></td><td>Barrier open state (FangSu's isOpen extraConfig) / flap-door animation value 0 (open)..1 (closed)—derived from the open/close edges following FangSu's 200 ms open / 500+200 ms close timing; always 0 for ticket machines</td></tr>
-        <tr><td><code>exit_side()</code> / <code>facing()</code></td><td>Exit side (zone-fare barriers) / facing (MC Direction 0..5)</td></tr>
-        <tr><td><code>fareType()</code> / <code>fare_value()</code></td><td><code>ZONE_BASED</code> / <code>FLAT</code>; the flat fare (zone fares resolve through the snapshot's station names and the JS-side fare table)</td></tr>
-        <tr><td><code>player_balance()</code></td><td>The client player's <code>mtr_balance</code> scoreboard value (<code>-1</code> unknown)—the number shown on "balance notice" screens</td></tr>
-        <tr><td><code>station_name()</code> / <code>arrivals()</code></td><td>The station it belongs to (empty when unresolved) / the nearest platform's arrival pool (<code>FareArrival</code> carries every Pids Arrival accessor + <code>isExpress()</code> / <code>isHiddenRoute()</code>)</td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td>Same as above</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>machineType()</code></td><td><code>FareMachineType</code></td><td><code>BARRIER</code> (a ticket barrier, anchored to the FangSu <code>ticket_barrier</code>) / <code>TICKET_MACHINE</code> (a ticket machine, anchored to <code>ticket_machine</code>)</td></tr>
+        <tr><td><code>open()</code> / <code>door_value()</code></td><td><code>bool</code> / <code>double</code></td><td>Barrier open state (FangSu's isOpen extraConfig) / flap-door animation value 0 (open)..1 (closed)—derived from the open/close edges following FangSu's 200 ms open / 500+200 ms close timing; always 0 for ticket machines</td></tr>
+        <tr><td><code>exit_side()</code> / <code>facing()</code></td><td><code>bool</code> / <code>uint8_t</code></td><td>Exit side (zone-fare barriers) / facing (MC Direction 0..5)</td></tr>
+        <tr><td><code>fareType()</code> / <code>fare_value()</code></td><td><code>FareType</code> / <code>int32_t</code></td><td><code>ZONE_BASED</code> / <code>FLAT</code>; the flat fare (zone fares resolve through the snapshot's station names and the JS-side fare table)</td></tr>
+        <tr><td><code>player_balance()</code></td><td><code>int32_t</code></td><td>The client player's <code>mtr_balance</code> scoreboard value (<code>-1</code> unknown)—the number shown on "balance notice" screens</td></tr>
+        <tr><td><code>station_name()</code> / <code>arrivals()</code></td><td><code>StrView</code> / <code>FareArrivalList</code></td><td>The station it belongs to (empty when unresolved) / the nearest platform's arrival pool (<code>FareArrival</code> carries every Pids Arrival accessor + <code>isExpress()</code> / <code>isHiddenRoute()</code>)</td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>Same as above</td></tr>
+      </tbody></table>
     <p>The drawing context <code>FareMachineContext</code>: <code>draw_model(model, matrices[, tint, emissive, translucent])</code> (emissive screens, translucent glass covers + alpha tinting) and <code>play_sound(...)</code>.</p>
 
     <h3>Announcement (announcements)</h3>
     <p>The <code>JcmAnnouncementSnapshot</code> snapshot (88 bytes)—the unified audio scheduling API; "already announced this departure" deduplication is done by the script's state (<code>departure_key()</code>):</p>
-    <table>
-      <thead><tr><th>Accessor</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Accessor</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>lead_seconds()</code> / <code>all_stops()</code></td><td>Seconds to announce in advance (fires once the remaining time enters the window) / whether departures that do not stop at every station are also announced</td></tr>
-        <tr><td><code>template_id()</code> / <code>variant()</code></td><td>Template / variant identifiers (empty when unset)—switch announcement styles without shipping your own configuration</td></tr>
-        <tr><td><code>binding_count()</code> / <code>binding_route(i)</code> / <code>binding_platform(i)</code></td><td>Bound (route, platform) pairs (≤ 32; in the FangSu model <code>(0, 0)</code> means every platform in range—forwarded verbatim by the host)</td></tr>
-        <tr><td><code>arrivals()</code></td><td><code>AnnouncementArrivalList</code>: the arrival pool across every bound platform (deduplicated by departure, sorted by arrival time); each entry carries <code>arrival_time()</code> / <code>departure_time()</code> / <code>route_id()</code> / <code>destination()</code> / <code>route_name()</code> / <code>seconds_until_arrival()</code> / <code>isExpress()</code> / <code>isHiddenRoute()</code> / <code>realtime()</code> / <code>terminating()</code> / <code>car_count()</code></td></tr>
-        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td>Same as above</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>lead_seconds()</code> / <code>all_stops()</code></td><td><code>int32_t</code> / <code>bool</code></td><td>Seconds to announce in advance (fires once the remaining time enters the window) / whether departures that do not stop at every station are also announced</td></tr>
+        <tr><td><code>template_id()</code> / <code>variant()</code></td><td><code>StrView</code></td><td>Template / variant identifiers (empty when unset)—switch announcement styles without shipping your own configuration</td></tr>
+        <tr><td><code>binding_count()</code> / <code>binding_route(i)</code> / <code>binding_platform(i)</code></td><td><code>int32_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>Bound (route, platform) pairs (≤ 32; in the FangSu model <code>(0, 0)</code> means every platform in range—forwarded verbatim by the host)</td></tr>
+        <tr><td><code>arrivals()</code></td><td><code>AnnouncementArrivalList</code></td><td><code>AnnouncementArrivalList</code>: the arrival pool across every bound platform (deduplicated by departure, sorted by arrival time); each entry carries <code>arrival_time()</code> / <code>departure_time()</code> / <code>route_id()</code> / <code>destination()</code> / <code>route_name()</code> / <code>seconds_until_arrival()</code> / <code>isExpress()</code> / <code>isHiddenRoute()</code> / <code>realtime()</code> / <code>terminating()</code> / <code>car_count()</code></td></tr>
+        <tr><td><code>weather()</code> / <code>getWeather()</code> · <code>fangsu_present()</code> · <code>pos_x/y/z()</code> · <code>game_time_millis()</code></td><td><code>Weather</code> / <code>StrView</code> / <code>bool</code> / <code>int64_t</code> / <code>int64_t</code> / <code>int64_t</code></td><td>Same as above</td></tr>
+      </tbody></table>
     <p>Audio is replayed through the unified sound records (the same semantics as the PIDS ScriptSoundManager—identical volume / pitch / distance culling): <code>ctx.play_sound(id, volume, pitch)</code> (a positioned sound at the speaker block, audible to every player in range) and <code>ctx.play_local_sound(id, volume, pitch)</code> (the riding-players-only channel). An example (in the SDK <code>examples/</code> style):</p>
     <pre><code class="lang-cpp">struct State { std::unordered_set&lt;int64_t&gt; announced; };
 void render(mtr::AnnouncementContext&amp; ctx, State&amp; s, const mtr::Announcement&amp; an) override {
@@ -436,15 +406,13 @@ void render(mtr::AnnouncementContext&amp; ctx, State&amp; s, const mtr::Announce
     <pre><code class="lang-cpp">// "A|B|C" rotates one segment every 40 ticks; switching views is just an offset computation
 mtr::CycleTracker dest{"KOWLOON|TSUEN WAN"};
 StrView current = dest.value(vehicle.in_game_time());</code></pre>
-    <table>
-      <thead><tr><th>Member</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Member</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>CycleTracker(packed, interval_ticks=40)</code></td><td>Constructs the cycler (mirrors <code>TextUtil.cycleString</code>)</td></tr>
-        <tr><td><code>value(game_tick)</code> / <code>value_str(game_tick)</code></td><td>The currently active segment (view / string)</td></tr>
-        <tr><td><code>interval()</code> / <code>part_count()</code></td><td>Rotation interval and segment count</td></tr>
-        <tr><td><code>StrView</code></td><td>A <code>{data, len}</code> string view: <code>.str()</code>, <code>.empty()</code>, comparable with <code>==</code></td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>CycleTracker(packed, interval_ticks=40)</code></td><td><code>CycleTracker</code></td><td>Constructs the cycler (mirrors <code>TextUtil.cycleString</code>)</td></tr>
+        <tr><td><code>value(game_tick)</code> / <code>value_str(game_tick)</code></td><td><code>StrView</code> / <code>std::string</code></td><td>The currently active segment (view / string)</td></tr>
+        <tr><td><code>interval()</code> / <code>part_count()</code></td><td><code>int32_t</code></td><td>Rotation interval and segment count</td></tr>
+        <tr><td><code>StrView</code></td><td>—</td><td>A <code>{data, len}</code> string view: <code>.str()</code>, <code>.empty()</code>, comparable with <code>==</code></td></tr>
+      </tbody></table>
     <p>State-machine tracking <code>mtr::StateTracker&lt;T&gt;</code> (mirrors the upstream <code>StateTrackerJS</code>; the clock is passed explicitly — the snapshot's <code>game_time_millis()</code> is the natural equivalent): keep the tracker field in <code>State</code> and perform a single transition check per render:</p>
     <pre><code class="lang-cpp">struct State {
     mtr::StateTracker&lt;Phase&gt; phase;   // persists across frames
@@ -456,15 +424,13 @@ if (s.phase.set_state(next, vehicle.game_time_millis())) {
 }
 double staying = s.phase.state_now_duration(vehicle.game_time_millis());
 if (s.phase.changed_from_to(PHASE_IDLE, PHASE_ARRIVING)) { /* play arrival animation */ }</code></pre>
-    <table>
-      <thead><tr><th>Member</th><th>Description</th></tr></thead>
+    <table><thead><tr><th>Member</th><th>Type</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>set_state(value, now_ms)</code></td><td>Update the state; <strong>returns whether this is the first frame in the state</strong> (<code>setState</code> returns a boolean since upstream v2.3.0-prerelease.2)</td></tr>
-        <tr><td><code>state_now() / state_last() / state_now_first()</code></td><td>Current / previous state; first-frame flag</td></tr>
-        <tr><td><code>state_now_duration(now_ms)</code></td><td>How long the current state has been active (milliseconds)</td></tr>
-        <tr><td><code>changed_to(state) / changed_from_to(old, new)</code></td><td>Whether this frame entered the given state / transitioned from one given state to another</td></tr>
-      </tbody>
-    </table>
+        <tr><td><code>set_state(value, now_ms)</code></td><td><code>bool</code></td><td>Update the state; <strong>returns whether this is the first frame in the state</strong> (<code>setState</code> returns a boolean since upstream v2.3.0-prerelease.2)</td></tr>
+        <tr><td><code>state_now() / state_last() / state_now_first()</code></td><td><code>const T&</code> / <code>const T&</code> / <code>bool</code></td><td>Current / previous state; first-frame flag</td></tr>
+        <tr><td><code>state_now_duration(now_ms)</code></td><td><code>double</code></td><td>How long the current state has been active (milliseconds)</td></tr>
+        <tr><td><code>changed_to(state) / changed_from_to(old, new)</code></td><td><code>bool</code></td><td>Whether this frame entered the given state / transitioned from one given state to another</td></tr>
+      </tbody></table>
 
     <hr>
     <p>Up next: <a href="drawing.html">Drawing and canvases</a> — turning this data into pixels on screen.</p>

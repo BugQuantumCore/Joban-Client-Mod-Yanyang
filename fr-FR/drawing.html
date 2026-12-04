@@ -226,7 +226,7 @@ g.pop_clip();</code></pre>
         <tr><td><code>push_clip / pop_clip: void</code></td><td>pile de rectangles de clipping ; toutes les primitives sont clippées avant rastérisation, la zone modifiée est contrainte de la même façon</td></tr>
         <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>texte (voir la section polices ci-dessous)</td></tr>
         <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>fond de badge à angles arrondis</td></tr>
-        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>commutateur d’anticrénelage à couverture d’un pixel (désactivé par défaut, en miroir de l’amont <code>fullAA()</code> / <code>noAA()</code>) : les bords des remplissages ovale / rectangle arrondi / contour / polygone reçoivent un mélange src-over entier ; le texte reste, lui, toujours anticrénelé par la police TTF de l’hôte</td></tr>
+        <tr><td><code>full_aa() / no_aa(): void</code></td><td>commutateur d’anticrénelage à couverture d’un pixel (désactivé par défaut, en miroir de l’amont <code>fullAA()</code> / <code>noAA()</code>) : les bords des remplissages ovale / rectangle arrondi / contour / polygone reçoivent un mélange src-over entier ; le texte reste, lui, toujours anticrénelé par la police TTF de l’hôte</td></tr>
       </tbody>
     </table>
     <p>Aides couleurs : <code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code> (opaque / avec alpha), homonymes des fonctions du <code>config.js</code> de JS. Les couleurs semi-transparentes passent par une composition src-over ; les couleurs opaques bénéficient d’un chemin rapide.</p>

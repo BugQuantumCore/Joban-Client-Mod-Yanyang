@@ -115,6 +115,7 @@
         <tr><td><code>static Resources.getFontRenderContext(): FontRenderContext</code></td><td>AWT 文字度量用的上下文</td></tr>
         <tr><td><code>static Resources.ensureStrFonts(text, primaryFont, fallbackFonts...): AttributedString</code></td><td>按主字体＋后备字体链组装文本，主字体缺字时自动回退——多语言混排防「豆腐块」用</td></tr>
         <tr><td><code>static Resources.getAddonVersion(modId: String): String</code></td><td>取模组版本：<code>"mtr"</code> / <code>"jcm"</code> / <code>"mtrscripting"</code>（车辆 / 装饰物 / 电梯脚本查 <code>mtrscripting</code>，PIDS 查 <code>jcm</code>）</td></tr>
+        <tr><td><code>static Resources.getNTEVersion(): String / getNTEVersionInt(): int / getNTEProtoVersion(): int</code></td><td>运行中 MTR 的 NTE 协议版本（已弃用的一组——请改用 getAddonVersion()）。</td></tr>
       </tbody>
     </table>
     <table>
@@ -141,7 +142,7 @@
     <h2 id="math">数学与变换</h2>
     <h3>Vector3f（三维向量）</h3>
     <p>坐标 (x, y, z)。JCM 实现底层是 double、对外收放 float，运算方法都返回自身可链式调用：</p>
-    <p><code>new Vector3f(x, y, z)</code>（也可由 TSC 的 <code>Vector</code> / <code>Position</code> 构造）· <code>x(): float · y(): float · z(): float</code> · <code>copy(): Vector3f</code> · <code>normalize(): Vector3f</code> · <code>add(x,y,z): Vector3f</code> / <code>add(v): Vector3f</code> · <code>sub(v): Vector3f</code> · <code>mul(x,y,z): Vector3f</code> / <code>mul(n): Vector3f</code> · <code>rotX(rad): Vector3f</code> / <code>rotY(rad): Vector3f</code> / <code>rotZ(rad): Vector3f</code>（弧度）· <code>cross(v): Vector3f</code> · <code>distance(v): float</code> · <code>distanceSq(v): float</code> · <code>rawBlockPos(): BlockPos</code>。常量 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>只读，别改动</strong>。</p>
+    <p><code>new Vector3f(x, y, z)</code>（也可由 TSC 的 <code>Vector</code> / <code>Position</code> 构造）· <code>x(): float · y(): float · z(): float</code> · <code>copy(): Vector3f</code> · <code>normalize(): Vector3f</code> · <code>add(x,y,z): Vector3f</code> / <code>add(v): Vector3f</code> · <code>sub(v): Vector3f</code> · <code>mul(x,y,z): Vector3f</code> / <code>mul(n): Vector3f</code> · <code>rotX(rad): Vector3f</code> / <code>rotY(rad): Vector3f</code> / <code>rotZ(rad): Vector3f</code>（弧度）· <code>cross(v): Vector3f</code> · <code>distance(v): float</code> · <code>distanceSq(v): float</code> · <code>rawBlockPos(): BlockPos</code>。常量 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>只读，别改动</strong>。 <code>rawTscVector(): Vector</code> / <code>rawTscPosition(): Position</code> 返回此向量对应的 TSC（模拟核心）向量 / 方块位置（见脚本类型页的 TSC 一节）。</p>
     <h3>Matrices（变换栈）</h3>
     <p>渲染常需要「画完这一段、回到之前的变换」。Matrices 是一个变换栈，<code>push</code> 与 <code>pop</code> 成对使用：</p>
     <p><code>new Matrices()</code>（初始为单位矩阵）· <code>translate(x,y,z): void</code> · <code>rotateX/Y/Z(rad): void</code>（弧度）· <code>rotateX/Y/ZDegrees(deg): void</code>（角度）· <code>pushPose(): void</code>（保存当前状态）· <code>popPose(): void</code>（恢复上次保存）· <code>popPushPose(): void</code>（先恢复再保存）。</p>
@@ -165,6 +166,7 @@
     <p><strong>renderType 取值</strong>：<code>EXTERIOR</code>（车外漆面，受位置光照，默认）、<code>EXTERIOR_TRANSLUCENT</code>、<code>INTERIOR</code>（车内，全亮带面着色）、<code>INTERIOR_TRANSLUCENT</code>、<code>LIGHT</code>（全亮无阴影，适合 LCD）、<code>LIGHT_TRANSLUCENT</code>。模型侧另有 <code>ALWAYS_ON_LIGHT</code>。</p>
 
     <h2 id="model">模型</h2>
+    <p>底层入口：<code>static ModelManager.loadRawModel(resourceManager, id, atlasManager?): RawModel</code> 与 <code>loadPartedRawModel(…): Map&lt;String, RawModel&gt;</code> 经由显式资源管理器加载（<code>loadModel()</code> 背后的基础方法）；<code>static ModelManager.uploadVertArrays(modelData: RawModel): ModelJS</code> 把原始模型以顶点数组上传并返回可绘制的 <code>ModelJS</code>（<code>upload()</code> 是其便捷封装）。</p>
     <p>支持 <strong>WaveFront OBJ</strong> 与 <strong>Metasequoia（.mqo）</strong>；Blockbench 的 <code>.bbmodel</code> <strong>不支持</strong>。Blender / Blockbench 导出的 OBJ 需要翻转 V 轴（<code>flipV = true</code>，默认值），Metasequoia 导出的要显式传 <code>false</code>。</p>
     <table>
       <thead><tr><th>类</th><th>要点</th></tr></thead>
@@ -216,7 +218,7 @@
 
     <h2 id="net">网络与后台</h2>
     <h3>Networking</h3>
-    <p><code>static Networking.fetch(url, requestOption?): NetworkResponse&lt;DataReader&gt;</code>。<code>RequestOption</code> 是普通 JS 对象：<code>method</code>（默认 GET）、<code>connectTimeout</code> / <code>readTimeout</code>（毫秒）、<code>headers</code>（对象）、<code>body</code>（字符串，自动带 Content-Length）。</p>
+    <p><code>static Networking.fetch(url, requestOption?): NetworkResponse&lt;DataReader&gt;</code>。<code>RequestOption</code> 是普通 JS 对象：<code>method</code>（默认 GET）、<code>connectTimeout</code> / <code>readTimeout</code>（毫秒）、<code>headers</code>（对象）、<code>body</code>（字符串，自动带 Content-Length）。 <code>static Networking.fetchString(url, requestOption?): NetworkResponse&lt;?&gt;</code> 与 <code>static Networking.fetchImage(url, requestOption?): NetworkResponse&lt;BufferedImage&gt;</code> 分别把响应直接解码为文本 / PNG 图像（后者得到可供 GraphicsTexture 使用的 BufferedImage）。</p>
     <p><code>NetworkResponse</code>：<code>getResponseCode(): int</code> · <code>success(): boolean</code>（拿到响应即真——判业务成功用 <code>ok(): boolean</code>，即 200–299）· <code>getData(): DataReader?</code>（失败为 null）· <code>exception(): Exception?</code>（请求途中抛出的异常，成功为 null） · <code>getHeaders(): Map&lt;String, List&lt;String&gt;?</code>（响应头，失败为 null）。</p>
     <p>请求默认带 <code>User-Agent: Joban Client Mod (https://jcm.joban.org)</code>，正常途径改不掉（除非玩家关闭脚本限制）。网络请求放后台线程做（见下）。</p>
     <h3>BackgroundWorker</h3>

@@ -117,6 +117,7 @@
         <tr><td><code>static Resources.getFontRenderContext(): FontRenderContext</code></td><td>AWT 文字度量所資之上下文</td></tr>
         <tr><td><code>static Resources.ensureStrFonts(text, primaryFont, fallbackFonts...): AttributedString</code></td><td>按主字體加後備字體之鏈而合其文；主字體缺字，則自退焉——多語混排，所以防「豆腐之塊」也</td></tr>
         <tr><td><code>static Resources.getAddonVersion(modId: String): String</code></td><td>取模組之版：<code>"mtr"</code> / <code>"jcm"</code> / <code>"mtrscripting"</code>（車輛 / 裝飾 / 電梯之腳查 <code>mtrscripting</code>，PIDS 查 <code>jcm</code>）</td></tr>
+        <tr><td><code>static Resources.getNTEVersion(): String / getNTEVersionInt(): int / getNTEProtoVersion(): int</code></td><td>MTR 之 NTE 協定版本；此族已廢，宜改用 getAddonVersion()。</td></tr>
       </tbody>
     </table>
     <table>
@@ -143,7 +144,7 @@
     <h2 id="math">算學與變換</h2>
     <h3>Vector3f（三維之向量）</h3>
     <p>坐標 (x, y, z) 也。JCM 之實現，其底為 double，對外收放 float；運算諸法，皆返自身，得鏈式而呼：</p>
-    <p><code>new Vector3f(x, y, z)</code>（亦得自 TSC 之 <code>Vector</code> / <code>Position</code> 而構）· <code>x(): float · y(): float · z(): float</code> · <code>copy(): Vector3f</code> · <code>normalize(): Vector3f</code> · <code>add(x,y,z): Vector3f</code> / <code>add(v): Vector3f</code> · <code>sub(v): Vector3f</code> · <code>mul(x,y,z): Vector3f</code> / <code>mul(n): Vector3f</code> · <code>rotX(rad): Vector3f</code> / <code>rotY(rad): Vector3f</code> / <code>rotZ(rad): Vector3f</code>（弧度）· <code>cross(v): Vector3f</code> · <code>distance(v): float</code> · <code>distanceSq(v): float</code> · <code>rawBlockPos(): BlockPos</code>。常數 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>唯讀者也，慎勿改之</strong>。</p>
+    <p><code>new Vector3f(x, y, z)</code>（亦得自 TSC 之 <code>Vector</code> / <code>Position</code> 而構）· <code>x(): float · y(): float · z(): float</code> · <code>copy(): Vector3f</code> · <code>normalize(): Vector3f</code> · <code>add(x,y,z): Vector3f</code> / <code>add(v): Vector3f</code> · <code>sub(v): Vector3f</code> · <code>mul(x,y,z): Vector3f</code> / <code>mul(n): Vector3f</code> · <code>rotX(rad): Vector3f</code> / <code>rotY(rad): Vector3f</code> / <code>rotZ(rad): Vector3f</code>（弧度）· <code>cross(v): Vector3f</code> · <code>distance(v): float</code> · <code>distanceSq(v): float</code> · <code>rawBlockPos(): BlockPos</code>。常數 <code>Vector3f.ZERO</code> / <code>XP</code> / <code>YP</code> / <code>ZP</code>——<strong>唯讀者也，慎勿改之</strong>。 <code>rawTscVector(): Vector</code>、<code>rawTscPosition(): Position</code>，取此向量所對 TSC 之向量與方塊之位；詳見腳本類型篇 TSC 之節。</p>
     <h3>Matrices（變換之棧）</h3>
     <p>渲染常須「畢此一段，復歸前之變換」。Matrices 者，變換之棧也；<code>push</code> 與 <code>pop</code> 相偶而用：</p>
     <p><code>new Matrices()</code>（其初為單位之矩陣）· <code>translate(x,y,z): void</code> · <code>rotateX/Y/Z(rad): void</code>（弧度）· <code>rotateX/Y/ZDegrees(deg): void</code>（角度）· <code>pushPose(): void</code>（存當前之狀）· <code>popPose(): void</code>（復前所存）· <code>popPushPose(): void</code>（先復後存）。</p>
@@ -167,6 +168,7 @@
     <p><strong>renderType 之值</strong>：<code>EXTERIOR</code>（車外之漆面，受所在之光照，預設也）、<code>EXTERIOR_TRANSLUCENT</code>、<code>INTERIOR</code>（車之內，全亮而帶面之色）、<code>INTERIOR_TRANSLUCENT</code>、<code>LIGHT</code>（全亮而無影，宜於 LCD）、<code>LIGHT_TRANSLUCENT</code>。模型之側，別有 <code>ALWAYS_ON_LIGHT</code>。</p>
 
     <h2 id="model">模型</h2>
+    <p>其入之底層者： <code>static ModelManager.loadRawModel(resourceManager, id, atlasManager?): RawModel</code> 與 <code>loadPartedRawModel(…): Map&lt;String, RawModel&gt;</code>，以指定之資源管理器載之，乃 <code>loadModel()</code> 之本；<code>static ModelManager.uploadVertArrays(modelData: RawModel): ModelJS</code> 以頂點陣列上傳原始模型，得可繪之 <code>ModelJS</code>；<code>upload()</code> 者其便法也。</p>
     <p>所支持者，<strong>WaveFront OBJ</strong> 與 <strong>Metasequoia（.mqo）</strong>；Blockbench 之 <code>.bbmodel</code>，<strong>不在支持之數</strong>。Blender / Blockbench 所出之 OBJ，須翻其 V 軸（<code>flipV = true</code>，預設之值）；Metasequoia 所出者，須明傳 <code>false</code>。</p>
     <table>
       <thead><tr><th>類</th><th>要點</th></tr></thead>
@@ -218,7 +220,7 @@
 
     <h2 id="net">網路與後臺</h2>
     <h3>Networking</h3>
-    <p><code>static Networking.fetch(url, requestOption?): NetworkResponse&lt;DataReader&gt;</code>。<code>RequestOption</code> 者，尋常 JS 之物件也：<code>method</code>（預設 GET）、<code>connectTimeout</code> / <code>readTimeout</code>（毫秒）、<code>headers</code>（物件）、<code>body</code>（字串，自帶 Content-Length）。</p>
+    <p><code>static Networking.fetch(url, requestOption?): NetworkResponse&lt;DataReader&gt;</code>。<code>RequestOption</code> 者，尋常 JS 之物件也：<code>method</code>（預設 GET）、<code>connectTimeout</code> / <code>readTimeout</code>（毫秒）、<code>headers</code>（物件）、<code>body</code>（字串，自帶 Content-Length）。 <code>static Networking.fetchString(url, requestOption?): NetworkResponse&lt;?&gt;</code> 與 <code>static Networking.fetchImage(url, requestOption?): NetworkResponse&lt;BufferedImage&gt;</code>，一取其文，一取其 PNG 之像；後者之 BufferedImage，GraphicsTexture 可用之。</p>
     <p><code>NetworkResponse</code>：<code>getResponseCode(): int</code> · <code>success(): boolean</code>（既得響應即真——判事之成，用 <code>ok(): boolean</code>，即 200–299）· <code>getData(): DataReader?</code>（敗則 null）· <code>exception(): Exception?</code>（請求中所拋之異常，成者為 null） · <code>getHeaders(): Map&lt;String, List&lt;String&gt;?</code>（回應之頭，敗者為 null）。</p>
     <p>請求預設帶 <code>User-Agent: Joban Client Mod (https://jcm.joban.org)</code>，正途莫能改之（惟玩家閉腳本之限，方可）。網路之請，付後臺線程行之（見下）。</p>
     <h3>BackgroundWorker</h3>

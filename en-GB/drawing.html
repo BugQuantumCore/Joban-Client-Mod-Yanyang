@@ -226,7 +226,7 @@ g.pop_clip();</code></pre>
         <tr><td><code>push_clip / pop_clip: void</code></td><td>Clip-rectangle stack; every primitive is clipped before rasterising, and the dirty region is constrained by the clip as well</td></tr>
         <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>Text (see the font section below)</td></tr>
         <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>Rounded badge backing</td></tr>
-        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>One-pixel-coverage antialiasing toggle (off by default, mirroring upstream <code>fullAA()</code> / <code>noAA()</code>): edges of oval / rounded-rect / stroke / polygon fills get an integer src-over blend; text remains host-TTF antialiased throughout</td></tr>
+        <tr><td><code>full_aa() / no_aa(): void</code></td><td>One-pixel-coverage antialiasing toggle (off by default, mirroring upstream <code>fullAA()</code> / <code>noAA()</code>): edges of oval / rounded-rect / stroke / polygon fills get an integer src-over blend; text remains host-TTF antialiased throughout</td></tr>
       </tbody>
     </table>
     <p>Colour helpers: <code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code> (opaque / with alpha), matching the same-named functions in the JS <code>config.js</code>. Semi-transparent colours composite with src-over; opaque colours take a fast path.</p>

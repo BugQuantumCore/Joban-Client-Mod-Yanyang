@@ -77,6 +77,7 @@
         <li><a href="#pids">Scripts PIDS</a></li>
         <li><a href="#psd">Scripts PSD (portes palières)</a></li>
         <li><a href="#displayhelper">DisplayHelper</a></li>
+        <li><a href="#tsc">Objets TSC (noyau de simulation)</a></li>
       </ol>
     </div>
 
@@ -93,6 +94,7 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
       <tbody>
         <tr><td><code>getCarRenderManager(carIndex): RenderManager?</code></td><td>retourne le gestionnaire de rendu de la voiture <code>carIndex</code>. Référentiel = centre de la voiture, 1 m au-dessus du plancher. Retourne <code>null</code> pour une voiture non rattachée à cette entrée</td></tr>
         <tr><td><code>getCarBogieRenderManager(carIndex, bogieIndex): RenderManager?</code></td><td>rendu des bogies : référentiel relatif au bogie <code>bogieIndex</code> (0 avant, 1 arrière ; 0 pour une voiture à bogie unique)</td></tr>
+        <tr><td><code>drawConnModel(model, carIndex, matrices?): void</code></td><td>Dessine le modèle d'intercirculation / connecteur entre la voiture carIndex et la suivante (accepte ModelJS ou DynamicModelHolder).</td></tr>
         <tr><td><code>getCarSoundManager(carIndex): SoundManager?</code></td><td>la source sonore de la voiture (référentiel = centre de la voiture)</td></tr>
         <tr><td><code>playAnnSound(id, volume, pitch): void</code></td><td>diffuse l’annonce de station — audible uniquement des joueurs <strong>à bord de cette rame</strong>, sans spatialisation</td></tr>
         <tr><td><code>getScriptEntryId(): String</code></td><td>l’id de l’entrée de script</td></tr>
@@ -174,6 +176,33 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
     </table>
     <p>Retournez <code>{x, z}</code> (acceptés aussi : <code>[x, z]</code>, ou un simple nombre = coulisse en Z seulement ; rien = position fermée). <code>x</code> / <code>z</code> sont des décalages en <strong>pixels d’espace modèle</strong> ajoutés à la position fermée de la pièce — mêmes unités que <code>doorXMultiplier</code> / <code>doorZMultiplier</code> ; un battant se répète pour chaque voiture du train (comme les courbes intégrées). Le hook s’exécute <strong>de manière synchrone</strong> sur le fil de rendu — gardez-le léger ; un hook qui lève entre dans le temps de refroidissement d’échec de 4 s et les battants restent fermés. Un script référencé uniquement via <code>door_animation_type</code> ne voit pas son <code>render()</code> piloté (sauf s’il est aussi le <code>scriptId</code>) ; son <code>state</code> est distinct de celui de l’instance <code>scriptId</code>. Équivalent C++ : <code>VehicleScript::door_animation</code>, voir le <a href="js-to-cpp.html#vehicle">guide de migration</a>.</p>
 
+    
+    <h3>Anciens accesseurs NTE</h3>
+    <p>Les scripts écrits pour NTE / les exemples amont utilisent souvent les anciens accesseurs du <code>NTETrainWrapper</code> de l'ère NTE. Ils fonctionnent toujours sur ce fork comme alias ; le membre moderne du <code>VehicleWrapper</code> derrière chacun est :</p>
+    <table>
+      <thead><tr><th>NTETrainWrapper</th><th>VehicleWrapper</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>getAllPlatforms()</code></td><td><code>getStops()</code></td><td>Tous les arrêts du véhicule.</td></tr>
+        <tr><td><code>getThisRoutePlatforms()</code></td><td><code>getThisRouteStops()</code></td><td>Les arrêts de la route actuelle.</td></tr>
+        <tr><td><code>getNextRoutePlatforms()</code></td><td><code>getNextRouteStops()</code></td><td>Les arrêts de la prochaine route.</td></tr>
+        <tr><td><code>getAllPlatformsNextIndex()</code></td><td><code>getNextStopIndex(getStops())</code></td><td>Indice du prochain arrêt parmi tous les arrêts.</td></tr>
+        <tr><td><code>getThisRoutePlatformsNextIndex()</code></td><td><code>getNextStopIndex(getThisRouteStops())</code></td><td>Indice du prochain arrêt sur la route actuelle.</td></tr>
+        <tr><td><code>mtrTrain()</code></td><td><code>getMtrVehicle() / vehicle extension</code></td><td>Le VehicleExtension MTR sous-jacent (objet de simulation brut).</td></tr>
+        <tr><td><code>path()</code></td><td><code>getPathData()</code></td><td>Les segments de trajet du véhicule.</td></tr>
+        <tr><td><code>railProgress()</code></td><td><code>getRailProgress()</code></td><td>Progression sur le rail (mètres).</td></tr>
+        <tr><td><code>speed()</code></td><td><code>getSpeedMs()</code></td><td>Vitesse en m/ms (×1000 pour m/s).</td></tr>
+        <tr><td><code>siding()</code></td><td><code>getSiding()</code></td><td>La voie de garage propriétaire.</td></tr>
+        <tr><td><code>transportMode()</code></td><td><code>getTransportMode()</code></td><td>Le mode de transport.</td></tr>
+        <tr><td><code>trainCars()</code></td><td><code>getCarCount()</code></td><td>Nombre de voitures.</td></tr>
+        <tr><td><code>trainTypeId()</code></td><td><code>getVehicleId(0)</code></td><td>Identifiant de véhicule (pack de ressources) de la première voiture.</td></tr>
+        <tr><td><code>spacing()</code></td><td><code>—</code></td><td>Distance entre les centres des voitures ; déduisez-la des longueurs de voiture.</td></tr>
+        <tr><td><code>accelerationConstant()</code></td><td><code>getServiceAcceleration()</code></td><td>L'accélération configurée de la voie de garage.</td></tr>
+        <tr><td><code>manualAllowed()</code></td><td><code>isManualAllowed()</code></td><td>Si la conduite manuelle est autorisée.</td></tr>
+        <tr><td><code>manualToAutomaticTime()</code></td><td><code>getManualToAutomaticTime()</code></td><td>Délai avant le retour de la conduite manuelle au mode automatique.</td></tr>
+        <tr><td><code>shouldRenderDetail()</code></td><td><code>isRendered()</code></td><td>Si le véhicule est rendu (non éliminé).</td></tr>
+      </tbody>
+    </table>
+
     <h2 id="fetch">Modes de récupération des données du véhicule</h2>
     <p>MTR 4 ne synchronise que les données proches, alors que les scripts de véhicule veulent souvent les noms de stations de toute la desserte. D’où les trois niveaux de JCM (champ <code>dataFetchMode</code>) :</p>
     <table>
@@ -186,7 +215,7 @@ function dispose(ctx, state, vehicle) { /* au retrait : libérer les textures */
     </table>
 
     <h2 id="eyecandy">Scripts d’eyecandy</h2>
-    <p>Rattaché à une entrée de modèle de décoration MTR (Decoration Object) : le script entre en action dès qu’un bloc de décoration arborant ce modèle est rendu. Enregistrement via <code>objects</code> + <code>objectScripts</code> (l’ancien format MTR 3 se déclare dans <code>eyecandy.json</code>) ; <code>isScriptControlled: true</code> sur l’entrée de contenu masque le modèle d’origine et confie tout l’affichage au script.</p>
+    <p>Rattaché à une entrée de modèle de décoration MTR (Decoration Object) : le script entre en action dès qu’un bloc de décoration arborant ce modèle est rendu. Enregistrement via <code>objects</code> + <code>objectScripts</code> (l’ancien format MTR 3 se déclare dans <code>eyecandy.json</code>) ; <code>isScriptControlled: true</code> sur l’entrée de contenu masque le modèle d’origine et confie tout l’affichage au script. <code>eyecandy.getTranslateX(): float / getTranslateY(): float / getTranslateZ(): float</code> et <code>getRotateX(): float / getRotateY(): float / getRotateZ(): float</code> renvoient la translation / rotation configurée (les mêmes valeurs que la transformation du modèle du bloc), <code>getTransformPosVector3f(): Vector3f</code> la position mondiale après cette transformation et <code>getWorldPosVector3f(): Vector3f</code> la position mondiale du bloc en Vector3f.</p>
     <p>Trois callbacks : <code>ctx</code> est un <code>EyeCandyScriptContext</code>, <code>eyecandy</code> un <code>EyecandyWrapper</code>.</p>
     <h3>EyeCandyScriptContext (ctx)</h3>
     <table>
@@ -361,6 +390,269 @@ function dispose(ctx, state, vehicle) {
       <li>Placez le téléversement dans le <code>RateLimit</code>, et le dessin du modèle à l’extérieur — le modèle doit être soumis à chaque frame.</li>
     </ul>
 
+    
+    <h2 id="tsc">Objets TSC (Transport Simulation Core)</h2>
+    <p>Le backend de simulation de MTR 4 — le Transport Simulation Core (TSC) — est accessible aux scripts via les objets bruts exposés par les wrappers (<code>getMtrVehicle()</code>, <code>getSiding()</code>, <code>getPathData()</code>, les entrées d'arrivée…). Les tableaux ci-dessous listent les membres courants de ces types et sont alignés sur la documentation développeur de JCM amont ; les noms sont ceux du TSC et s'appellent directement sur les objets bruts. Les identifiants longs sont des nombres JavaScript ; les positions sont des positions de blocs (coordonnées entières).</p>
+    <h3>Siding</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Siding.getName(): String</code></td><td>Nom / numéro de la voie de garage.</td></tr>
+        <tr><td><code>Siding.getHexId(): String</code></td><td>Identifiant au format hexadécimal.</td></tr>
+        <tr><td><code>Siding.getId(): long</code></td><td>Identifiant.</td></tr>
+        <tr><td><code>Siding.getRailLength(): double</code></td><td>Longueur de la voie en mètres.</td></tr>
+        <tr><td><code>Siding.getDepotName(): String</code></td><td>Nom du dépôt contenant cette voie ; chaîne vide sans référence de données au dépôt.</td></tr>
+        <tr><td><code>Siding.getEarlyVehicleIncreaseDwellTime(): boolean</code></td><td>Si un véhicule en avance prolonge son temps d'arrêt.</td></tr>
+        <tr><td><code>Siding.getMaxVehicles(): int</code></td><td>Nombre maximal de véhicules ; 0 = illimité.</td></tr>
+        <tr><td><code>Siding.getIsUnlimited(): boolean</code></td><td>Véhicules illimités ou non (identique à getMaxVehicles() == 0).</td></tr>
+        <tr><td><code>Siding.getDelayedVehicleSpeedIncreasePercentage(): int</code></td><td>Pourcentage (entier) d'augmentation de vitesse d'un véhicule en retard.</td></tr>
+        <tr><td><code>Siding.getDelayedVehicleReduceDwellTimePercentage(): int</code></td><td>Pourcentage (entier) de réduction du temps d'arrêt d'un véhicule en retard.</td></tr>
+        <tr><td><code>Siding.getMidPosition(): Position</code></td><td>Position au milieu de la voie de garage.</td></tr>
+        <tr><td><code>Siding.containsPos(pos: Position): boolean</code></td><td>Si pos est le début ou la fin de la voie.</td></tr>
+      </tbody>
+    </table>
+    <h3>Platform</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Platform.routes: ObjectAVLTreeSet&lt;Route&gt;</code></td><td>Les desservant cette plateforme (ensemble trié).</td></tr>
+        <tr><td><code>Platform.routeColors: IntAVLTreeSet</code></td><td>Les couleurs de toutes les routes desservant cette plateforme.</td></tr>
+        <tr><td><code>Platform.getName(): String</code></td><td>Nom / numéro de la plateforme.</td></tr>
+        <tr><td><code>Platform.getHexId(): String</code></td><td>Identifiant au format hexadécimal.</td></tr>
+        <tr><td><code>Platform.getId(): long</code></td><td>Identifiant.</td></tr>
+        <tr><td><code>Platform.getDwellTime(): long</code></td><td>Temps d'arrêt de la plateforme en millisecondes.</td></tr>
+        <tr><td><code>Platform.getMidPosition(): Position</code></td><td>Position au milieu de la voie de la plateforme.</td></tr>
+        <tr><td><code>Platform.containsPos(pos: Position): boolean</code></td><td>Si pos est le début ou la fin de la voie.</td></tr>
+      </tbody>
+    </table>
+    <h3>Station</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Station.getHexId(): String</code></td><td>Identifiant au format hexadécimal.</td></tr>
+        <tr><td><code>Station.getId(): long</code></td><td>Identifiant.</td></tr>
+        <tr><td><code>Station.getName(): String</code></td><td>Nom de la station.</td></tr>
+        <tr><td><code>Station.getColor(): int</code></td><td>Couleur RVB de la station.</td></tr>
+        <tr><td><code>Station.getColorHex(): String</code></td><td>Couleur RVB au format hexadécimal.</td></tr>
+        <tr><td><code>Station.getZone1(): long / getZone2(): long / getZone3(): long</code></td><td>Zones tarifaires 1 / 2 / 3 de la station.</td></tr>
+        <tr><td><code>Station.getMinX(): long / getMinY(): long / getMinZ(): long</code></td><td>X / Y / Z minimal de la zone de la station.</td></tr>
+        <tr><td><code>Station.getMaxX(): long / getMaxY(): long / getMaxZ(): long</code></td><td>X / Y / Z maximal de la zone de la station.</td></tr>
+        <tr><td><code>Station.inArea(pos: Position): boolean</code></td><td>Si pos est dans la zone de la station.</td></tr>
+        <tr><td><code>Station.isTransportMode(mode: TransportMode): boolean</code></td><td>Si mode est le mode de transport assigné à la station.</td></tr>
+        <tr><td><code>Station.getCenter(): Position</code></td><td>Centre de la zone de la station.</td></tr>
+        <tr><td><code>Station.getExits(): List&lt;StationExit&gt;</code></td><td>Les sorties de la station (voir StationExit).</td></tr>
+      </tbody>
+    </table>
+    <h3>StationExit</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>StationExit.getName(): String</code></td><td>Nom de la sortie (la lettre de la sortie).</td></tr>
+        <tr><td><code>StationExit.getDestinations(): List&lt;String&gt;</code></td><td>Les destinations de la sortie ; la première est celle affichée par les panneaux MTR.</td></tr>
+      </tbody>
+    </table>
+    <h3>TransportMode</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>static TransportMode.TRAIN: TransportMode</code></td><td>Transport ferroviaire.</td></tr>
+        <tr><td><code>static TransportMode.BOAT: TransportMode</code></td><td>Transport fluvial.</td></tr>
+        <tr><td><code>static TransportMode.CABLE_CAR: TransportMode</code></td><td>Transport par téléphérique.</td></tr>
+        <tr><td><code>static TransportMode.AIRPLANE: TransportMode</code></td><td>Transport aérien.</td></tr>
+        <tr><td><code>TransportMode.maxLength: int</code></td><td>Longueur maximale de véhicule autorisée.</td></tr>
+      </tbody>
+    </table>
+    <h3>Depot</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Depot.getHexId(): String</code></td><td>Identifiant au format hexadécimal.</td></tr>
+        <tr><td><code>Depot.getId(): long</code></td><td>Identifiant.</td></tr>
+        <tr><td><code>Depot.getName(): String</code></td><td>Nom du dépôt.</td></tr>
+        <tr><td><code>Depot.getColor(): int</code></td><td>Couleur RVB du dépôt.</td></tr>
+        <tr><td><code>Depot.getColorHex(): String</code></td><td>Couleur RVB au format hexadécimal.</td></tr>
+        <tr><td><code>Depot.getRouteIds(): List&lt;Long&gt;</code></td><td>Les identifiants des routes assignées à ce dépôt.</td></tr>
+        <tr><td><code>Depot.getLastGeneratedMillis(): long</code></td><td>Horodatage (ms) du dernier calcul de trajet réussi.</td></tr>
+        <tr><td><code>Depot.getRepeatInfinitely(): boolean</code></td><td>Si le dépôt répète ses instructions de route.</td></tr>
+        <tr><td><code>Depot.getUseRealTime(): boolean</code></td><td>Emploi de l'horaire temps réel plutôt que du temps Minecraft.</td></tr>
+        <tr><td><code>Depot.getRealTimeDepartures(): List&lt;Long&gt;</code></td><td>Les heures de départ assignées (horaire temps réel uniquement).</td></tr>
+        <tr><td><code>Depot.getMinX(): long / getMinY(): long / getMinZ(): long</code></td><td>X / Y / Z minimal de la zone du dépôt.</td></tr>
+        <tr><td><code>Depot.getMaxX(): long / getMaxY(): long / getMaxZ(): long</code></td><td>X / Y / Z maximal de la zone du dépôt.</td></tr>
+        <tr><td><code>Depot.inArea(pos: Position): boolean</code></td><td>Si pos est dans la zone du dépôt.</td></tr>
+        <tr><td><code>Depot.isTransportMode(mode: TransportMode): boolean</code></td><td>Si mode est le mode de transport assigné au dépôt.</td></tr>
+        <tr><td><code>Depot.getCenter(): Position</code></td><td>Centre de la zone du dépôt.</td></tr>
+      </tbody>
+    </table>
+    <h3>SimplifiedRoute</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>SimplifiedRoute.getName(): String</code></td><td>Nom de la route.</td></tr>
+        <tr><td><code>SimplifiedRoute.getId(): long</code></td><td>Identifiant de la route.</td></tr>
+        <tr><td><code>SimplifiedRoute.getColor(): int</code></td><td>Couleur RVB de la route.</td></tr>
+        <tr><td><code>SimplifiedRoute.getCircularState(): Route.CircularState</code></td><td>État circulaire de la route.</td></tr>
+        <tr><td><code>SimplifiedRoute.getPlatforms(): List&lt;SimplifiedRoutePlatform&gt;</code></td><td>Les arrêts de la route, dans l'ordre.</td></tr>
+        <tr><td><code>SimplifiedRoute.getPlatformIndex(platformId: long): int</code></td><td>Indice de la première occurrence de platformId dans la route ; -1 si absent.</td></tr>
+      </tbody>
+    </table>
+    <h3>SimplifiedRoutePlatform</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>SimplifiedRoutePlatform.getPlatformId(): long</code></td><td>Identifiant de la plateforme.</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getStationId(): long</code></td><td>Identifiant de la zone de station d'appartenance.</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getStationName(): String</code></td><td>Nom de la zone de station d'appartenance.</td></tr>
+        <tr><td><code>SimplifiedRoutePlatform.getDestination(): String</code></td><td>Chaîne de destination de cette plateforme dans la route.</td></tr>
+      </tbody>
+    </table>
+    <h3>Route.CircularState</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>static CircularState.NONE: CircularState</code></td><td>La route n'est pas circulaire.</td></tr>
+        <tr><td><code>static CircularState.CLOCKWISE: CircularState</code></td><td>Route circulaire, sens horaire.</td></tr>
+        <tr><td><code>static CircularState.ANTICLOCKWISE: CircularState</code></td><td>Route circulaire, sens antihoraire.</td></tr>
+      </tbody>
+    </table>
+    <h3>Vehicle (TSC side)</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Vehicle.vehicleExtraData: VehicleExtraData</code></td><td>Les données opérationnelles temps réel du véhicule (vitesse cible, indice d'arrêt…) ; voir VehicleExtraData.</td></tr>
+      </tbody>
+    </table>
+    <h3>VehicleExtraData</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>VehicleExtraData.getDepotId(): long</code></td><td>Identifiant du dépôt de la voie du véhicule.</td></tr>
+        <tr><td><code>VehicleExtraData.getSidingId(): long</code></td><td>Identifiant de la voie du véhicule.</td></tr>
+        <tr><td><code>VehicleExtraData.getStopIndex(): int</code></td><td>Indice du prochain arrêt sur le trajet.</td></tr>
+        <tr><td><code>VehicleExtraData.getIsTerminating(): boolean</code></td><td>Si le véhicule a atteint ou dépassé son dernier arrêt.</td></tr>
+        <tr><td><code>VehicleExtraData.getStoppingPoint(): double</code></td><td>Progression absolue du rail à laquelle le véhicule doit s'arrêter.</td></tr>
+        <tr><td><code>VehicleExtraData.getSpeedTarget(): double</code></td><td>Vitesse cible en m/ms (×1000 pour m/s) ; -1 à l'approche d'un arrêt.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteId(): long</code></td><td>Identifiant de route de l'arrêt précédent ; 0 sans arrêt précédent.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteColor(): int</code></td><td>Couleur de route (RVB) de l'arrêt précédent ; 0 sans arrêt précédent.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteName(): String</code></td><td>Nom de route de l'arrêt précédent ; chaîne vide sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteNumber(): String</code></td><td>Numéro de route de l'arrêt précédent (le lightRailRouteNumber de MTR 3) ; vide si non défini.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteCircularState(): Route.CircularState</code></td><td>État circulaire de la route précédente ; NONE sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteType(): RouteType</code></td><td>Type de route de l'arrêt précédent ; NORMAL sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousRouteDestination(): String</code></td><td>Destination de l'arrêt précédent ; vide sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousPlatformId(): long</code></td><td>Identifiant de plateforme de l'arrêt précédent ; 0 sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousStationId(): long</code></td><td>Identifiant de station de l'arrêt précédent ; 0 sinon.</td></tr>
+        <tr><td><code>VehicleExtraData.getPreviousStationName(): String</code></td><td>Nom de la station de l'arrêt précédent ; vide sinon.</td></tr>
+      </tbody>
+    </table>
+    <h3>Lift (TSC side)</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Lift.getHeight(): double / getWidth(): double / getDepth(): double</code></td><td>Hauteur / largeur / profondeur configurées, en mètres.</td></tr>
+        <tr><td><code>Lift.getOffsetX(): double / getOffsetY(): double / getOffsetZ(): double</code></td><td>Décalage configuré, en mètres.</td></tr>
+        <tr><td><code>Lift.getIsDoubleSided(): boolean</code></td><td>Si l'ascenseur a des portes des deux côtés.</td></tr>
+        <tr><td><code>Lift.getStyles(): String</code></td><td>Identifiant de style (texture) de l'ascenseur.</td></tr>
+        <tr><td><code>Lift.getAngle(): Angle</code></td><td>Angle de rotation de l'ascenseur.</td></tr>
+        <tr><td><code>Lift.getDoorValue(): float</code></td><td>Ouverture des portes de 0 (fermé) à 1 (ouvert).</td></tr>
+      </tbody>
+    </table>
+    <h3>RouteType</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>static RouteType.NORMAL: RouteType</code></td><td>Route classique de type ferroviaire lourd.</td></tr>
+        <tr><td><code>static RouteType.LIGHT_RAIL: RouteType</code></td><td>Route de type léger.</td></tr>
+        <tr><td><code>static RouteType.HIGH_SPEED: RouteType</code></td><td>Route à grande vitesse.</td></tr>
+      </tbody>
+    </table>
+    <h3>PathData</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>PathData.getStartDistance(): double</code></td><td>Distance de début du trajet ; à comparer avec le railProgress du véhicule.</td></tr>
+        <tr><td><code>PathData.getEndDistance(): double</code></td><td>Distance de fin du trajet ; à comparer avec le railProgress du véhicule.</td></tr>
+        <tr><td><code>PathData.getRail(): Rail</code></td><td>La voie sur laquelle court ce trajet.</td></tr>
+        <tr><td><code>PathData.getOrderedPosition1(): Position</code></td><td>Position de début dans le monde.</td></tr>
+        <tr><td><code>PathData.getOrderedPosition2(): Position</code></td><td>Position de fin dans le monde.</td></tr>
+        <tr><td><code>PathData.isSameRail(other: PathData): boolean</code></td><td>Si other est le même trajet (mêmes positions de début et de fin).</td></tr>
+        <tr><td><code>PathData.isOppositeRail(other: PathData): boolean</code></td><td>Si other est la version inversée de ce trajet (p. ex. le trajet de retournement).</td></tr>
+        <tr><td><code>PathData.getSpeedLimitKilometersPerHour(): long</code></td><td>Limite de vitesse de la voie en km/h.</td></tr>
+        <tr><td><code>PathData.getRailLength(): double</code></td><td>Longueur du trajet en mètres.</td></tr>
+        <tr><td><code>PathData.isDescending(): boolean</code></td><td>Si la fin est plus basse que le début.</td></tr>
+        <tr><td><code>PathData.getDwellTime(): long</code></td><td>Temps d'arrêt en ms ; une valeur > 0 signifie que le véhicule doit s'arrêter et ouvrir ses portes.</td></tr>
+      </tbody>
+    </table>
+    <h3>Rail</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Rail.getTransportMode(): TransportMode</code></td><td>Mode de transport de cette voie.</td></tr>
+        <tr><td><code>Rail.getStyles(): List&lt;String&gt;</code></td><td>Identifiants de modèles de voie (styles) appliqués.</td></tr>
+        <tr><td><code>Rail.canAccelerate(): boolean</code></td><td>Si un train peut accélérer jusqu'à la limite de la voie ; faux pour les voies de plateforme et de retournement.</td></tr>
+      </tbody>
+    </table>
+    <h3>ArrivalResponse</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>ArrivalResponse.getDestination(): String</code></td><td>Nom de la destination de l'entrée (gare terminus ou chaîne personnalisée).</td></tr>
+        <tr><td><code>ArrivalResponse.getArrival(): long</code></td><td>Horodatage (ms) d'arrivée du véhicule ; new Date(value) donne une Date JS.</td></tr>
+        <tr><td><code>ArrivalResponse.getDeparture(): long</code></td><td>Horodatage (ms) de départ du véhicule ; new Date(value) donne une Date JS.</td></tr>
+        <tr><td><code>ArrivalResponse.getDeviation(): long</code></td><td>Écart à l'horaire : positif = retard, négatif = avance.</td></tr>
+        <tr><td><code>ArrivalResponse.getRealtime(): boolean</code></td><td>Si l'entrée est une estimation temps réel (véhicule en marche) plutôt qu'un horaire planifié.</td></tr>
+        <tr><td><code>ArrivalResponse.getDepartureIndex(): long</code></td><td>Indice de départ du véhicule (incrémenté à chaque départ planifié de chaque voie).</td></tr>
+        <tr><td><code>ArrivalResponse.getIsTerminating(): boolean</code></td><td>Si le véhicule termine son service à cette plateforme.</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteId(): long</code></td><td>Identifiant de la route empruntée.</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteName(): String</code></td><td>Nom de la route empruntée.</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteNumber(): String</code></td><td>Numéro de route ; chaîne vide si non défini.</td></tr>
+        <tr><td><code>ArrivalResponse.getRouteColor(): int</code></td><td>Couleur de la route empruntée.</td></tr>
+        <tr><td><code>ArrivalResponse.getCircularState(): Route.CircularState</code></td><td>État circulaire de la route empruntée.</td></tr>
+        <tr><td><code>ArrivalResponse.getPlatformId(): long</code></td><td>Identifiant de la plateforme d'arrivée.</td></tr>
+        <tr><td><code>ArrivalResponse.getPlatformName(): String</code></td><td>Nom de la plateforme d'arrivée.</td></tr>
+        <tr><td><code>ArrivalResponse.getCarCount(): int</code></td><td>Nombre de voitures du véhicule.</td></tr>
+        <tr><td><code>ArrivalResponse.iterateCarDetails(consumer: Consumer&lt;CarDetails&gt;): void</code></td><td>Appelle consumer pour chaque CarDetails du véhicule.</td></tr>
+      </tbody>
+    </table>
+    <h3>CarDetails</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>CarDetails.getVehicleId(): String</code></td><td>Identifiant de véhicule de la voiture (défini dans le pack de ressources).</td></tr>
+        <tr><td><code>CarDetails.getOccupancy(): double</code></td><td>Valeur fictive, toujours 0 ; supprimée en MTR 4.1 — à ne pas utiliser.</td></tr>
+      </tbody>
+    </table>
+    <h3>Angle</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>static Angle.E / SEE / SE / SSE / S / SSW / SW / SWW / W / NWW / NW / NNW / N / NNE / NE / NEE</code></td><td>Les 16 directions de la boussole par pas de 22,5° (E = 0°, S = 90°, W = 180°, N = 270°).</td></tr>
+        <tr><td><code>Angle.angleDegrees</code></td><td>Cap en degrés, normalisé sur [-180, 180).</td></tr>
+        <tr><td><code>Angle.angleRadians</code></td><td>angleDegrees en radians.</td></tr>
+      </tbody>
+    </table>
+    <h3>Vector</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>Vector.x(): double / y(): double / z(): double</code></td><td>Les composantes x / y / z.</td></tr>
+        <tr><td><code>Vector.multiply(x: double, y: double, z: double): Vector / multiply(vec: Vector): Vector</code></td><td>Retourne un nouveau vecteur multiplié.</td></tr>
+        <tr><td><code>Vector.rotateX(angle: double): Vector / rotateY(angle: double): Vector / rotateZ(angle: double): Vector</code></td><td>Retourne un nouveau vecteur tourné autour de l'axe donné.</td></tr>
+        <tr><td><code>Vector.distanceTo(vec: Vector): double</code></td><td>Distance à vec en mètres.</td></tr>
+        <tr><td><code>Vector.normalize(): Vector</code></td><td>Retourne un nouveau vecteur normalisé.</td></tr>
+        <tr><td><code>static Vector.getAverage(vec1: Vector, vec2: Vector): Vector</code></td><td>Retourne la position moyenne de vec1 et vec2.</td></tr>
+      </tbody>
+    </table>
+    <h3>Position</h3>
+    <table>
+      <thead><tr><th>Membre</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>new Position(x: long, y: long, z: long)</code></td><td>Construit une position à partir de coordonnées entières.</td></tr>
+        <tr><td><code>new Position(railPosition: Vector)</code></td><td>Construit une position à partir d'un Vector en arrondissant vers le bas.</td></tr>
+        <tr><td><code>Position.getX(): long / getY(): long / getZ(): long</code></td><td>Les coordonnées x / y / z.</td></tr>
+        <tr><td><code>Position.offset(offsetX: long, offsetY: long, offsetZ: long): Position / offset(pos: Position): Position</code></td><td>Retourne une copie décalée.</td></tr>
+        <tr><td><code>Position.manhattanDistance(pos: Position): long</code></td><td>Distance de Manhattan à pos.</td></tr>
+        <tr><td><code>static Position.getMin(pos1: Position?, pos2: Position?): Position / getMax(pos1: Position?, pos2: Position?): Position</code></td><td>Minimum / maximum axe par axe de deux positions ; un argument null rend l'autre.</td></tr>
+      </tbody>
+    </table>
     <hr>
     <p>Ensuite : <a href="js-yanyang.html">Extensions Yanyang</a> — entrées mixtes JS+C++, mémoire du sens d’ouverture des portes, subdivision des types de transport et téléversement de pixels par écriture directe.</p>
   </article>

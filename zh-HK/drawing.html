@@ -226,7 +226,7 @@ g.pop_clip();</code></pre>
         <tr><td><code>push_clip / pop_clip: void</code></td><td>裁剪框堆疊；所有基元先裁剪再光柵，髒區同樣被裁剪約束</td></tr>
         <tr><td><code>draw_text / draw_text_centered / draw_text_compressed / draw_mixed_text: void</code></td><td>文字（見下節字型）</td></tr>
         <tr><td><code>draw_logo_badge(x, y, w, h, bg, fg): void</code></td><td>圓角徽章底色</td></tr>
-        <tr><td><code>full_aa() / no_aa(): Gfx2D&</code></td><td>一像素覆蓋率抗鋸齒開關（預設關閉，對應上游 <code>fullAA()</code> / <code>noAA()</code>）：橢圓 / 圓角矩形 / 描邊 / 多邊形填充的邊緣做整數 src-over 混合；文字恆為宿主 TTF 抗鋸齒，不受影響</td></tr>
+        <tr><td><code>full_aa() / no_aa(): void</code></td><td>一像素覆蓋率抗鋸齒開關（預設關閉，對應上游 <code>fullAA()</code> / <code>noAA()</code>）：橢圓 / 圓角矩形 / 描邊 / 多邊形填充的邊緣做整數 src-over 混合；文字恆為宿主 TTF 抗鋸齒，不受影響</td></tr>
       </tbody>
     </table>
     <p>顏色助手：<code>mtr::clr(r, g, b): uint32_t</code> / <code>mtr::clra(r, g, b, a): uint32_t</code>（不透明 / 帶 alpha），對應 JS <code>config.js</code> 裏的同名函式。半透明顏色走 src-over 合成；不透明顏色有快速路徑。</p>
