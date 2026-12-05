@@ -310,6 +310,12 @@ public final class RawMesh {
         }
 
         public void applyScale(float x, float y, float z) {
+                /* A zero scale collapses the geometry; 1/0 = Infinity feeds
+                   sqrt(...) below and turns every normal into NaN, which then
+                   renders as garbage/too-dark faces. Skip the normal
+                   re-normalisation for a degenerate axis but still apply the
+                   position scale. */
+                final boolean degenerate = x == 0f || y == 0f || z == 0f;
                 final float rx = 1 / x;
                 final float ry = 1 / y;
                 final float rz = 1 / z;
@@ -319,7 +325,7 @@ public final class RawMesh {
                 final boolean reverse = x * y * z < 0;
                 vertices.forEach(vertex -> {
                         vertex.position.mul(x, y, z);
-                        if (vertex.normal == null) {
+                        if (vertex.normal == null || degenerate) {
                                 return;
                         }
                         final float nx2 = vertex.normal.x * vertex.normal.x;

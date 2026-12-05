@@ -22,7 +22,12 @@ import java.util.stream.Collectors;
  */
 public class VehicleDataCache {
     public static final MTRDatasetHolder mtrData = new MTRDatasetHolder();
-    private static final Map<Long, SimplifiedStopsData> vehicleStopsCache = new HashMap<>();
+    /* Yanyang: written on the render thread (request markers), the packet
+       thread (answers) and the main thread (vehicle dispose) — synchronized
+       views. (An answered entry is simply present; there are no more null
+       markers — see PendingRequest.) */
+    private static final Map<Long, SimplifiedStopsData> vehicleStopsCache =
+            java.util.Collections.synchronizedMap(new HashMap<>());
 
     /* Data transfer counter to diagnose network usage in Debug Overlay */
     public static long stopsDataByteCounter;
@@ -39,7 +44,8 @@ public class VehicleDataCache {
      * built object graph until either the synced stops payload or the dataset
      * revision changes, then rebuilds once.
      */
-    private static final Map<Long, BuiltStops> builtStopsCache = new HashMap<>();
+    private static final Map<Long, BuiltStops> builtStopsCache =
+            java.util.Collections.synchronizedMap(new HashMap<>());
 
     private static final class BuiltStops {
         VehicleWrapper.StopsData data;
@@ -87,8 +93,10 @@ public class VehicleDataCache {
         int attempts;
     }
 
-    private static final Map<Long, PendingRequest> pendingStopsRequests = new HashMap<>();
-    private static final Map<Long, PendingRequest> pendingDetailsRequests = new HashMap<>();
+    private static final Map<Long, PendingRequest> pendingStopsRequests =
+            java.util.Collections.synchronizedMap(new HashMap<>());
+    private static final Map<Long, PendingRequest> pendingDetailsRequests =
+            java.util.Collections.synchronizedMap(new HashMap<>());
     private static final long RETRY_BASE_NANOS = 2_000_000_000L;
     private static final long RETRY_MAX_NANOS = 30_000_000_000L;
 
@@ -173,7 +181,7 @@ public class VehicleDataCache {
 
         final long revision = mtrData.getRevision();
         BuiltStops cached = builtStopsCache.get(vehicleExtension.getId());
-        if(cached != null && cached.source == simplifiedStopsData
+        if(cached != null && cached.data != null && cached.source == simplifiedStopsData
                 && cached.sourceRevision == revision) {
             /* Cached graph is still current. Refresh only the siding reference:
             MTR swaps the object in sidingIdMap on sync, and the wrapper reads

@@ -47,13 +47,14 @@ public class Events {
 
     public static void registerClient() {
         EventRegistryClient.registerStartClientTick(() -> {
+          try {
             /* Yanyang: consume the deferred post-reload script pipeline (set by
                onClientReloadResource below) as soon as the resource reload is
                actually over — the overlay being gone means the whole first
                reload (or an F3+T reload) completed. Running it here keeps the
                pipeline on the render thread and ahead of every other tick
                consumer, but OUT of the reload itself. */
-            if (pendingPostReloadScriptPipeline && Minecraft.getInstance().getOverlay() == null) {
+            if (pendingPostReloadScriptPipeline.get() && Minecraft.getInstance().getOverlay() == null) {
                 runPostReloadScriptPipeline();
             }
             JCMClient.getMcMetaManager().tick();
@@ -79,6 +80,11 @@ public class Events {
                 com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.clear();
                 com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTESoundHelperJS.resetAll();
             }
+          } catch (Throwable t) {
+            /* One bad tick consumer must not silently kill the rest of the
+               client tick (or leave the reload pipeline half-applied). */
+            com.lx862.jcm.mod.util.JCMLogger.error("[JCM] Client tick handler failed", t);
+          }
         });
 
         EventRegistryClient.registerClientJoin(() -> {
@@ -159,21 +165,33 @@ public class Events {
        world can be joined). Fabric gets the same shape for F3+T: the
        reload completes, scripts re-parse one tick later — still on the
        render thread, still before the next frame is rendered. */
-    private static boolean pendingPostReloadScriptPipeline = false;
+    private static final java.util.concurrent.atomic.AtomicBoolean pendingPostReloadScriptPipeline =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     /** Set from the CustomResourceLoaderMixin TAIL hook on every MTR custom
      *  resource reload; see {@link #pendingPostReloadScriptPipeline}. */
     public static void onClientReloadResource() {
-        pendingPostReloadScriptPipeline = true;
+        pendingPostReloadScriptPipeline.set(true);
+    }
+
+    /** Isolates one pipeline step: a throwing reset must NOT silently skip
+     *  every later reset (half-reset state = stale scripts / stale native
+     *  model handles). Log it and carry on. */
+    private static void safeStep(String label, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable t) {
+            com.lx862.jcm.mod.util.JCMLogger.error("[JCM] Post-reload pipeline step " + label + " failed", t);
+        }
     }
 
     /** The actual post-reload script pipeline, previously run inline from
      *  {@link #onClientReloadResource()}. Runs on the render thread via the
      *  start-client-tick handler once the resource reload is over. */
     private static void runPostReloadScriptPipeline() {
-        pendingPostReloadScriptPipeline = false;
+        if (!pendingPostReloadScriptPipeline.compareAndSet(true, false)) return;
         com.lx862.jcm.mod.util.JCMLogger.info("[JCM] Resource reload finished — reloading JCM/MTR scripts (deferred off the reload hook)");
-        com.lx862.jcm.mod.scripting.psd.PSDScriptRenderer.reset();
+        safeStep("PSDScriptRenderer.reset", com.lx862.jcm.mod.scripting.psd.PSDScriptRenderer::reset);
         /* Yanyang: reset the C++ script runtime BEFORE the JS side re-parses.
            Without this, F3+T kept every dlopen'd module running (an updated
            .so with the same script id was silently ignored — the declaration
@@ -184,11 +202,11 @@ public class Events {
            draw call after the reload. reload() disposes the modules,
            clears the per-instance states, draw registries and driver
            memos, and drops the NativeHost model/texture references first. */
-        com.lx862.jcm.nativeapi.NativeScriptManager.reload();
-        JCMScripting.reset();
-        MTRContentScripting.reset();
-        ModelManagerJS.reset();
-        MtrScriptingResourceManager.reload();
-        JCMResourceManager.reload();
+        safeStep("NativeScriptManager.reload", com.lx862.jcm.nativeapi.NativeScriptManager::reload);
+        safeStep("JCMScripting.reset", JCMScripting::reset);
+        safeStep("MTRContentScripting.reset", MTRContentScripting::reset);
+        safeStep("ModelManagerJS.reset", ModelManagerJS::reset);
+        safeStep("MtrScriptingResourceManager.reload", MtrScriptingResourceManager::reload);
+        safeStep("JCMResourceManager.reload", JCMResourceManager::reload);
     }
 }

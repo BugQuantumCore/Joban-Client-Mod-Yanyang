@@ -1,11 +1,17 @@
-JCM Yanyang **2.3.0-1.0.3**：修复 NeoForge 1.21.1 启动卡死在红 Mojang 载入界面的问题。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.0-1.0.4**：双产品线完整交叉审查与修复基线对齐。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **mtr4.1.x**：修复 NeoForge 1.21.1 启动卡死在红 Mojang 载入界面（MTR 的 `Loaded N lifts` 后无任何日志、blocks 图集之后的全部图集不再加载）——MTR-Yanyang 在 NeoForge 上从 blocks.png 图集缝合事件里同步执行整个自定义资源重载，JCM 又在同一事件里同步重载整条 JS+C++ 脚本管线，载入界面因此被整条管线冻结。现改为重载结束后（主菜单出现前）的第一个客户端 tick 再执行管线，资源重载本体不再被 JCM 阻塞。F3+T 同样受益：重载先完成、脚本下一个 tick 重解析
-- **mtr4.0.x**：无代码变更，仅为与 mtr4.1.x 系列保持同一版本号而重新构建
-- **故障排查指引**：超大整合包 + 大量车辆资源包下，红 Mojang 屏停留最长约 60 秒属 MTR 侧 `awaitParsing` 的预期解析排空（日志出现 `Timed out waiting for async model parsing` 后继续）；若停留远超 1 分钟且无任何新日志，请抓取线程转储（`jcmd <pid> Thread.print`）反馈
-- **说明**：日志中的 `Couldn't load overlays metadata: No key formats ...` 来自第三方资源包 pack.mcmeta 的手写错误（`min_format`/`max_format` 应为 `formats`），原版已自动跳过该 overlays 段、包照常加载，与启动卡死无关
+- **mtr4.0.x（main / MTR 4.0.5 / MC 1.17.1–1.20.4）**：回移此前只落在 mtr4.1.x 的原生桥加固——未知/重复模块句柄的 UAF 与二次释放、并发 close 与渲染竞态、FFM host 表撕裂读、不可信长度上限、Reclaimer 静态析构 UAF、ABI 范围门；补回空站台列表守卫（渲染线程 `IndexOutOfBoundsException` 崩溃）、Rhino 10 秒看门狗（脚本顶层死循环永久挂住重载线程）、tint/translucent 缓存键碰撞与每帧 GPU 缓冲重建、交易记录原子写与损坏文件保留、`sound_category` 越界导致的服务器 tick 崩溃与零音量除零；`psd_glass` SDK 示例的 `snprintf` 栈溢出修复并纳入 CI 编译；native Release 优化级别 `-O2` → `-O3`（实测绘图原语几何平均快约 17%）
+- **mtr4.1.x（port / MTR-Yanyang 4.1 / MC 1.21.1 / 1.21.4）**：恢复 4.1 移植时遗漏的四张车辆数据缓存 `synchronizedMap`（跨渲染/网络包/主线程并发写会 CME 崩客户端）与缓存空值守卫；1.0.3 deferred 重载管线改为 `AtomicBoolean` 消费并对每一步异常隔离，避免任一步抛异常导致「C++ 已 dispose、JS 未 reset」的静默半重置；`RawMesh.applyScale` 零缩放不再产出 `NaN` 法线；跑马灯字体缓存键改为 null-safe；native Release 同步 `-O3`
+- **构建与工具链**：两条线统一维持 **C++17**（八平台 CI 工具链唯一都完整支持的标准；C++26 尚未定稿、cmake 3.16 不识别、MSVC / AppleClang / Android NDK 支持碎片化），性能优化由 Release-only 优化级别承担；`-march=native` 与 LTO 因产物需分发到任意 CPU 而显式不采用。MSVC Debug 的 `/O2` 与 `/RTC` 冲突、POSIX Debug 断言被关闭一并修正。本地构建使用 Zulu JDK 25
+- **发布链**：修复 CurseForge 发布工作流把聚合 tag 同时当作 jar 文件名（缺 `-mtr4.0.x`/`-mtr4.1.x` 后缀）导致 12 条矩阵腿全部找不到资产的问题；Modrinth 发布脚本与默认 tag 从 `2.3.0-1.0.2` 同步到本版；`main` 线的 release notes 此前停留在 `2.3.0-1.0.2-hotfix.1`，已同步
+
+## 审查与验证
+
+本次对两条分支共约 2,900 个文件做了交叉比对与专项审查（渲染、重载/Mixin/线程、native C++ ABI、业务逻辑、构建/CI、近期提交回归六路并行），并以本机 Zulu JDK 25 + CMake 4.5.1 + Ninja + GCC 15.2 完成两线 native Release 构建与仓库自带无头回归（main 22/22、port 7/7 通过）。1.0.3 的红屏 deferred-reload 修复、`pids_1a` 注册修复、MTR 4.1 的 180° X 补偿与退化四边形发射均已逐行复核仍在，未回退。
+
+**本机不具备实机启动游戏的条件**：崩溃/渲染类修复的证据链为静态调用路径 + 两线分支对照 + 无头回归，最终以 CI 多平台 Release Build 与实机安装为准。
 
 ## 下载与兼容
 

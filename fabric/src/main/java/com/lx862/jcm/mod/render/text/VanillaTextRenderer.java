@@ -88,7 +88,8 @@ public class VanillaTextRenderer implements RenderHelper {
 
     private static int[] marqueeCharWidths(TextInfo text) {
         final String content = text.getContent();
-        final String fontKey = text.toMutableText().getStyle().getFont().toString();
+        /* Defensive: an unset style font must not NPE the marquee cache. */
+        final String fontKey = String.valueOf(text.toMutableText().getStyle().getFont());
         final String key = fontKey + '\0' + content;
         final int[] cached = MARQUEE_WIDTH_CACHE.get(key);
         if(cached != null && cached.length == content.length()) return cached;
