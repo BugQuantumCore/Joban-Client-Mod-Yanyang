@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p><b>Why {@code LevelChunk.setBlockState} and not {@code Level.setBlock}:</b>
  * {@code Level.setBlock} has two overloads, {@code (pos, state, flags)} and
  * {@code (pos, state, flags, recursionLeft)}, and every world-API write ends
- * up in {@code LevelChunk.setBlockState(pos, state, flags)}, whose name is
+ * up in {@code LevelChunk.setBlockState(pos, state, isMoving)}, whose name is
  * unique. Under Sinytra Connector the mixture's reference map is rewritten a
  * second time (intermediary -> Mojang); for an <em>overloaded</em> name that
  * rewrite loses the descriptor, the selector then resolves by name only and
@@ -57,9 +57,11 @@ public class DoorBlockChangeMixin {
 
     /* No descriptor on purpose: the name is unique in LevelChunk, so Mixin
        resolves it correctly even when the selector's descriptor is dropped by
-       the Connector refmap rewrite (see the class comment). */
+       the Connector refmap rewrite (see the class comment). The third
+       parameter is a boolean (isMoving), not the int flags of Level.setBlock —
+       verified against the 1.21.1 and 1.21.4 javadoc. */
     @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void jsblock$trackDoorBlockChange(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {
+    private void jsblock$trackDoorBlockChange(BlockPos pos, BlockState state, boolean isMoving, CallbackInfoReturnable<BlockState> cir) {
         if (!DoorDirectionManager.isServerThread()) return;
         final LevelChunk chunk = (LevelChunk) (Object) this;
         final Level world = chunk.getLevel();
