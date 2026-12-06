@@ -1,5 +1,14 @@
 # 更新日志 / Changelog
 
+## 2.3.0-1.0.7-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.7）
+
+- **【启动崩溃 / 无法进入游戏】`DoorBlockChangeMixin` 在 Connector 下解析到错误重载（2026-12-06 实机报告：1.0.6 直接启动失败）**：崩溃点是
+  `MixinApplyError ... jsblock.mixins.json:DoorBlockChangeMixin -> net.minecraft.world.level.Level`，根因是 `InvalidInjectionException: Invalid descriptor ... Expected (Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V but found (...II...)V`。
+  该注入原本写明四参选择器 `setBlock(Lnet/minecraft/core/BlockPos;...)Z`，回调也是四参；但 Sinytra Connector 在装载 Fabric 模组时会把 jar 从 intermediary 重新映射到 Mojang，并二次改写 mixin 的 reference map。对**重载方法名**，这次改写会丢掉描述符，选择器退化成按名字匹配，落到先声明的三参 `setBlock(BlockPos,BlockState,int)`，回调参数与目标不匹配，Mixin 在 `Level` 类上抛错——而 `Level` 是启动必经类，客户端在进入主界面前即崩溃。修复：把钩子改到**名字唯一**的 `LevelChunk.setBlockState(BlockPos,BlockState,int)`（所有走世界 API 的方块写入最终都汇聚到这里，且唯一名字不可能解析错成员），选择器不再带描述符；顺带从返回值直接拿到被替换的旧 BlockState，判断"门被替换/移除"不再需要额外世界查询。Axiom 这类直接写 section 的批量编辑器仍由 `DoorHeightmapMixin` 在 heightmap 汇聚点覆盖。
+- **【配置回退】`jsblock.mixins.json` / `mtrscripting.mixins.json` 的 `compatibilityLevel` 从 `JAVA_21` 回退到 `JAVA_17`**：提升到 JAVA_21 是 1.0.6 引入的、唯一与本崩溃相关的变更（1.0.4/1.0.5 用 JAVA_17 且同一份四参选择器可正常启动，1.0.6 只改了这一处即启动失败），说明该级别会改变 Connector 环境下选择器的解析路径。回退到经实机验证可启动的 `JAVA_17`；Mixin 会打印 `Class version 65 ... JAVA_17 supports 61` 的 DEBUG 级提示，属已知无害告警。
+- **验证**：`MTR 4.1 Port Build` 的 1.21.1 / 1.21.4 × fabric / neoforge 四组合编译通过。**本机无法实机启动游戏**，本修复的证据链为：崩溃堆栈精确指向该注入 + 1.0.4/1.0.5（JAVA_17、同一选择器）可正常启动的对照 + 选择器改为唯一名字后的解析确定性。
+- **另一处不受影响的说明**：日志里 `JcmMixinPlugin ... Skipped mtrscripting.TianjinRenderRouteBaseMixin` 仍是未安装 Tianjin Metro 时的正常跳过；本次崩溃与该跳过无关。
+
 ## 2.3.0-1.0.6-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.6）
 
 - **【崩溃】旺角车站牌（`mtr:kcr_name_sign`）放置时崩溃（2026-12-06 实机报告）**：`CeilingAttachedDirectionalBlock.getStateForPlacement` 把 `ctx.getNearestLookingDirection()` 直接写进 `FACING`，而 `FACING` 是 `HORIZONTAL_FACING`（仅 north/south/west/east）。玩家仰头或俯视放置时该值是 UP/DOWN，`setValue` 抛 `IllegalArgumentException: Cannot set property DirectionProperty{name=facing, ... values=[north, south, west, east]} to up on Block{mtr:kcr_name_sign}`，客户端崩溃。修复：改为 `Direction.from2DDataValue(ctx.getNearestLookingDirection().get2DDataValue())`，把垂直轴折叠到水平四向——与 `DirectionalBlock`、`KCREmergencyStopSign` 已有的写法一致。`StationCeilingWRLBlock`、`ExitSignOdd`、`CeilingAttachedDirectional2Block` 等继承同一基类，一并修复。

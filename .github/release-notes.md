@@ -1,13 +1,10 @@
-JCM Yanyang **2.3.0-1.0.6**：修复旺角车站牌放置崩溃、Sinytra Connector 下所有脚本不绘制、迪士尼线低屏蔽门渲染为石头。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.0-1.0.7**：修复 1.0.6 在 Sinytra Connector（NeoForge 1.21.1）下**启动即崩溃、无法进入游戏**的问题。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **修复手持/放置旺角车站牌（`kcr_name_sign`）崩溃（mtr4.1.x）**：天花板附着方块的 `FACING` 是水平四向属性，但放置时把 `getNearestLookingDirection()` 原样写入，玩家仰头/俯视时得到 UP/DOWN，`setValue` 抛 `IllegalArgumentException`。现折叠为 `Direction.from2DDataValue(...)`，所有继承该基类的方块（站名牌、出口牌、吊装牌等）一并修复
-- **修复所有脚本不绘制（mtr4.1.x）**：脚本管线的唯一触发点是 MTR `CustomResourceLoader.reload()` 的 mixin TAIL 注入；在 Sinytra Connector 下该类在 mixin 挂载前就被加载，注入不生效且不报错，管线从不执行。现改为注册 Minecraft 自己的客户端资源重载监听器（Fabric / NeoForge 1.21.1 / NeoForge 1.21.4 三套 API），重载完成后必定触发
-- **修复迪士尼线低屏蔽门渲染为石头（mtr4.1.x）**：`RenderDRLAPGDoor` 引用了不存在的 `apg_door_1_*.png`，四张面板全部加载失败、回退到 `block/stone` 占位；现改指实际资源 `psdapg/drlapg/apg_door_*.png`
-- **mixin `compatibilityLevel` 改为 `JAVA_21`**：jar 以 release 21 编译，此前的 `JAVA_17` 声明会让 Mixin 报 class version 警告
-- **mtr4.0.x**：无代码变更，仅版本号对齐重新构建
-- **加载时长说明**：本次修复不会让载入界面变慢（脚本管线仍在主菜单后的第一个 tick 执行）。日志中的 5 分钟级启动主要来自 MTR 解析 526 辆车 / 166 条轨 / 18 个物件，以及 `eyelib` 的 `attachment` 未知键错误（单次会话 12 840 行刷屏），与 JCM 无关
+- **修复启动崩溃（mtr4.1.x）**：`DoorBlockChangeMixin` 原先注入 `Level.setBlock(BlockPos,BlockState,int,int)` 并写明四参描述符。Connector 会把 Fabric 模组的 reference map 二次改写到 Mojang 命名空间，遇到**重载方法名**时会丢掉描述符、退化为按名字匹配，落到三参 `setBlock(BlockPos,BlockState,int)`，回调参数与目标不符，Mixin 在 `Level` 上抛 `InvalidInjectionException` —— `Level` 是启动必经类，客户端直接起不来。现改注入**名字唯一**的 `LevelChunk.setBlockState(BlockPos,BlockState,int)`（所有世界 API 写入都汇聚于此），选择器不带描述符，不可能解析错成员；并从返回值直接取被替换的旧方块状态
+- **mixin `compatibilityLevel` 回退到 `JAVA_17`**：1.0.6 把它从 `JAVA_17` 提到 `JAVA_21`，这是 1.0.4/1.0.5（同选择器可正常启动）与 1.0.6 之间唯一相关变更。现回退到经实机验证可启动的级别，Mixin 的 `Class version 65` 提示属 DEBUG 级已知无害告警
+- **mtr4.0.x**：无代码变更，仅版本号对齐重新构建（该线走 yarn 映射、不经过 Connector）
 - **验证**：port 线 1.21.1 / 1.21.4 × fabric / neoforge 四组合编译通过
 
 ## 下载与兼容
