@@ -24,7 +24,14 @@ public abstract class CeilingAttachedDirectionalBlock extends CeilingAttachedBlo
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState superState = super.getStateForPlacement(ctx);
-        return superState == null ? null : superState.setValue(FACING, ctx.getNearestLookingDirection());
+        if (superState == null) return null;
+        /* FACING is HORIZONTAL_FACING (north/south/west/east). getNearestLookingDirection()
+           returns UP/DOWN when the player looks straight up or down, and setting
+           that on the property throws
+           IllegalArgumentException ("Cannot set property ... to up on Block{mtr:kcr_name_sign}").
+           Fold the vertical axis down to its horizontal 2D data value first — the same
+           mapping DirectionalBlock and KCREmergencyStopSign already use. */
+        return superState.setValue(FACING, Direction.from2DDataValue(ctx.getNearestLookingDirection().get2DDataValue()));
     }
 
     @Override

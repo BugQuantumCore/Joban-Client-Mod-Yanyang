@@ -2,10 +2,12 @@ package com.lx862.jcm.entrypoint;
 
 import com.lx862.jcm.mapping.LoaderImplClient;
 import com.lx862.jcm.mod.Constants;
+import com.lx862.jcm.mod.resource.ScriptPipelineReloadListener;
 import net.minecraft.server.packs.PackType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /**
@@ -28,5 +30,18 @@ public final class JCMNeoForgeEvents {
         if (event.getPackType() == PackType.CLIENT_RESOURCES) {
             LoaderImplClient.flushPendingPackOverrides(event);
         }
+    }
+
+    /**
+     * Registers the loader-neutral trigger for the deferred script pipeline.
+     * The MTR {@code CustomResourceLoader} TAIL mixin is not dependable under
+     * Sinytra Connector (MTR classes can be resolved before the mixin config
+     * attaches), so Minecraft's own client reload listener is the reliable
+     * signal. {@link com.lx862.jcm.mod.registry.Events#onClientReloadResource()}
+     * only sets an idempotent flag.
+     */
+    @SubscribeEvent
+    public static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(ScriptPipelineReloadListener.INSTANCE);
     }
 }
