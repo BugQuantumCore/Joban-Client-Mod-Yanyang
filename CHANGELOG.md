@@ -1,5 +1,11 @@
 # 更新日志 / Changelog
 
+## 2.3.0-1.0.5-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.5）
+
+- **【崩溃 / 无法进入主界面】eyecandy 变换缓存从 mixin 包移出（2026-12-06，NeoForge 1.21.1 / MC 1.21.1 实机日志，JCM 2.3.0-1.0.4-mtr4.1.x + MTR-Yanyang 4.1.0-beta-2.yanyang.22）**：`RenderEyeCandyMixin` 的私有嵌套类 `TransformCache` 位于 `mtrscripting.mixins.json` 声明的 mixin 包 `com.lx862.jcm.mixin` 下。Sponge Mixin 把该包内所有类视为 mixin 所有、禁止普通类直接引用；MTR 的 `BlockEntityRenderers` 在资源重载的 `BlockEntityRenderDispatcher.onResourceManagerReload` 里解析 eyecandy 渲染器时，转换器抛出 `IllegalClassLoadError: ...RenderEyeCandyMixin$TransformCache is in a defined mixin package com.lx862.jcm.mixin.* ... and cannot be referenced directly` → `BlockEntityRenderDispatcher` 的 reload listener 失败 → 原版 `Caught error loading resourcepacks, removing all selected resourcepacks` → 重新重载并反复回滚，客户端停在红色 Mojang 载入界面（日志中首次重载在 `Loaded 1 lifts` 后失败、第二次重载在 `Loaded 423 vehicles` 后重新走完，`Game took 190 seconds to start`）。修复：把缓存提取为普通包 `com.lx862.jcm.mod.render.EyeCandyTransformCache`，mixin 只引用它；缓存语义（弱键、只捕获原始值、4 参世界锚点、NBT 变化才重建）逐字保留。**main 线的 fabric/forge 模块存在同一结构，一并修复**。
+- **澄清（日志里的两条干扰项）**：`JcmMixinPlugin:shouldApplyTianjinRenderHooks:327 ... Skipped mtrscripting.TianjinRenderRouteBaseMixin` 是 `JcmMixinPlugin` 在未安装 Tianjin Metro（`ziyue.tjmetro`）时的正常跳过，不是残留 Tianjin 渲染类；`Iris ... Failed to resolve uniform inPaleGarden, reason: Unknown variable: BIOME_PALE_GARDEN` 是光影包使用了 1.21.4+ 才有的 biome uniform，Iris 仅记 WARN 并继续，属兼容提示，与本次卡死无关。
+- **验证**：`MTR 4.1 Port Build` 的 1.21.1 / 1.21.4 × fabric/neoforge 四组合编译通过；`build` 工作流 6 个 MC 版本 × fabric/forge 全部通过。**本机仍无法实机启动游戏**，最终以实机安装为准；若换装本版后仍停在载入界面，请先禁用光影包/资源包二分定位，并抓取 `logs/latest.log` 里的 `IllegalClassLoadError` 是否消失。
+
 ## 2.3.0-1.0.4-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.4）
 
 - **双产品线交叉审查与修复基线对齐轮（2026-12-05，本机静态审查 + 本地 CMake/JDK 25 构建与无头回归验证）**：对 `main`（mtr4.0.x）与 `port/mtr-4.1.0`（mtr4.1.x）做完整交叉比对后确认，两条线并非同一套源码的两个编译目标，而是各自积累了一批稳定性加固：**经逐文件比对，确认若干具体加固只落在其中一条线，另一条线保留了修复前实现（下列逐项列举）**——这是两线各自独立演进造成的「修复基线不同步」，不是某版引入的回归，也不代表另一条线整体缺少加固。本系列（port）在 4.1 移植时遗漏了 main 线 `e6d2cffd` 的车辆数据缓存同步化，1.0.3 的 deferred-reload 管线自身也缺少异常隔离；main 线则缺本线 `aa7a8d8f` 的原生桥加固与客户端路径加固。本版各自补齐，**保留两线设计差异**（本线 SDK ABI 13 / Mojang 映射 / Fabric+NeoForge；main 线 SDK ABI 17 / MTR 4.0.5 / yarn 映射 / Fabric+Forge），未做跨线合并，也不把只能装一个 `jsblock` 命名空间的兼容性约定改动。
