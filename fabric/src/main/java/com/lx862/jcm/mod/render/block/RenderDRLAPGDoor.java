@@ -43,11 +43,20 @@ public class RenderDRLAPGDoor<T extends APGDoorDRLBlockEntity> extends BlockEnti
 
     private static final ResourceLocation TEXTURE_APG_DOOR_LIGHT_OFF = ResourceLocation.fromNamespaceAndPath("mtr", "textures/block/apg_door_light_off.png");
     private static final ResourceLocation TEXTURE_APG_DOOR_LIGHT_ON = ResourceLocation.fromNamespaceAndPath("mtr", "textures/block/apg_door_light_on.png");
-    private static final ResourceLocation TEXTURE_APG_DOOR_TOP_LEFT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/apg_door_1_top_left.png");
-    private static final ResourceLocation TEXTURE_APG_DOOR_TOP_RIGHT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/apg_door_1_top_right.png");
-    private static final ResourceLocation TEXTURE_APG_DOOR_BOTTOM_LEFT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/apg_door_1_bottom_left.png");
-    private static final ResourceLocation TEXTURE_APG_DOOR_BOTTOM_RIGHT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/apg_door_1_bottom_right.png");
-    private static final ResourceLocation TEXTURE_APG_DOOR_LOCKED = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/apg_door_1_locked.png");
+    /* The four door panels live under assets/jsblock/textures/block/psdapg/drlapg/
+       (the layout main's RenderDRLAPGDoor already uses). This file referenced
+       jsblock:textures/block/apg_door_1_*.png, which has never existed in the
+       jar — every panel failed to load ("Failed to load texture:
+       jsblock:textures/block/apg_door_1_top_right.png" in the log) and the
+       DRL APG fell through to its block/stone placeholder model. */
+    private static final ResourceLocation TEXTURE_APG_DOOR_TOP_LEFT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/psdapg/drlapg/apg_door_top_left.png");
+    private static final ResourceLocation TEXTURE_APG_DOOR_TOP_RIGHT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/psdapg/drlapg/apg_door_top_right.png");
+    private static final ResourceLocation TEXTURE_APG_DOOR_BOTTOM_LEFT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/psdapg/drlapg/apg_door_bottom_left.png");
+    private static final ResourceLocation TEXTURE_APG_DOOR_BOTTOM_RIGHT = ResourceLocation.fromNamespaceAndPath("jsblock", "textures/block/psdapg/drlapg/apg_door_bottom_right.png");
+    /* No dedicated lock badge exists in either JCM or MTR 4.1; reuse MTR's
+       APG light-off plate (the 6x6 badge model tints it) instead of pointing at
+       a missing file. */
+    private static final ResourceLocation TEXTURE_APG_DOOR_LOCKED = ResourceLocation.fromNamespaceAndPath("mtr", "textures/block/apg_door_light_off.png");
 
     private static ResourceLocation drlapgDoorTexture(boolean half, boolean side) {
         if (half) return side ? TEXTURE_APG_DOOR_TOP_RIGHT : TEXTURE_APG_DOOR_TOP_LEFT;
