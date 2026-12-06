@@ -7,7 +7,14 @@ import net.minecraft.server.packs.PackType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+#if MC_VERSION == "12104"
+/* NeoForge 21.4.84+ (PR #1915) replaced RegisterClientReloadListenersEvent
+   with the sorted AddClientReloadListenersEvent, whose addListener requires
+   an explicit id. 1.21.1 still ships the old event. */
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+#else
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+#endif
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /**
@@ -40,8 +47,15 @@ public final class JCMNeoForgeEvents {
      * signal. {@link com.lx862.jcm.mod.registry.Events#onClientReloadResource()}
      * only sets an idempotent flag.
      */
+#if MC_VERSION == "12104"
+    @SubscribeEvent
+    public static void registerClientReloadListeners(AddClientReloadListenersEvent event) {
+        event.addListener(Constants.id("script_pipeline"), ScriptPipelineReloadListener.INSTANCE);
+    }
+#else
     @SubscribeEvent
     public static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(ScriptPipelineReloadListener.INSTANCE);
     }
+#endif
 }
