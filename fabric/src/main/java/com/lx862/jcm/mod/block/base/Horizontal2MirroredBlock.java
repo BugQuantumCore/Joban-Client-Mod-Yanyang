@@ -30,8 +30,17 @@ public abstract class Horizontal2MirroredBlock extends DirectionalBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        Direction placeDirection = ctx.getNearestLookingDirection().getOpposite();
-        return BlockUtil.isReplacable(ctx.getLevel(), ctx.getClickedPos(), placeDirection, ctx, 2) && super.getStateForPlacement(ctx) != null ? super.getStateForPlacement(ctx).setValue(FACING, placeDirection) : null;
+        /* The player's HORIZONTAL facing, not the nearest looking direction:
+           the latter is UP/DOWN while looking at the floor or ceiling, and
+           FACING is BlockStateProperties.HORIZONTAL_FACING — setting UP/DOWN
+           on it throws IllegalArgumentException ("Cannot set property facing
+           to up on Block{mtr:pids_1a}") and crashes the client the moment a
+           two-block PIDS is placed while looking down (the 2026-12 report).
+           This also matches the 4.0 line, which used the player facing. */
+        Direction placeDirection = ctx.getHorizontalDirection().getOpposite();
+        if (!BlockUtil.isReplacable(ctx.getLevel(), ctx.getClickedPos(), placeDirection, ctx, 2)) return null;
+        BlockState superState = super.getStateForPlacement(ctx);
+        return superState == null ? null : superState.setValue(FACING, placeDirection);
     }
 
     @Override

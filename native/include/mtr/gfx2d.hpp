@@ -369,10 +369,11 @@ public:
     JcmFontMetrics font_metrics(double size, const char* utf8 = "",
                                  const char* font = nullptr) const {
         JcmFontMetrics result{};
-        const char* path = font ? font : text_font(utf8, static_cast<int32_t>(std::strlen(utf8)));
+        const int32_t utf8_len = static_cast<int32_t>(std::strlen(utf8));
+        const char* path = font ? font : text_font(utf8, utf8_len);
         if (path && host_ && host_->measure_font_text &&
             host_->measure_font_text(host_->user, path, utf8,
-                static_cast<int32_t>(std::strlen(utf8)), size, sx_, sy_, &result) == 0) return result;
+                utf8_len, size, sx_, sy_, &result) == 0) return result;
         return {text_width(size, utf8), text_ascent(size), text_descent(size), size};
     }
     double font_width(double size, const char* utf8, const char* font = nullptr) const {

@@ -44,7 +44,11 @@ public class EyeCandyScriptInstance extends ScriptInstance<EyecandyBlockEntityWr
     }
 
     public boolean shouldInvalidate() {
-        boolean beRemoved = be.getLevel().getBlockEntity(be.getBlockPos()) == null;
+        /* Null/removed guard: a chunk unload can detach the block entity's
+           Level, and the old unguarded getLevel() NPE'd the instance sweep. */
+        net.minecraft.world.level.Level level = be.getLevel();
+        boolean beRemoved = level == null || be.isRemoved()
+                || level.getBlockEntity(be.getBlockPos()) == null;
         boolean modelChanged = getWrapperObject() != null && getWrapperObject().modelChanged(getContextObject().getName());
         boolean notInGame = Minecraft.getInstance().level == null;
         boolean shouldInvalidate = notInGame || beRemoved || modelChanged;

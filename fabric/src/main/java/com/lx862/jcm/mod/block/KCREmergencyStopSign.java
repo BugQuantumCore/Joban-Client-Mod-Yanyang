@@ -38,7 +38,7 @@ public class KCREmergencyStopSign extends WallAttachedBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return super.getStateForPlacement(ctx) == null ? null : super.getStateForPlacement(ctx).setValue(FACING, Direction.from2DDataValue(ctx.getNearestLookingDirection().get2DDataValue()));
+        return super.getStateForPlacement(ctx) == null ? null : super.getStateForPlacement(ctx).setValue(FACING, ctx.getHorizontalDirection());
     }
 
     @Override

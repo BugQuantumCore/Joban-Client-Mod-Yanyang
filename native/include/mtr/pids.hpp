@@ -199,15 +199,20 @@ private:
 
 inline void Text::draw(PidsContext& ctx) {
     FrameRecorder& f = ctx.frame();
-    rec_.text_offset = f.intern(text_, text_len_);
-    /* A Text built without .text() has a null pointer; strlen(nullptr)
-       would crash the whole module out for a trivial omission. */
-    if (!text_) { rec_.text_len = 0; } else {
-        rec_.text_len = text_len_ < 0 ? static_cast<int32_t>(std::strlen(text_)) : text_len_;
+    /* Length once, not twice: intern() used to strlen() a null-length
+       text and the assignment below did it again. Same for the font id. */
+    int32_t text_len = text_len_;
+    if (!text_) {
+        text_len = 0; /* A Text built without .text() has a null pointer */
+    } else if (text_len < 0) {
+        text_len = static_cast<int32_t>(std::strlen(text_));
     }
+    rec_.text_offset = f.intern(text_, text_len);
+    rec_.text_len = text_len;
     if (font_) {
-        rec_.font_id_offset = f.intern(font_, -1);
-        rec_.font_id_len = static_cast<int32_t>(std::strlen(font_));
+        const int32_t font_len = static_cast<int32_t>(std::strlen(font_));
+        rec_.font_id_offset = f.intern(font_, font_len);
+        rec_.font_id_len = font_len;
     }
     JcmDrawText& committed = f.push_text();
     const JcmRecordHeader hdr = committed.header; /* keep recorder header */
@@ -229,8 +234,9 @@ inline void Texture::draw(PidsContext& ctx) {
     committed = rec_;
     committed.header = hdr;
     if (natural_light_) committed.header.flags |= MTR_RECORD_FLAG_NATURAL_LIGHT;
-    committed.texture_offset = f.intern(tex_, -1);
-    committed.texture_len = static_cast<int32_t>(std::strlen(tex_));
+    const int32_t tex_len = static_cast<int32_t>(std::strlen(tex_));
+    committed.texture_offset = f.intern(tex_, tex_len);
+    committed.texture_len = tex_len;
 }
 
 inline void Rect::draw(PidsContext& ctx) {

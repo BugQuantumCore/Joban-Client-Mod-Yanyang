@@ -72,20 +72,26 @@ public abstract class PIDSBlockEntity extends JCMBlockEntityBase {
     }
 
     public void setData(String[] customMessages, LongAVLTreeSet filteredPlatforms, boolean[] rowHidden, boolean hidePlatformNumber, String pidsPresetId) {
-        /* Clamp the copy length: the incoming arrays come from a client packet
-           whose row count may exceed this PIDS' row amount — an unclamped
-           arraycopy would throw AIOOBE on the server thread. */
-        System.arraycopy(customMessages, 0, this.customMessages, 0, Math.min(customMessages.length, this.customMessages.length));
-        System.arraycopy(rowHidden, 0, this.rowHidden, 0, Math.min(rowHidden.length, this.rowHidden.length));
+        /* Clamp the copy length and tolerate null arrays: the incoming arrays
+           come from a client packet (or an addon) whose row count may exceed
+           this PIDS' row amount — an unclamped arraycopy would throw AIOOBE
+           on the server thread, and a null one NPE'd there (the 4.0 line
+           guarded both). */
+        if(customMessages != null) {
+            System.arraycopy(customMessages, 0, this.customMessages, 0, Math.min(customMessages.length, this.customMessages.length));
+        }
+        if(rowHidden != null) {
+            System.arraycopy(rowHidden, 0, this.rowHidden, 0, Math.min(rowHidden.length, this.rowHidden.length));
+        }
         this.hidePlatformNumber = hidePlatformNumber;
-        this.pidsPresetId = pidsPresetId;
+        if(pidsPresetId != null) this.pidsPresetId = pidsPresetId;
         this.platformIds.clear();
-        this.platformIds.addAll(filteredPlatforms);
+        if(filteredPlatforms != null) this.platformIds.addAll(filteredPlatforms);
         this.setChanged();
     }
 
     public String getPresetId() {
-        return pidsPresetId.isEmpty() ? getDefaultPresetId() : pidsPresetId;
+        return pidsPresetId == null || pidsPresetId.isEmpty() ? getDefaultPresetId() : pidsPresetId;
     }
 
     public abstract String getPIDSType();

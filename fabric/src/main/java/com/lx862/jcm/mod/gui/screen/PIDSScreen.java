@@ -50,16 +50,21 @@ public class PIDSScreen extends BlockConfigListScreen {
     public PIDSScreen(BlockPos blockPos, String[] customMessages, boolean[] rowHidden, boolean hidePlatformNumber, String presetId) {
         super(blockPos);
         this.filteredPlatforms = new LongAVLTreeSet();
-        this.customMessagesWidgets = new EditBox[customMessages.length];
-        this.rowHiddenWidgets = new Checkbox[rowHidden.length];
+        /* The two arrays arrive in the same packet but are length-prefixed
+           separately; a mismatched (malformed/old) packet used to index the
+           shorter array and crash the client with AIOOBE. Size both widget
+           arrays by the shorter row count. */
+        final int rowCount = Math.min(customMessages.length, rowHidden.length);
+        this.customMessagesWidgets = new EditBox[rowCount];
+        this.rowHiddenWidgets = new Checkbox[rowCount];
 
-        for(int i = 0; i < customMessages.length; i++) {
+        for(int i = 0; i < rowCount; i++) {
             String customMessage = customMessages[i];
             this.customMessagesWidgets[i] = new AlwaysRenderedTextField(0, 0, 120, 20, "", 100, TextCase.DEFAULT, null, TextUtil.translatable(TextCategory.GUI, "pids.listview.widget.custom_message").getString());
             this.customMessagesWidgets[i].setValue(customMessage);
         }
 
-        for(int i = 0; i < rowHidden.length; i++) {
+        for(int i = 0; i < rowCount; i++) {
             boolean rowIsHidden = rowHidden[i];
             this.rowHiddenWidgets[i] = new Checkbox(0, 0, 120, 20, true, (cb) -> {});
             this.rowHiddenWidgets[i].setChecked(rowIsHidden);

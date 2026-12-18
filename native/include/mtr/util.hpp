@@ -108,7 +108,8 @@ class CycleTracker {
 public:
     explicit CycleTracker(const char* packed, int32_t interval_ticks = 40)
         : packed_(packed), interval_(interval_ticks) {
-        scan_parts();
+        packed_len_ = packed_ ? static_cast<int32_t>(std::strlen(packed_)) : 0;
+        scan_parts(packed_len_);
     }
 
     /* Returns the currently active segment (view into `packed`). */
@@ -116,7 +117,7 @@ public:
         if (part_count_ <= 1) {
             StrView v;
             v.data = packed_ ? packed_ + 0 : nullptr;
-            v.len = packed_ ? static_cast<int32_t>(std::strlen(packed_)) : 0;
+            v.len = packed_len_;  /* cached at construction, not strlen per frame */
             return v;
         }
         const int32_t idx = static_cast<int32_t>(
@@ -136,11 +137,10 @@ public:
     int32_t part_count() const { return part_count_; }
 
 private:
-    void scan_parts() {
+    void scan_parts(int32_t total) {
         if (!packed_) { part_count_ = 0; return; }
-        const size_t total = std::strlen(packed_);
         int32_t start = 0;
-        for (size_t i = 0; i <= total; i++) {
+        for (int32_t i = 0; i <= total; i++) {
             if (packed_[i] == '|' || packed_[i] == '\0') {
                 part_starts_.push_back(start);
                 part_lens_.push_back(static_cast<int32_t>(i) - start);
@@ -151,6 +151,7 @@ private:
     }
 
     const char* packed_;
+    int32_t packed_len_ = 0;
     int32_t interval_;
     std::vector<int32_t> part_starts_;
     std::vector<int32_t> part_lens_;

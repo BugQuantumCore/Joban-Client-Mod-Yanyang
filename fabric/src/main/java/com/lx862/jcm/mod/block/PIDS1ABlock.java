@@ -14,7 +14,18 @@ import com.lx862.jcm.mod.registry.JCMRegistry;
 public class PIDS1ABlock extends JCMPIDSBlock {
 
     public PIDS1ABlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties settings) {
-        super(settings);
+        /* Apply the PIDS 1A defaults to the registry-supplied properties
+           instead of ignoring them. The 4.0 line used the no-arg constructor
+           (createDefaultBlockSettings(true, state -> 5)); the port's factory
+           passed the bare registry Properties and this constructor ignored
+           them, so PIDS 1A lost its light level, strength, noOcclusion and
+           push reaction — the "PIDS does not light up after placing" report.
+           Building on the passed object keeps the 1.21.4 registry id. */
+        super(settings
+                .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                .strength(3.0F)
+                .lightLevel(state -> 5)
+                .noOcclusion());
     }
 
     public PIDS1ABlock() {

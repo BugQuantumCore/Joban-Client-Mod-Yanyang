@@ -31,6 +31,11 @@ public abstract class DirectionalBlock extends JCMBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState superState = super.getStateForPlacement(ctx);
         if(superState == null) return null;
-        return superState.setValue(FACING, Direction.from2DDataValue(ctx.getNearestLookingDirection().get2DDataValue()));
+        /* HORIZONTAL_FACING: use the player's horizontal facing directly.
+           getNearestLookingDirection() is UP/DOWN when looking at the floor
+           or ceiling; from2DDataValue(-1) silently mapped that to EAST
+           (positive modulo on the 2D value), which put every directional
+           block on the wrong wall when placed while looking down. */
+        return superState.setValue(FACING, ctx.getHorizontalDirection());
     }
 }

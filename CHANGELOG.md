@@ -1,5 +1,14 @@
 # 更新日志 / Changelog
 
+## 2.3.0-1.0.8-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.8）
+
+- **【放置崩溃 / 闪退】修复手持 PIDS（PIDS 1A、LCD PIDS、RV PIDS、RV PIDS SIL 等双块 PIDS）放置时客户端崩溃（2026-12 实机报告：手持 PIDS 放置后不亮，打掉再放就闪退）**：根因是 `Horizontal2MirroredBlock.getStateForPlacement` 把 `FACING` 设成 `ctx.getNearestLookingDirection().getOpposite()`；玩家低头/抬头放置时该方向是 `UP`/`DOWN`，而 `FACING` 是 `BlockStateProperties.HORIZONTAL_FACING`（只有四个水平值），`StateHolder.setValue` 通过 `neighbours` 表校验后抛 `IllegalArgumentException: Cannot set property facing to up on Block{mtr:pids_1a}, it is not an allowed value`，客户端在方块放置管道里直接崩溃。打掉后低头看着地面再放，必然复现，所以表现为“打掉再放就闪退”。修复：改用 `ctx.getHorizontalDirection().getOpposite()`（玩家水平朝向，与 4.0 线的 `ctx.getPlayerFacing()` 一致），并把 `getStateForPlacement` 里两次 `super` 调用合并为一次。
+- **【PIDS 1A 不发光】修复 PIDS 1A 放置后不亮**：port 的方块注册用 `settings -> new PIDS1ABlock(settings)`，而该构造器原先直接 `super(settings)`、完全忽略注册器传入的 `BlockBehaviour.Properties`；4.0 线用的是无参构造器 `createDefaultBlockSettings(true, state -> 5)`。结果 PIDS 1A 丢失了光照等级 5、强度、`noOcclusion` 与活塞推动属性，表现就是“放置后 PIDS 不亮”。修复：在该构造器上补回 `pushReaction(BLOCK).strength(3).lightLevel(5).noOcclusion()`，同时保留 1.21.4 注册器传入的 registry id。
+- **【朝向 / 完整审查】修正一批同类朝向问题**：`DirectionalBlock.getStateForPlacement` 原先把最近视线方向折成 2D 值，低头/抬头时 `from2DDataValue(-1)` 静默变成 EAST，导致所有朝向方块在低头放置时贴错墙；现改用玩家水平朝向。`HorizontalDoubleBlockBehavior.canBePlaced` 同样改用水平朝向的顺时针方向做占位检查，避免双块门/APG 在低头放置时检查位置与最终 FACING 不一致。
+- **【稳定性加固】脚本实例失效判断不再对已卸载方块实体 NPE**：`PIDSScriptInstance.shouldInvalidate`、`EyeCandyScriptInstance.shouldInvalidate`、`EyecandyBlockEntityWrapper.removed()` 原先直接 `blockEntity.getLevel().getBlockEntity(...)`；区块卸载/方块实体移除后 `getLevel()` 可为空，客户端 tick 的实例清扫会 NPE。现加入 `level == null` 与 `BlockEntity.isRemoved()` 判断，断开连接、换维度、打掉重放都不会把扫描线程打崩。`PIDSBlockEntity.setData` 恢复 4.0 线的数组空值保护；`PIDSScreen` 对数据包里两个长度不一致的数组按较短行数对齐，避免畸形包 AIOOBE。
+- **【原生 C++ 优化】编译器优化与底层热路径**：`native/CMakeLists.txt` 现在在没有指定 `CMAKE_BUILD_TYPE` 时默认 `Release`，并对所有非 Debug 配置启用 `-O3`（GCC/Clang）/`/O2`（MSVC，无 /O3）+ `-DNDEBUG`；新增 `-fno-semantic-interposition`（bridge/module 均 dlopen、无符号插入，允许 TU 内内联和直连调用）、`-fno-math-errno`（代码不检查 math errno）以及 MSVC 的 `/Gy /Gw`。C++ 热路径去掉重复 `strlen`：PIDS/PSD 的 `Text::draw` 每次绘制只算一次文本/字体长度，`Texture::draw` 只算一次贴图 ID 长度，`Gfx2D::font_metrics` 只算一次 UTF-8 长度；`CycleTracker` 在构造时缓存 packed 字符串长度，单段循环不再每帧 `strlen`。这些是逐帧逐绘制调用的分配/读取优化，`frame.hpp` 的 bump arena 与 `gfx2d.hpp` 的 scratch 向量复用保持不变。
+- **验证**：原生 bridge、4 个示例与 native/bench 目标在 `-O3 -DNDEBUG -fno-semantic-interposition -fno-math-errno` 下编译通过；修改过的 Java 源文件经语法解析检查通过。**本机无法实机启动游戏**，PIDS 崩溃与发光的证据链为：`StateHolder.setValue` 的 `neighbours` 校验（反编译 1.21.1 客户端确认会拒绝 `HORIZONTAL_FACING` 的 `UP`/`DOWN`）+ 4.0 线同位置代码使用玩家水平朝向的对照 + PIDS 1A 4.0 线无参构造器的光照等级 5 对照。
+
 ## 2.3.0-1.0.7-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.7）
 
 - **【启动崩溃 / 无法进入游戏】`DoorBlockChangeMixin` 在 Connector 下解析到错误重载（2026-12-06 实机报告：1.0.6 直接启动失败）**：崩溃点是

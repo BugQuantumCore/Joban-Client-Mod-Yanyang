@@ -22,7 +22,10 @@ public class CircleWallBlock extends DirectionalBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState superState = super.getStateForPlacement(ctx);
 
-        if(superState != null && ctx.getPlayer() != null && autoPlace(ctx.getLevel(), ctx.getClickedPos(), superState, ctx.getNearestLookingDirection())) {
+        /* Player's horizontal facing: getNearestLookingDirection() is UP/DOWN
+           when looking at the floor/ceiling and would shift the auto-placed
+           tunnel wall vertically. Matches the 4.0 line's getPlayerFacing(). */
+        if(superState != null && ctx.getPlayer() != null && autoPlace(ctx.getLevel(), ctx.getClickedPos(), superState, ctx.getHorizontalDirection())) {
             ctx.getPlayer().swing(ctx.getHand(), !ctx.getLevel().isClientSide());
             return null;
         } else {

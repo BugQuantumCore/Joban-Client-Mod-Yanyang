@@ -2,24 +2,47 @@ cmake_minimum_required(VERSION 3.16)
 project(jcm-native-scripting LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# A plain `cmake -S native -B build` with no -DCMAKE_BUILD_TYPE otherwise
+# produces an unoptimized build (no -O at all). Default to Release so the
+# shipped bridges and every local build get the tuned -O3//O2 path below.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 if(MSVC)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-  # Optimization and NDEBUG only in Release: asserts stay active in Debug
-  # builds, and an unconditional /O2 no longer conflicts with MSVC Debug's
-  # /RTC runtime checks (C1: optimizing during /RTC is invalid).
+  # Optimization and NDEBUG for every non-Debug configuration: asserts stay
+  # active in Debug builds, and an unconditional /O2 would conflict with
+  # MSVC Debug's /RTC runtime checks (C1: optimizing during /RTC is invalid).
+  # /Gy + /Gw enable function-level linking and COMDAT folding of globals,
+  # which lets the linker drop unreferenced code/data; /O2 is MSVC's top
+  # speed preset (there is no /O3).
   add_compile_options(/utf-8 /EHsc /W3
-      $<$<CONFIG:Release>:/O2>
-      $<$<CONFIG:Release>:/DNDEBUG>)
+      $<$<NOT:$<CONFIG:Debug>>:/O2>
+      $<$<NOT:$<CONFIG:Debug>>:/DNDEBUG>
+      $<$<NOT:$<CONFIG:Debug>>:/Gy>
+      $<$<NOT:$<CONFIG:Debug>>:/Gw>)
 else()
-  # Same discipline on POSIX: -O2 and -DNDEBUG are Release-only so Debug
-  # builds keep assert() active (bounds-check and contract guards).
+  # Same discipline on POSIX: -O3 and -DNDEBUG for every non-Debug
+  # configuration so RelWithDebInfo/MinSizeRel builds are optimized too
+  # (Debug keeps assert() active for the bounds-check/contract guards).
   # -O3 measured ~17% faster than -O2 on the gfx2d primitives (GCC 15.2);
   # the language standard itself made no consistent difference, so C++17
   # stays for the eight CI toolchains and the optimisation level is tuned.
-  # -march=native / LTO are deliberately NOT used: distributed binaries.
+  # -fno-semantic-interposition: the bridge and every script module are
+  # dlopened, never symbol-interposed; this lets the compiler inline within
+  # the TU and emit direct calls instead of PLT stubs.
+  # -fno-math-errno: no code inspects errno after math calls; allows the
+  # compiler to skip the errno bookkeeping around sqrt/floor and vectorize.
+  # -march=native / LTO are deliberately NOT used: distributed binaries must
+  # run on every x86-64/arm64 machine, and LTO across eight CI toolchains
+  # (including the iOS/Android cross builds) is a portability risk. The
+  # headers still do no per-frame malloc: frame.hpp uses bump arenas and
+  # gfx2d.hpp reuses its scratch vectors.
   add_compile_options(-Wall -Wextra
-      $<$<CONFIG:Release>:-O3>
-      $<$<CONFIG:Release>:-DNDEBUG>)
+      $<$<NOT:$<CONFIG:Debug>>:-O3>
+      $<$<NOT:$<CONFIG:Debug>>:-DNDEBUG>
+      $<$<NOT:$<CONFIG:Debug>>:-fno-semantic-interposition>
+      $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno>)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     add_compile_options(-fno-gnu-unique)
   endif()

@@ -195,6 +195,8 @@ public class EyecandyBlockEntityWrapper {
        NativeContentDriver still invalidates eyecandy instances through it. */
     @ApiInternal
     public boolean removed() {
-        return be.isRemoved() || be.getLevel().getBlockEntity(blockPos().rawBlockPos()) == null;
+        final net.minecraft.world.level.Level level = be.getLevel();
+        return be.isRemoved() || level == null
+                || level.getBlockEntity(blockPos().rawBlockPos()) == null;
     }
 }

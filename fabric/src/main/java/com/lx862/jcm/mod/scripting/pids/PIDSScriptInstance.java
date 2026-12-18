@@ -46,7 +46,13 @@ public class PIDSScriptInstance extends ScriptInstance<PIDSWrapper> implements S
     }
 
     public boolean shouldInvalidate() {
-        boolean beRemoved = blockEntity.getLevel().getBlockEntity(blockEntity.getBlockPos()) == null;
+        /* A broken block entity keeps its Level field, but a chunk unload
+           can clear it; the old unguarded getLevel() NPE'd the client tick
+           (and every instance sweep after a PIDS was broken and replaced).
+           Treat a detached/removed block entity as invalid. */
+        net.minecraft.world.level.Level level = blockEntity.getLevel();
+        boolean beRemoved = level == null || blockEntity.isRemoved()
+                || level.getBlockEntity(blockEntity.getBlockPos()) == null;
         boolean presetChanged = !Objects.equals(blockEntity.getPresetId(), getContextObject().getName());
         boolean notInGame = Minecraft.getInstance().level == null;
         boolean shouldInvalidate = notInGame || beRemoved || presetChanged;

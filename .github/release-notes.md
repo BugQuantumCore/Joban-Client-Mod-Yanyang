@@ -1,11 +1,13 @@
-JCM Yanyang **2.3.0-1.0.7**：修复 1.0.6 在 Sinytra Connector（NeoForge 1.21.1）下**启动即崩溃、无法进入游戏**的问题。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.0-1.0.8**：修复 PIDS 放置崩溃与 PIDS 1A 不发光，并完成一轮朝向/稳定性审查与原生构建优化。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **修复启动崩溃（mtr4.1.x）**：`DoorBlockChangeMixin` 原先注入 `Level.setBlock(BlockPos,BlockState,int,int)` 并写明四参描述符。Connector 会把 Fabric 模组的 reference map 二次改写到 Mojang 命名空间，遇到**重载方法名**时会丢掉描述符、退化为按名字匹配，落到三参 `setBlock(BlockPos,BlockState,int)`，回调参数与目标不符，Mixin 在 `Level` 上抛 `InvalidInjectionException` —— `Level` 是启动必经类，客户端直接起不来。现改注入**名字唯一**的 `LevelChunk.setBlockState(BlockPos,BlockState,int)`（所有世界 API 写入都汇聚于此），选择器不带描述符，不可能解析错成员；并从返回值直接取被替换的旧方块状态
-- **mixin `compatibilityLevel` 回退到 `JAVA_17`**：1.0.6 把它从 `JAVA_17` 提到 `JAVA_21`，这是 1.0.4/1.0.5（同选择器可正常启动）与 1.0.6 之间唯一相关变更。现回退到经实机验证可启动的级别，Mixin 的 `Class version 65` 提示属 DEBUG 级已知无害告警
-- **mtr4.0.x**：无代码变更，仅版本号对齐重新构建（该线走 yarn 映射、不经过 Connector）
-- **验证**：port 线 1.21.1 / 1.21.4 × fabric / neoforge 四组合编译通过
+- **修复手持 PIDS 放置时客户端崩溃（打掉再放就闪退）**：双块 PIDS（PIDS 1A、LCD PIDS、RV PIDS、RV PIDS SIL）放置时，`Horizontal2MirroredBlock.getStateForPlacement` 把 `FACING` 设成玩家最近视线方向的反向；低头/抬头放置时该值是 `UP`/`DOWN`，而 `FACING` 是只含四个水平方向的 `HORIZONTAL_FACING`，`StateHolder.setValue` 抛 `IllegalArgumentException: Cannot set property facing to up on Block{mtr:pids_1a}`，客户端在放置管道里直接崩溃。打掉后低头看着地面再放，必然复现。现改用玩家的水平朝向（与 4.0 线一致）。
+- **修复 PIDS 1A 放置后不亮**：port 的方块注册用 `settings -> new PIDS1ABlock(settings)`，而该构造器直接 `super(settings)`、忽略注册器属性；4.0 线使用无参构造器 `createDefaultBlockSettings(true, state -> 5)`，因此 PIDS 1A 丢失了光照等级 5、强度、`noOcclusion` 和活塞推动属性。现补回这些属性并保留 1.21.4 的 registry id。
+- **朝向审查**：`DirectionalBlock.getStateForPlacement` 不再把最近视线方向折成 2D 值（低头/抬头会静默变成 EAST，导致所有朝向方块贴错墙）；`HorizontalDoubleBlockBehavior.canBePlaced` 改用水平朝向的顺时针方向检查双块结构。
+- **稳定性加固**：脚本实例失效判断对已卸载/已移除的方块实体加入 `level == null` 与 `isRemoved()` 保护，避免客户端 tick 的实例清扫在断线、换维度或打掉重放时 NPE；`PIDSBlockEntity.setData` 恢复数组空值保护；`PIDSScreen` 对畸形包的行数组按较短长度对齐。
+- **原生 C++ 优化**：未指定构建类型时默认 `Release`，所有非 Debug 配置启用 `-O3`（GCC/Clang）/`/O2`（MSVC）与 `-DNDEBUG`；新增 `-fno-semantic-interposition`、`-fno-math-errno` 与 MSVC `/Gy /Gw`。PIDS/PSD 的 `Text::draw`、`Texture::draw`、`Gfx2D::font_metrics` 与 `CycleTracker` 去掉逐帧重复 `strlen`；`frame.hpp` 的 bump arena 与 `gfx2d.hpp` 的 scratch 复用保持不变。
+- **验证**：原生 bridge、4 个示例与 native/bench 目标在 `-O3 -DNDEBUG -fno-semantic-interposition -fno-math-errno` 下编译通过；修改过的 Java 源文件经语法解析检查通过。本机无法实机启动游戏，PIDS 修复的证据链见 CHANGELOG。
 
 ## 下载与兼容
 

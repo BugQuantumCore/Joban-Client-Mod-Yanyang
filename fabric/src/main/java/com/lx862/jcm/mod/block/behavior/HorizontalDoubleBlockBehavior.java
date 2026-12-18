@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 public interface HorizontalDoubleBlockBehavior {
     BooleanProperty IS_LEFT = BlockProperties.HORIZONTAL_IS_LEFT;
     static boolean canBePlaced(BlockPlaceContext ctx) {
-        return BlockUtil.isReplacable(ctx.getLevel(), ctx.getClickedPos(), ctx.getNearestLookingDirection().getClockWise(), ctx, 2);
+        return BlockUtil.isReplacable(ctx.getLevel(), ctx.getClickedPos(), ctx.getHorizontalDirection().getClockWise(), ctx, 2);
     }
 
     static void placeBlock(Level world, BlockPos pos, BlockState state, BooleanProperty isLeft, Direction directionToPlace, int length) {
