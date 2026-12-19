@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.0-1.0.7<br>
+    JCM 2.3.1-1.0.8<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -653,7 +653,24 @@ function dispose(ctx, state, vehicle) {
         <tr><td><code>static Position.getMin(pos1: Position?, pos2: Position?): Position / getMax(pos1: Position?, pos2: Position?): Position</code></td><td>Per-axis minimum / maximum of two positions; a null argument yields the other one.</td></tr>
       </tbody>
     </table>
-    <hr>
+    <h2>New in JCM 2.3.1-1.0.8</h2>
+    <p>Added in JCM Yanyang 2.3.1-1.0.8 (upstream JCM v2.3.1), available on both the mtr4.0.x and mtr4.1.x lines.</p>
+    <table>
+      <thead><tr><th>Signature</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>QuadDrawCall.light(light: int): QuadDrawCall</code></td><td>Draws the quad with a fixed light value instead of the sampled light.</td></tr>
+        <tr><td><code>QuadDrawCall.alpha(alpha: float): QuadDrawCall</code></td><td>Sets the alpha component (0.0–1.0) of the quad colour.</td></tr>
+        <tr><td><code>Text.alpha(alpha: float): Text / Texture.alpha(alpha: float): Texture</code></td><td>Sets the alpha component (0.0–1.0) of the text / texture colour.</td></tr>
+        <tr><td><code>Text.italic(enabled: boolean) / bold(enabled: boolean) / shadowed(enabled: boolean) / naturalLight(enabled: boolean): Text</code></td><td>Boolean overloads of the style toggles; pass a variable directly instead of calling the method conditionally.</td></tr>
+        <tr><td><code>Texture.naturalLight(enabled: boolean): Texture</code></td><td>Boolean overload of naturalLight().</td></tr>
+        <tr><td><code>EntityWrapper.isNoClip(): boolean / isDead(): boolean / ridingEntity(): EntityWrapper?</code></td><td>Whether the entity ignores block collision / is dead / the entity it is riding (null if none).</td></tr>
+        <tr><td><code>PlayerEntityWrapper.health(): float / maxHealth(): float / isInLava(): boolean</code></td><td>Current / maximum health and lava state of the player.</td></tr>
+        <tr><td><code>LiftWrapper.getCurrentFloor(): Floor?</code></td><td>The lift's current floor, without iterating getFloors().</td></tr>
+        <tr><td><code>VehicleWrapper.isRendered(): boolean / isCarRendered(cars: int...): boolean</code></td><td>Now return true when the local player is riding the vehicle.</td></tr>
+        <tr><td><code>ctx.setDebugInfo(key: String, value: Object?)</code></td><td>Captures the string representation at the call, so a mutable object is shown as it was when logged.</td></tr>
+      </tbody>
+    </table>
+<hr>
     <p>Next up: <a href="js-yanyang.html">Yanyang Extensions</a> — mixed JS+C++ entries, door-opening direction memory, transport type subdivisions, and raw pixel uploads.</p>
   </article>
 
@@ -663,7 +680,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">JS Common APIs</a>
       <a href="js-yanyang.html">Yanyang Extensions</a>
     </div>
-    JCM Yanyang Scripting Docs · JavaScript · Matches JCM 2.3.0-1.0.7 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang Scripting Docs · JavaScript · Matches JCM 2.3.1-1.0.8 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

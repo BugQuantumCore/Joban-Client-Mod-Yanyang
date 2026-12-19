@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.0-1.0.7<br>
+    JCM 2.3.1-1.0.8<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -653,7 +653,24 @@ function dispose(ctx, state, vehicle) {
         <tr><td><code>static Position.getMin(pos1: Position?, pos2: Position?): Position / getMax(pos1: Position?, pos2: Position?): Position</code></td><td>Minimum / maximum axe par axe de deux positions ; un argument null rend l'autre.</td></tr>
       </tbody>
     </table>
-    <hr>
+    <h2>Nouveautés de JCM 2.3.1-1.0.8</h2>
+    <p>Added in JCM Yanyang 2.3.1-1.0.8 (upstream JCM v2.3.1), available on both the mtr4.0.x and mtr4.1.x lines.</p>
+    <table>
+      <thead><tr><th>Signature</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>QuadDrawCall.light(light: int): QuadDrawCall</code></td><td>Dessine le quad avec une valeur de lumière fixe au lieu de la lumière échantillonnée.</td></tr>
+        <tr><td><code>QuadDrawCall.alpha(alpha: float): QuadDrawCall</code></td><td>Définit la composante alpha (0,0–1,0) de la couleur du quad.</td></tr>
+        <tr><td><code>Text.alpha(alpha: float): Text / Texture.alpha(alpha: float): Texture</code></td><td>Définit la composante alpha (0,0–1,0) de la couleur du texte / de la texture.</td></tr>
+        <tr><td><code>Text.italic(enabled: boolean) / bold(enabled: boolean) / shadowed(enabled: boolean) / naturalLight(enabled: boolean): Text</code></td><td>Surcharges booléennes des bascules de style ; passez une variable directement.</td></tr>
+        <tr><td><code>Texture.naturalLight(enabled: boolean): Texture</code></td><td>Surcharge booléenne de naturalLight().</td></tr>
+        <tr><td><code>EntityWrapper.isNoClip(): boolean / isDead(): boolean / ridingEntity(): EntityWrapper?</code></td><td>Indique si l'entité ignore les collisions / est morte / l'entité sur laquelle elle monte (null si aucune).</td></tr>
+        <tr><td><code>PlayerEntityWrapper.health(): float / maxHealth(): float / isInLava(): boolean</code></td><td>Santé actuelle / maximale et état lave du joueur.</td></tr>
+        <tr><td><code>LiftWrapper.getCurrentFloor(): Floor?</code></td><td>L'étage actuel de l'ascenseur, sans parcourir getFloors().</td></tr>
+        <tr><td><code>VehicleWrapper.isRendered(): boolean / isCarRendered(cars: int...): boolean</code></td><td>Renvoie désormais true quand le joueur local est dans le véhicule.</td></tr>
+        <tr><td><code>ctx.setDebugInfo(key: String, value: Object?)</code></td><td>Capture la représentation sous forme de chaîne à l’appel ; un objet mutable est affiché tel qu’il était au moment du log.</td></tr>
+      </tbody>
+    </table>
+<hr>
     <p>Ensuite : <a href="js-yanyang.html">Extensions Yanyang</a> — entrées mixtes JS+C++, mémoire du sens d’ouverture des portes, subdivision des types de transport et téléversement de pixels par écriture directe.</p>
   </article>
 
@@ -663,7 +680,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">API communes JS</a>
       <a href="js-yanyang.html">Extensions Yanyang</a>
     </div>
-    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.0-1.0.7 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.1-1.0.8 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

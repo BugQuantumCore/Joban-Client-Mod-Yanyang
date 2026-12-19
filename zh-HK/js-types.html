@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
-    JCM 2.3.0-1.0.7<br>
+    JCM 2.3.1-1.0.8<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -653,7 +653,24 @@ function dispose(ctx, state, vehicle) {
         <tr><td><code>static Position.getMin(pos1: Position?, pos2: Position?): Position / getMax(pos1: Position?, pos2: Position?): Position</code></td><td>逐軸取兩位置的最小 / 最大值；某一參數為 null 時返回另一個。</td></tr>
       </tbody>
     </table>
-    <hr>
+    <h2>JCM 2.3.1-1.0.8 新增</h2>
+    <p>Added in JCM Yanyang 2.3.1-1.0.8 (upstream JCM v2.3.1), available on both the mtr4.0.x and mtr4.1.x lines.</p>
+    <table>
+      <thead><tr><th>簽名</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><code>QuadDrawCall.light(light: int): QuadDrawCall</code></td><td>使用固定光照值繪製該 quad，而不是取樣光照。</td></tr>
+        <tr><td><code>QuadDrawCall.alpha(alpha: float): QuadDrawCall</code></td><td>設定 quad 顏色的 alpha 分量（0.0–1.0）。</td></tr>
+        <tr><td><code>Text.alpha(alpha: float): Text / Texture.alpha(alpha: float): Texture</code></td><td>設定文字/紋理顏色的 alpha 分量（0.0–1.0）。</td></tr>
+        <tr><td><code>Text.italic(enabled: boolean) / bold(enabled: boolean) / shadowed(enabled: boolean) / naturalLight(enabled: boolean): Text</code></td><td>樣式開關的布林重載；可直接傳入變數，無需條件呼叫。</td></tr>
+        <tr><td><code>Texture.naturalLight(enabled: boolean): Texture</code></td><td>naturalLight() 的布林重載。</td></tr>
+        <tr><td><code>EntityWrapper.isNoClip(): boolean / isDead(): boolean / ridingEntity(): EntityWrapper?</code></td><td>實體是否無視方塊碰撞 / 是否死亡 / 所騎乘的實體（無則 null）。</td></tr>
+        <tr><td><code>PlayerEntityWrapper.health(): float / maxHealth(): float / isInLava(): boolean</code></td><td>玩家目前/最大生命值與岩漿狀態。</td></tr>
+        <tr><td><code>LiftWrapper.getCurrentFloor(): Floor?</code></td><td>電梯目前樓層，無需再遍歷 getFloors()。</td></tr>
+        <tr><td><code>VehicleWrapper.isRendered(): boolean / isCarRendered(cars: int...): boolean</code></td><td>當本地玩家乘坐該車輛時傳回 true。</td></tr>
+        <tr><td><code>ctx.setDebugInfo(key: String, value: Object?)</code></td><td>在呼叫時擷取字串表示，可變物件會顯示記錄當時的狀態。</td></tr>
+      </tbody>
+    </table>
+<hr>
     <p>接下來：<a href="js-yanyang.html">晏陽擴展 API</a> —— 混合 JS+C++ 項目、開門方向記憶、交通類型細分與直寫像素上載。</p>
   </article>
 
@@ -663,7 +680,7 @@ function dispose(ctx, state, vehicle) {
       <a href="js-api.html">JS 公用 API</a>
       <a href="js-yanyang.html">晏陽擴展 API</a>
     </div>
-    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.0-1.0.7 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.1-1.0.8 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>
