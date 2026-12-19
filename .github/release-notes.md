@@ -1,13 +1,11 @@
-JCM Yanyang **2.3.0-1.0.8**：修复 PIDS 放置崩溃与 PIDS 1A 不发光，并完成一轮朝向/稳定性审查与原生构建优化。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.1-1.0.8**（mtr4.1.x 线）：同步上游 2.3.1 的脚本 API 与修复，并包含 1.0.8 的 PIDS 放置/光照修复。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **修复手持 PIDS 放置时客户端崩溃（打掉再放就闪退）**：双块 PIDS（PIDS 1A、LCD PIDS、RV PIDS、RV PIDS SIL）放置时，`Horizontal2MirroredBlock.getStateForPlacement` 把 `FACING` 设成玩家最近视线方向的反向；低头/抬头放置时该值是 `UP`/`DOWN`，而 `FACING` 是只含四个水平方向的 `HORIZONTAL_FACING`，`StateHolder.setValue` 抛 `IllegalArgumentException: Cannot set property facing to up on Block{mtr:pids_1a}`，客户端在放置管道里直接崩溃。打掉后低头看着地面再放，必然复现。现改用玩家的水平朝向（与 4.0 线一致）。
-- **修复 PIDS 1A 放置后不亮**：port 的方块注册用 `settings -> new PIDS1ABlock(settings)`，而该构造器直接 `super(settings)`、忽略注册器属性；4.0 线使用无参构造器 `createDefaultBlockSettings(true, state -> 5)`，因此 PIDS 1A 丢失了光照等级 5、强度、`noOcclusion` 和活塞推动属性。现补回这些属性并保留 1.21.4 的 registry id。
-- **朝向审查**：`DirectionalBlock.getStateForPlacement` 不再把最近视线方向折成 2D 值（低头/抬头会静默变成 EAST，导致所有朝向方块贴错墙）；`HorizontalDoubleBlockBehavior.canBePlaced` 改用水平朝向的顺时针方向检查双块结构。
-- **稳定性加固**：脚本实例失效判断对已卸载/已移除的方块实体加入 `level == null` 与 `isRemoved()` 保护，避免客户端 tick 的实例清扫在断线、换维度或打掉重放时 NPE；`PIDSBlockEntity.setData` 恢复数组空值保护；`PIDSScreen` 对畸形包的行数组按较短长度对齐。
-- **原生 C++ 优化**：未指定构建类型时默认 `Release`，所有非 Debug 配置启用 `-O3`（GCC/Clang）/`/O2`（MSVC）与 `-DNDEBUG`；新增 `-fno-semantic-interposition`、`-fno-math-errno` 与 MSVC `/Gy /Gw`。PIDS/PSD 的 `Text::draw`、`Texture::draw`、`Gfx2D::font_metrics` 与 `CycleTracker` 去掉逐帧重复 `strlen`；`frame.hpp` 的 bump arena 与 `gfx2d.hpp` 的 scratch 复用保持不变。
-- **验证**：原生 bridge、4 个示例与 native/bench 目标在 `-O3 -DNDEBUG -fno-semantic-interposition -fno-math-errno` 下编译通过；修改过的 Java 源文件经语法解析检查通过。本机无法实机启动游戏，PIDS 修复的证据链见 CHANGELOG。
+- **脚本 API（上游 2.3.1）**：`QuadDrawCall.light(int)` / `alpha(float)`、`Text.alpha(float)`、`Texture.alpha(float)`；`Text`/`Texture` 的 `italic`、`bold`、`shadowed`、`naturalLight` 支持布尔参数重载；修复 `Text.shadowed()` 阴影绘制在文字前面的问题；`EntityWrapper.isNoClip()`、`isDead()`、`ridingEntity()` 与 `PlayerEntityWrapper.health()`、`maxHealth()`、`isInLava()`；`LiftWrapper.getCurrentFloor()`；车辆脚本 `isRendered()`/`isCarRendered()` 在乘坐本车时返回 true；`ctx.setDebugInfo` 捕获调用时的字符串；脚本类黑白名单收紧。
+- **方块修复（上游 2.3.1）**：PIDS Projector 预览/放弃时不再清空已选平台（传入 `LongAVLTreeSet` 副本）。`IntegerTextField` 数字输入崩溃、`SoundLooper` 畸形配置、`FareSaver` 前缀/货币读取在本线已先行修复。
+- **1.0.8 保留项**：双块 PIDS 放置崩溃修复（低头/抬头放置时 `HORIZONTAL_FACING` 被写成 `UP`/`DOWN`）、PIDS 1A 光照等级 5 恢复、朝向审查、脚本实例空指针加固、原生构建默认 `Release` 且非 Debug 全部 `-O3`（GCC/Clang）/`/O2`（MSVC）+ `-DNDEBUG`。
+- **验证**：`MTR 4.1 Port Build` 的 `natives` + 1.21.1/1.21.4 × fabric/neoforge 全部 success；native bridge、示例与 bench 在 `-O3` 下编译通过。本机无法实机启动游戏，PIDS 修复证据链见 CHANGELOG。
 
 ## 下载与兼容
 

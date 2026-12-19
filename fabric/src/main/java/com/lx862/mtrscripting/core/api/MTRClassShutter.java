@@ -46,9 +46,7 @@ public class MTRClassShutter {
             ClassRule.parse("jdk.*"),
             // Scripting Core
             ClassRule.parse("com.lx862.mtrscripting.core.util.*"),
-            ClassRule.parse("com.lx862.mtrscripting.core.integration.*"),
-            // Rhino JS Engine
-            ClassRule.parse("com.lx862.mtrscripting.lib.org.mozilla.*")
+            ClassRule.parse("com.lx862.mtrscripting.core.integration.*")
         );
         denyClass(
             ClassRule.parse("java.lang.invoke.*"),
@@ -69,6 +67,11 @@ public class MTRClassShutter {
             ClassRule.parse("java.lang.Thread"),
             ClassRule.parse("java.lang.ThreadGroup"),
             ClassRule.parse("java.lang.Compiler"),
+            ClassRule.parse("java.lang.ProcessHandle"),
+            ClassRule.parse("java.util.Formatter"),
+            ClassRule.parse("java.util.Scanner"),
+            ClassRule.parse("java.util.ServiceLoader"),
+            ClassRule.parse("java.util.Timer"),
             ClassRule.parse("java.util.jar.*"),
             ClassRule.parse("java.util.zip.*"),
             /* java.util.concurrent slipped through java.util.*: Executors
@@ -78,7 +81,10 @@ public class MTRClassShutter {
                through the prefix exemption in isClassAllowed. */
             ClassRule.parse("java.util.concurrent.*"),
             ClassRule.parse("jdk.internal.*"),
-            ClassRule.parse("jdk.nashorn.*")
+            ClassRule.parse("jdk.nashorn.*"),
+            ClassRule.parse("jdk.jshell.*"),
+            ClassRule.parse("jdk.jfr.*"),
+            ClassRule.parse("com.lx862.mtrscripting.lib.org.mozilla.javascript.Context")
         );
     }
 

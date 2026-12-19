@@ -66,6 +66,24 @@ public class EntityWrapper {
         return new ScriptVector3f(LoaderImplClient.getEntityVelocity(entity));
     }
 
+    public EntityWrapper ridingEntity() {
+        final Entity vehicle = entity.getVehicle();
+        return vehicle == null ? null : new EntityWrapper(vehicle);
+    }
+
+    public boolean isNoClip() {
+        return entity.noPhysics;
+    }
+
+    public boolean isDead() {
+        return !entity.isAlive();
+    }
+
+    @Override
+    public String toString() {
+        return "EntityWrapper[uuid=" + uuid() + ", name=" + name() + "]";
+    }
+
     private static float partialTick() {
 #if MC_VERSION == "12104"
         return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);

@@ -114,7 +114,7 @@ public class PIDSProjectorScreen extends PIDSScreen {
                 double rotY = discard ? originalRotY : rotateYField.getNumber();
                 double rotZ = discard ? originalRotZ : rotateZField.getNumber();
                 double scale = discard ? originalScale : scaleField.getNumber();
-                blockEntity.setData(blockEntity.getCustomMessages(), blockEntity.getPlatformIds(), blockEntity.getRowHidden(), blockEntity.platformNumberHidden(), blockEntity.getPresetId(), x, y, z, rotX, rotY, rotZ, scale);
+                blockEntity.setData(blockEntity.getCustomMessages(), new org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet(blockEntity.getPlatformIds()), blockEntity.getRowHidden(), blockEntity.platformNumberHidden(), blockEntity.getPresetId(), x, y, z, rotX, rotY, rotZ, scale);
             }
         }
     }

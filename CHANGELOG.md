@@ -1,5 +1,19 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.8-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.8）
+
+- **【上游 2.3.1 同步 / 脚本 API】**：迁入上游 2.3.1 的脚本增强与修复，并按 MTR 4.1 / Mojang 映射落地：
+  - `QuadDrawCall.light(int)` 与 `QuadDrawCall.alpha(float)`，`Text.alpha(float)`、`Texture.alpha(float)`；`Text`/`Texture` 的 `italic`、`bold`、`shadowed`、`naturalLight` 新增布尔重载（可直接传入变量，不必条件分支调用）。
+  - PIDS 文本阴影绘制顺序修复：`Text.shadowed()` 的阴影此前会画在文字前面，现通过 Z 翻转把阴影放到文字后面。
+  - `EntityWrapper.isNoClip()`、`isDead()`、`ridingEntity()`；`PlayerEntityWrapper.health()`、`maxHealth()`、`isInLava()`。
+  - `LiftWrapper.getCurrentFloor()`，无需再遍历楼层列表。
+  - 车辆脚本 `isRendered()` / `isCarRendered()` 在玩家乘坐本车时返回 true，修复车载时误判为未渲染。
+  - `ctx.setDebugInfo` 在调用时捕获可变对象的字符串表示，调试悬浮层不再读到后续被修改的值。
+  - 脚本类白名单/黑名单收紧：禁止 `ProcessHandle`、`ServiceLoader`、`Timer`、`Formatter`、`Scanner`、`jdk.jshell`、`jdk.jfr` 与 Rhino `Context`。
+- **【上游 2.3.1 同步 / 方块】**：修复 PIDS Projector 预览/放弃时把选中平台清空（传入 `LongAVLTreeSet` 副本，避免 `setData` 清空同一集合）。`IntegerTextField` 数字输入崩溃、`SoundLooper` 畸形配置崩溃、`FareSaver` 前缀/货币读取在本线已先行修复，保持不变。
+- **【2.3.0-1.0.8 保留项】**：本版本同时包含 1.0.8 的 PIDS 放置崩溃修复、PIDS 1A 光照修复、朝向审查、脚本实例空指针加固与原生 `-O3` 优化，详见下节。
+- **验证**：`MTR 4.1 Port Build` 的 `natives` + `1.21.1/1.21.4 × fabric/neoforge` 五个 job 全部 success；原生 bridge、4 个示例与 native/bench 目标在 `-O3 -DNDEBUG` 下编译通过。**本机无法实机启动游戏**，脚本 API 的行为以编译 + 上游 2.3.1 源码对照为准。
+
 ## 2.3.0-1.0.8-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.0-1.0.8）
 
 - **【放置崩溃 / 闪退】修复手持 PIDS（PIDS 1A、LCD PIDS、RV PIDS、RV PIDS SIL 等双块 PIDS）放置时客户端崩溃（2026-12 实机报告：手持 PIDS 放置后不亮，打掉再放就闪退）**：根因是 `Horizontal2MirroredBlock.getStateForPlacement` 把 `FACING` 设成 `ctx.getNearestLookingDirection().getOpposite()`；玩家低头/抬头放置时该方向是 `UP`/`DOWN`，而 `FACING` 是 `BlockStateProperties.HORIZONTAL_FACING`（只有四个水平值），`StateHolder.setValue` 通过 `neighbours` 表校验后抛 `IllegalArgumentException: Cannot set property facing to up on Block{mtr:pids_1a}, it is not an allowed value`，客户端在方块放置管道里直接崩溃。打掉后低头看着地面再放，必然复现，所以表现为“打掉再放就闪退”。修复：改用 `ctx.getHorizontalDirection().getOpposite()`（玩家水平朝向，与 4.0 线的 `ctx.getPlayerFacing()` 一致），并把 `getStateForPlacement` 里两次 `super` 调用合并为一次。

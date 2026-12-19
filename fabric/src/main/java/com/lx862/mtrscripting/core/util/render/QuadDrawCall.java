@@ -17,6 +17,7 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
     private ResourceLocation textureId;
     private QueuedRenderLayer renderType;
     private int color = 0xFFFFFF;
+    private int lightOverride = -1;
     private float u1 = 0;
     private float v1 = 0;
     private float u2 = 1;
@@ -90,7 +91,14 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
     }
 
     public QuadDrawCall color(int color) {
-        this.color = color;
+        this.color = 0xFF000000 | color;
+        return this;
+    }
+
+    public QuadDrawCall alpha(float alpha) {
+        if(alpha < 0 || alpha > 1) throw new IllegalArgumentException("Alpha [" + alpha + "] out of range 0.0 - 1.0!");
+        int alphaValue = Math.round(alpha*255);
+        this.color = (alphaValue << 24) | (color & 0x00FFFFFF);
         return this;
     }
 
@@ -110,6 +118,11 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
         return this;
     }
 
+    public QuadDrawCall light(int light) {
+        this.lightOverride = light;
+        return this;
+    }
+
     public QuadDrawCall copy() {
         QuadDrawCall copy = new QuadDrawCall()
                 .texture(this.textureId)
@@ -118,6 +131,7 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
                 .corner3(new ScriptVector3f(this.quadDefinition.x3, this.quadDefinition.y3, this.quadDefinition.z3))
                 .corner4(new ScriptVector3f(this.quadDefinition.x4, this.quadDefinition.y4, this.quadDefinition.z4))
                 .color(this.color)
+                .light(this.lightOverride)
                 .uv(this.u1, this.v1, this.u2, this.v2)
                 .renderType(this.renderType.toString())
                 .setMatrices(storedMatrixTransformations);
@@ -130,8 +144,8 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
         super.run(world, storedMatrixTransformations, facing, light);
 
         final boolean renderTypeIsInterior = this.renderType == QueuedRenderLayer.INTERIOR || this.renderType == QueuedRenderLayer.INTERIOR_TRANSLUCENT;
-        final int color = 0xFF000000 | this.color;
-        final int drawLight = renderTypeIsInterior ? IGui.MAX_LIGHT_INTERIOR : light;
+        final int color = this.color;
+        final int drawLight = this.lightOverride != -1 ? this.lightOverride : renderTypeIsInterior ? IGui.MAX_LIGHT_INTERIOR : light;
         final Direction direction = this.normalOverride != null ? this.normalOverride : facing;
 
         MainRenderer.scheduleRender(textureId, false, renderType, (poseStack, vertexConsumer, offset) -> {

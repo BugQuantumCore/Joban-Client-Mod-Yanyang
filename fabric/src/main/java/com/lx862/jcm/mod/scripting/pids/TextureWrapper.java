@@ -95,7 +95,14 @@ public class TextureWrapper extends PIDSDrawCall<TextureWrapper> {
     }
 
     public TextureWrapper color(int color) {
-        this.color = color;
+        this.color = 0xFF000000 | color;
+        return this;
+    }
+
+    public TextureWrapper alpha(float alpha) {
+        if(alpha < 0 || alpha > 1) throw new IllegalArgumentException("Alpha [" + alpha + "] out of range 0.0 - 1.0!");
+        int alphaValue = Math.round(alpha*255);
+        this.color = (alphaValue << 24) | (color & 0x00FFFFFF);
         return this;
     }
 
@@ -116,7 +123,11 @@ public class TextureWrapper extends PIDSDrawCall<TextureWrapper> {
     }
 
     public TextureWrapper naturalLight() {
-        this.naturalLight = true;
+        return naturalLight(true);
+    }
+
+    public TextureWrapper naturalLight(boolean bl) {
+        this.naturalLight = bl;
         return this;
     }
 
@@ -139,7 +150,7 @@ public class TextureWrapper extends PIDSDrawCall<TextureWrapper> {
                         0, (float)this.h, 0, (float)this.w, (float)this.h, 0,
                         (float)this.w, 0, 0, 0, 0, 0,
                         this.u1, this.v1, this.u2, this.v2,
-                        facing, ARGB_BLACK | this.color, this.naturalLight ? light : MAX_RENDER_LIGHT);
+                        facing, this.color, this.naturalLight ? light : MAX_RENDER_LIGHT);
             } finally {
                 /* Ensure the pose pushed by transform() is always popped,
                    even if the texture draw throws (mirrors TextWrapper). */

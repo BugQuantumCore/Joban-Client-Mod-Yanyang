@@ -36,11 +36,16 @@ public abstract class AbstractScriptContext {
 
     public void setDebugInfo(String key, @ValueNullable Object value) {
         /* ConcurrentHashMap (needed for the cross-thread debug overlay) does
-           not accept null values — treat null as "clear this key". */
+           not accept null values — treat null as "clear this key". Mutable
+           values are captured as their string form here (upstream 2.3.1):
+           the overlay reads the map on the render thread, long after the
+           script may have mutated the object it passed. */
         if(value == null) {
             debugInfoMap.remove(key);
-        } else {
+        } else if(value instanceof com.lx862.mtrscripting.core.util.GraphicsTexture) {
             debugInfoMap.put(key, value);
+        } else {
+            debugInfoMap.put(key, String.valueOf(value));
         }
     }
 
