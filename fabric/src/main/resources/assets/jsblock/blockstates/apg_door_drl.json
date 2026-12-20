@@ -1,7 +1,7 @@
 {
 	"variants": {
 		"": {
-			"model": "block/stone"
+			"model": "jsblock:block/apg_door_drl"
 		}
 	}
 }

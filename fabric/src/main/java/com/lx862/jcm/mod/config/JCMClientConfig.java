@@ -10,8 +10,8 @@ import folk.sisby.kaleido.lib.quiltconfig.api.values.TrackedValue;
 public class JCMClientConfig extends ReflectiveConfig {
     public static final JCMClientConfig INSTANCE = createToml(LoaderImpl.getConfigPath(), "jsblock", "client", JCMClientConfig.class);
 
-    @Comment("Disable rendering for all JCM's Block Entity to workaround crashes.")
-    @Comment("Only disable if you know what you are doing! This is a common issue causing JCM blocks to appear non-functional.")
+    @Comment("DEPRECATED and ignored: JCM block entity rendering can no longer be disabled.")
+    @Comment("This option used to hide every JCM block entity (PIDS, signs, APG/PSD doors); keeping it in old configs made JCM blocks appear non-functional.")
     public final TrackedValue<Boolean> disableRendering = value(false);
 
     @Comment("Reveal additional debug logs to aid troubleshooting")

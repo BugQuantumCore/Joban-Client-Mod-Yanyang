@@ -25,7 +25,10 @@ public abstract class JCMBlockEntityRenderer<T extends BlockEntityExtension> ext
         try {
             World world = blockEntity.getWorld2();
             BlockPos pos = blockEntity.getPos2();
-            if(JCMClientConfig.INSTANCE.disableRendering.value() || world == null) return;
+            /* disable_rendering is deprecated and ignored: it hid every
+               JCM block entity (PIDS, signs, APG/PSD doors) and was a common
+               cause of "JCM blocks look broken". Always render. */
+            if(world == null) return;
 
             BlockState state = world.getBlockState(pos); /* one lookup: this fetched the same state twice per BE per frame */
             if(state.isAir()) return;

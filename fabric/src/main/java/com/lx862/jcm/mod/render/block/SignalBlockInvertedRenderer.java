@@ -26,8 +26,6 @@ public class SignalBlockInvertedRenderer<T extends BlockSignalBase.BlockEntityBa
 
     @Override
     protected void render(StoredMatrixTransformations t, BlockSignalBase.BlockEntityBase signalBlockEntity, float v, int occupiedAspect, boolean isBackSide) {
-        if (JCMClientConfig.INSTANCE.disableRendering.value()) return;
-
         float y = (occupiedAspect > 0) == redOnTop ? 0.4375F : 0.0625F;
 
         MainRenderer.scheduleRender(BLANK_TEXTURE_ID, false, QueuedRenderLayer.LIGHT, (graphicsHolder, offset) -> {

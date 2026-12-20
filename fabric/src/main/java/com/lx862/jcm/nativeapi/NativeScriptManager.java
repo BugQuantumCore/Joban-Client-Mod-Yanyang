@@ -307,12 +307,17 @@ public final class NativeScriptManager {
                 return t;
             });
     private static final Map<String, java.util.concurrent.Future<?>> CPP_TASKS = new ConcurrentHashMap<>();
-    private static final Map<String, List<PendingCppModule>> CPP_PENDING = new ConcurrentHashMap<>();
+    /* One FIFO per script id; ConcurrentLinkedQueue so the compiler worker
+       (add) and the client tick (drain) never iterate a plain list while it
+       is being modified (review #6). */
+    private static final Map<String, java.util.concurrent.ConcurrentLinkedQueue<PendingCppModule>> CPP_PENDING = new ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicLong CPP_EPOCH = new java.util.concurrent.atomic.AtomicLong();
+    private static final int MAX_ATTACH_ATTEMPTS = 5;
 
     private static final class PendingCppModule {
         final String resourcePath;
         final Path library;
+        int attempts;
 
         PendingCppModule(String resourcePath, Path library) {
             this.resourcePath = resourcePath;
@@ -536,10 +541,12 @@ public final class NativeScriptManager {
             source = readResourceBytes(sourceId);
         } catch (RuntimeException e) {
             JCMLogger.error("Native script {}: invalid .cpp location {}: {}", scriptId, resourcePath, e.toString());
+            markCompileFailed(scriptId, resourcePath);
             return null;
         }
         if (source == null || source.length == 0) {
             JCMLogger.warn("Native script {}: C++ source {} not found or empty!", scriptId, resourcePath);
+            markCompileFailed(scriptId, resourcePath);
             return null;
         }
         final String taskId = scriptId + "|" + resourcePath;
@@ -552,20 +559,23 @@ public final class NativeScriptManager {
                     final Path compiled = CppScriptCompiler.compile(scriptId, resourcePath, source, options);
                     if (compiled == null) {
                         CPP_TASKS.remove(taskId);
+                        markCompileFailed(scriptId, resourcePath);
                         JCMLogger.warn("Native script {}: background compilation of {} failed (see latest.log)", scriptId, resourcePath);
                         return;
                     }
                     if (epoch != CPP_EPOCH.get()) return; /* a reload happened meanwhile */
-                    CPP_PENDING.computeIfAbsent(scriptId, k -> Collections.synchronizedList(new ArrayList<>()))
+                    CPP_PENDING.computeIfAbsent(scriptId, k -> new java.util.concurrent.ConcurrentLinkedQueue<>())
                             .add(new PendingCppModule(resourcePath, compiled));
                     JCMLogger.info("Native script {}: {} compiled in the background, attaching on the next client tick", scriptId, resourcePath);
                 } catch (Throwable t) {
                     CPP_TASKS.remove(taskId);
+                    markCompileFailed(scriptId, resourcePath);
                     JCMLogger.error("Native script {}: background compilation of {} crashed: {}", scriptId, resourcePath, t.toString());
                 }
             });
             CPP_TASKS.put(taskId, future);
         } catch (RuntimeException e) {
+            markCompileFailed(scriptId, resourcePath);
             JCMLogger.error("Native script {}: could not queue compilation of {}: {}", scriptId, resourcePath, e.toString());
         }
         return null;
@@ -577,28 +587,63 @@ public final class NativeScriptManager {
      * slow compiler can never freeze the loading screen.
      */
     public static void flushPendingCppModules() {
-        if (CPP_PENDING.isEmpty()) return;
         for (String scriptId : new ArrayList<>(CPP_PENDING.keySet())) {
-            final List<PendingCppModule> pending = CPP_PENDING.remove(scriptId);
-            if (pending == null) continue;
-            for (PendingCppModule entry : pending) {
+            final java.util.concurrent.ConcurrentLinkedQueue<PendingCppModule> queue = CPP_PENDING.get(scriptId);
+            if (queue == null) continue;
+            final List<PendingCppModule> retry = new ArrayList<>();
+            PendingCppModule entry;
+            while ((entry = queue.poll()) != null) {
+                final String taskId = scriptId + "|" + entry.resourcePath;
                 try {
                     final NativeScriptModule module = loadCompiledFile(scriptId, entry.library, entry.resourcePath + " (compiled)");
                     if (module != null) {
-                        SKIPPED.remove(scriptId);
+                        if (isInProgressSkipMessage(SKIPPED.get(scriptId))) SKIPPED.remove(scriptId);
+                        CPP_TASKS.remove(taskId);
                         JCMLogger.info("Native script {}: attached compiled module {}", scriptId, entry.resourcePath);
+                    } else if (++entry.attempts < MAX_ATTACH_ATTEMPTS) {
+                        retry.add(entry);
+                    } else {
+                        CPP_TASKS.remove(taskId);
+                        if (!isLoaded(scriptId)) {
+                            SKIPPED.put(scriptId, "failed to load compiled " + entry.resourcePath + " (see latest.log)");
+                        }
+                        JCMLogger.warn("Native script {}: gave up attaching compiled module {} after {} attempts", scriptId, entry.resourcePath, entry.attempts);
                     }
-                } finally {
-                    CPP_TASKS.remove(scriptId + "|" + entry.resourcePath);
+                } catch (Throwable t) {
+                    CPP_TASKS.remove(taskId);
+                    if (!isLoaded(scriptId)) {
+                        SKIPPED.put(scriptId, "failed to load compiled " + entry.resourcePath + " (see latest.log)");
+                    }
+                    JCMLogger.error("Native script {}: attaching compiled module {} failed: {}", scriptId, entry.resourcePath, t.toString());
                 }
             }
+            queue.addAll(retry);
+            if (queue.isEmpty()) CPP_PENDING.remove(scriptId, queue);
         }
+    }
+
+    /** SKIPPED must stop claiming "compiling" once the build is dead (#7). */
+    private static void markCompileFailed(String scriptId, String resourcePath) {
+        if (!isLoaded(scriptId)) {
+            SKIPPED.put(scriptId, "failed to compile " + resourcePath + " (see latest.log)");
+        }
+    }
+
+    private static boolean isInProgressSkipMessage(String message) {
+        return message != null && (message.startsWith("compiling ") || message.contains("queued for background compilation"));
     }
 
     /** Drop queued/pending compilations when the native runtime reloads. */
     private static void invalidatePendingCompilations() {
         CPP_EPOCH.incrementAndGet();
-        for (java.util.concurrent.Future<?> future : CPP_TASKS.values()) future.cancel(false);
+        for (Map.Entry<String, java.util.concurrent.Future<?>> task : CPP_TASKS.entrySet()) {
+            task.getValue().cancel(false);
+            final int bar = task.getKey().indexOf('|');
+            final String scriptId = bar < 0 ? task.getKey() : task.getKey().substring(0, bar);
+            if (!isLoaded(scriptId) && isInProgressSkipMessage(SKIPPED.get(scriptId))) {
+                SKIPPED.remove(scriptId);
+            }
+        }
         CPP_TASKS.clear();
         CPP_PENDING.clear();
     }

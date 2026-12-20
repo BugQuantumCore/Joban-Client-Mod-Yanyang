@@ -12,6 +12,18 @@
 - **【修复（1.0.9 遗留，恢复构建）】**：`CompiledScriptLoader` 误导入 `org.mtr.resource.ResourceManagerHelper`（MTR 4.0.x 线不存在；4.0.5 是 `org.mtr.mapping.mapper.ResourceManagerHelper`），导致 6 版本 × fabric/forge 编译全部失败；native 的 `native_jvm_integration` / `script_lifecycle` 两个 Java 子集测试桩没跟上 Compiler Mode（`JCMClientConfig.compilerMode`、`Context.setInterpretedMode`、`CompiledScriptLoader` 两参桩；以及新增 `CppScriptCompiler` 源与其依赖桩）。全部补齐后本机验证：`script_lifecycle_test` 88 断言通过、`jvm_test` 编译通过（运行时需 bridge）。同时 `native/bench/verify_jar.py` 原先禁止 `assets/` 下任何 `.hpp`（防资源包混入），现放行本次有意打包的 SDK 头文件目录 `assets/jcm/native_include/`，否则打包后校验必定失败。
 - **【验证】**：`build` 的 6 个 MC 版本 × fabric / forge 编译通过；本机 GCC 15.2 上以编译后的 `CppScriptCompiler` 实跑 SDK 示例 `pids_arrivals.cpp`：编译成功并 dlopen 校验（ABI 17 / `example:arrivals` / `pids`），PGO gen → use 两阶段与缓存命中均验证通过；各优化档与开关组合生成各自独立缓存；同时修复/核对：关闭 Compiler Mode 时的跳过路径、PGO/LTO/march 降级链、路径含空格时的 MSVC 参数转义（改为相对路径 + 工作目录）。
 
+- **【修复（1.0.10 审查第二轮）】**：
+  - **`disable_rendering` 弃用并忽略**：该配置为 `true` 时所有 JCM 方块实体渲染器（PIDS、信号灯、标志牌、APG/PSD 门等）直接跳过，旧配置残留 `true` 会表现为“屏蔽门变石头、PIDS 不渲染”。现渲染始终执行，启动日志会提示该配置已失效，配置界面移除对应复选框。
+  - **客户端注册链隔离**：`JCMClient.initialize` 与 `JCMRegistryClient.register` 的每一步（配置迁移、脚本初始化、事件、方块、方块实体渲染器、网络、按键、内建资源包、注册收尾、`JCMScripting`）各自隔离，单个步骤或单个渲染器注册失败（如客户端初始化阶段 `ObjectHolder` 尚未就绪）不再跳过后续 PIDS/PSD 渲染器与 `JCMScripting.register`；Fabric/NeoForge 入口点的其余初始化同样隔离。
+  - **APG 门方块回退模型**：方块状态不再使用 `block/stone` 占位，新增 `apg_door_drl` 方块模型（使用 `jsblock:block/psdapg/drlapg/apg_door_bottom_left` 纹理），渲染器缺失时也不会显示为石头。
+  - **脚本解析失败不再返回半初始化脚本**：`RhinoParsedScript.parse` 捕获 `Throwable` 后清理上下文并抛出（`VirtualMachineError` 原样重抛），由资源提供者跳过该脚本并记录错误，不再注册一个无 `create`/`render` 函数、静默不渲染的空脚本。
+  - **PIDS 预设解析失败不再静默丢弃**：脚本解析失败时仍以无脚本状态（`parsedScripts = null`，各渲染路径已支持）注册该预设并记录错误，同一 id 的 C++ 模块继续运行。
+  - **后台 `.cpp` 编译结果并发安全**：挂起队列改为 `ConcurrentLinkedQueue`，修复编译线程添加结果与客户端 tick 遍历并发时的 `ConcurrentModificationException` 与模块丢失；挂载失败最多重试 5 次，仍失败时放弃并记录原因。
+  - **`SKIPPED` 状态清理**：后台编译失败、重载取消或挂载失败时更新/移除“compiling”状态，调试覆盖层不再长期显示正在编译。
+  - **客户端 tick 隔离与顺序**：后台编译挂载、无编译器提示与实例心跳移到其它 tick 任务之后并各自隔离，单步异常不再跳过 `JCMScripting.tick()` 等脚本实例维护。
+  - **PGO 首次运行不再使用插桩版**：首次启动直接使用普通优化版（`pgo=none`），下次启动才执行一次插桩版训练（`MAX_GEN_LAUNCHES` 仍限制训练次数），采样写出后再次启动切换为 `-fprofile-use`；同一进程内重载不会切换到插桩版。
+  - **多实例缓存保护加强**：运行中的实例每 5 秒写入 `<config>/jcm/native_cpp/instances/<id>.lease` 心跳（正常退出时删除），检测到其它活跃实例时完全跳过缓存裁剪，无 `.used` 标记的旧版本缓存也不会在另一实例运行时被删除。
+
 ## 2.3.1-1.0.9-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.9）
 
 - **【新功能 / Compiler Mode】JavaScript 编译模式**：在 JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码，而不是运行解释器；JVM JIT 会把生成的字节码进一步编译成本地机器码。关闭时使用解释模式（便于调试或平台兼容）。Android 等无法生成字节码的平台上 Rhino 会自动回退到解释模式。

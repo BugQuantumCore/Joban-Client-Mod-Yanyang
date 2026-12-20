@@ -44,6 +44,7 @@ public class Events {
         /* "No C++ compiler" notice: an ANTE-style screen after startup plus
            a chat line after joining a world. Text follows the game language,
            falling back to en_us when the mod has no such language. */
+        com.lx862.jcm.mod.registry.SafeRegistration.run("C++ compiler notice hook", () ->
         com.lx862.jcm.nativeapi.CppCompilerNotice.configure(new com.lx862.jcm.nativeapi.CppCompilerNotice.Notifier() {
             @Override
             public boolean showStartupScreen(String title, String[] lines, String button) {
@@ -64,13 +65,9 @@ public class Events {
                         Style.getEmptyMapped().withColor(TextFormatting.YELLOW))), false);
                 return true;
             }
-        });
+        }));
 
         JCMRegistryClient.REGISTRY_CLIENT.eventRegistryClient.registerStartClientTick(() -> {
-            /* Attach .cpp modules compiled in the background (never inside
-               resource reload), then drive the no-compiler notice. */
-            com.lx862.jcm.nativeapi.NativeScriptManager.flushPendingCppModules();
-            com.lx862.jcm.nativeapi.CppCompilerNotice.tick();
             JCMClient.getMcMetaManager().tick();
             JCMScripting.tick();
             MTRContentScripting.tick();
@@ -93,6 +90,11 @@ public class Events {
                    learning is gone — the memory now lives on the server.) */
                 ServerDoorDirections.reset();
             }
+            /* Peripheral tick work last and each step isolated: a failure
+               here must never skip the script instance upkeep above (review #8). */
+            com.lx862.jcm.mod.registry.SafeRegistration.run("pending C++ script attachment", com.lx862.jcm.nativeapi.NativeScriptManager::flushPendingCppModules);
+            com.lx862.jcm.mod.registry.SafeRegistration.run("C++ compiler notice", com.lx862.jcm.nativeapi.CppCompilerNotice::tick);
+            com.lx862.jcm.mod.registry.SafeRegistration.run("C++ compiler lease heartbeat", com.lx862.jcm.nativeapi.CppScriptCompiler::tickHeartbeat);
         });
 
         JCMRegistryClient.REGISTRY_CLIENT.eventRegistryClient.registerClientJoin(() -> {
@@ -100,7 +102,7 @@ public class Events {
             MTRContentScripting.getScriptManager().scriptErrorNotifier.flush();
             JCMScripting.getScriptManager().scriptErrorNotifier.flush();
             JCMPatchForMTR.clearClientCaches();
-            com.lx862.jcm.nativeapi.CppCompilerNotice.onJoin();
+            com.lx862.jcm.mod.registry.SafeRegistration.run("C++ compiler notice join", com.lx862.jcm.nativeapi.CppCompilerNotice::onJoin);
         });
 
         JCMRegistryClient.REGISTRY_CLIENT.eventRegistryClient.registerEndClientTick(() -> {

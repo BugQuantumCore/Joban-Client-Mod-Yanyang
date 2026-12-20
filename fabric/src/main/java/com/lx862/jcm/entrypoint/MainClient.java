@@ -9,6 +9,6 @@ public class MainClient implements ClientModInitializer {
         JCMClient.initialize();
         /* Fabric-only: publishes the render-pass frustum used to cull native
            vehicle scripts (see FabricVehicleCulling / NativeCullFrustum). */
-        FabricVehicleCulling.init();
+        com.lx862.jcm.mod.registry.SafeRegistration.run("Fabric vehicle culling", FabricVehicleCulling::init);
     }
 }

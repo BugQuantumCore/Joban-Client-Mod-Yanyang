@@ -38,7 +38,6 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
     private static final int STAR_ROTATION_LENGTH = 260 * 1000;
 
     private final WidgetSet bottomRowWidget;
-    private final CheckboxWidgetExtension disableRenderingButton;
     private final CheckboxWidgetExtension disableRailRenderingButton;
     private final CheckboxWidgetExtension useVanillaFontCheckbox;
     private final CheckboxWidgetExtension hideRidingVehicleButton;
@@ -62,7 +61,6 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
         bottomRowWidget = new WidgetSet(20);
         linkedConfig = new HashMap<>();
 
-        this.disableRenderingButton = checkboxForConfig(JCMClientConfig.INSTANCE.disableRendering);
         this.disableRailRenderingButton = checkboxForConfig(JCMClientConfig.INSTANCE.mtrPatch.disableRailRendering);
         this.useVanillaFontCheckbox = checkboxForConfig(JCMClientConfig.INSTANCE.useVanillaFont);
         this.hideRidingVehicleButton = checkboxForConfig(JCMClientConfig.INSTANCE.mtrPatch.hideRidingVehicle);
@@ -166,7 +164,6 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
 
         // General
         listViewWidget.addCategory(TextUtil.translatable(TextCategory.GUI, "config.listview.category.general"));
-        listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.disable_rendering"), new MappedWidget(disableRenderingButton));
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.disable_rail_rendering"), new MappedWidget(disableRailRenderingButton));
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.hide_riding_vehicle"), new MappedWidget(hideRidingVehicleButton));
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.allow_camera_lowering"), new MappedWidget(allowCameraLoweringButton));

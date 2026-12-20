@@ -147,11 +147,16 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
             try {
                 script = JCMScripting.getScriptManager().parseScript(id + " (pids)", "pids", scriptConfiguration, JCMClientConfig.INSTANCE.scripting.scriptDebugMode.value());
             } catch (Throwable e) {
+                /* Keep the preset registered even when its JS/class part fails:
+                   returning null dropped it from PIDSManager (silent black
+                   preset). Every render path already handles parsedScripts ==
+                   null, and native modules of the same id still run. */
                 logError("parsing PIDS script (" + id + ")", e);
-                script = null; /* keep the C++ modules alive — degrade gracefully */
+                JCMLogger.error("[JCM] PIDS preset \"" + id + "\" script failed to parse; the preset stays registered without a script", e);
+                script = null;
             }
         }
-        if(script == null && nativeDeclarations.isEmpty()) return null;
+        if(script == null && nativeDeclarations.isEmpty() && scripts.isEmpty()) return null;
         return new ScriptPIDSPreset(id, name, thumbnail, blackList, outOfBound, builtin, script);
     }
 
