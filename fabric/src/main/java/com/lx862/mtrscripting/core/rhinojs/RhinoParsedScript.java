@@ -70,7 +70,7 @@ public class RhinoParsedScript extends ParsedScript {
                 final Identifier scriptLocation = scriptEntry.location();
 
                 if(scriptEntry.classBytes() != null) {
-                    final Script script = CompiledScriptLoader.load(scriptEntry.classBytes());
+                    final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
                     script.exec(cx, scope);
                 } else {
                     ScriptResourceUtil.executeScript(this, scriptLocation, scriptEntry.content());
