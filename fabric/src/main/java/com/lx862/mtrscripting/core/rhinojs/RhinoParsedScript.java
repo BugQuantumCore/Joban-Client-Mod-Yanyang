@@ -67,7 +67,7 @@ public class RhinoParsedScript extends ParsedScript {
                    extend the shaded Rhino Script and define the usual
                    create/render/dispose functions. */
                 if(scriptEntry.classBytes() != null) {
-                    final Script script = CompiledScriptLoader.load(scriptEntry.classBytes());
+                    final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
                     script.exec(cx, scope);
                 } else {
                     ScriptResourceUtil.executeScript(this, scriptLocation, scriptEntry.content());
