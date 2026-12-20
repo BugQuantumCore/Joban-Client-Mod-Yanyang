@@ -302,9 +302,12 @@ public final class CppScriptCompiler {
             final Path vswhere = Paths.get(pf86, "Microsoft Visual Studio", "Installer", "vswhere.exe");
             if (!Files.isRegularFile(vswhere)) return null;
 
+            /* No -requires component filter: on Windows ARM64 a VS install
+               may only carry the ARM64 C++ tools (no x86.x64 component), and
+               the x86.x64 component id would hide it. The vcvars file check
+               below is the real gate. */
             final ProcResult locate = runQuiet(Arrays.asList(
                     vswhere.toString(), "-latest", "-products", "*",
-                    "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
                     "-property", "installationPath"), null, null, PROBE_TIMEOUT_SECONDS);
             final String installPath = firstNonEmptyLine(locate.output);
             if (installPath.isEmpty()) return null;
