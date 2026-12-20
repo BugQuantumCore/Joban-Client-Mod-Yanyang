@@ -2,11 +2,11 @@ JCM Yanyang **2.3.1-1.0.10**（mtr4.0.x 线）：新增直接导入 `.cpp` 脚�
 
 ## 更新内容（本线）
 
-- **直接导入 `.cpp`**：`vehicleScripts`（及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 可直接写 `.cpp` / `.cc` / `.cxx` / `.c++`。开启 Compiler Mode 时由系统 C++ 编译器（GCC → Clang → MSVC）在加载阶段编译为原生模块并按既有 native 路径加载；jar 内自带与当前 ABI 一致的 SDK 头文件
+- **直接导入 `.cpp`**：`vehicleScripts`（及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 可直接写 `.cpp` / `.cc` / `.cxx` / `.c++`。无论 Compiler Mode 开启与否，未编译的 C++ 脚本一律先由系统 C++ 编译器（GCC → Clang → MSVC）编译为原生模块再执行（C++ 不走解释器），并按既有 native 路径加载；jar 内自带与当前 ABI 一致的 SDK 头文件
 - **编译选项**：`compilerOptimization`（`O0`–`O3` / `Os`，默认 `O2`；MSVC 映射 `/Od` `/O2` `/O1`）；`unableNativeOptimization` / `unablePGO` / `unableLTO` 设为 `false` 分别禁用 `-march=native`（MSVC `/arch`）/ PGO / LTO。默认开启 `-march=native`、PGO 与 LTO；MSVC 按 CPUID 探测加 `/arch:AVX2` 或 `/arch:AVX`
 - **PGO 自动两阶段**：首次插桩编译，运行后写采样到 `<config>/jcm/native_cpp/pgo/`，下次启动自动用采样优化重编；工具链缺特性时自动降级并记录日志
 - **缓存**：`<config>/jcm/native_cpp/`，按源码/选项/编译器/头文件哈希分目录，保留最近 48 个
-- **关闭 Compiler Mode** 时直接 `.cpp` 会被跳过并说明原因（不内置 C++ 解释器）；预编译 `.so` / `.dll` / `.dylib` 不受影响
+- **Compiler Mode** 只决定 Rhino 的 JavaScript 走字节码还是解释模式；预编译 `.so` / `.dll` / `.dylib` 直接加载、不经过编译
 - **文档**：文档站 7 种语言脚本入门页新增「直接导入 .cpp 脚本（C++）」章节
 - **验证**：6 个 MC 版本 × fabric / forge 编译通过；本机实跑 `CppScriptCompiler` 完成编译、dlopen（ABI 17）、PGO gen→use 与缓存验证
 

@@ -64,9 +64,11 @@ support the same mixed declarations.
 
 Instead of shipping a pre-built library per OS/arch, a resource pack can list
 C++ **source** directly in `scriptLocations` (`.cpp` / `.cc` / `.cxx` /
-`.c++`). With **Compiler Mode** enabled (`JCMClientConfig.scripting.compilerMode`,
-on by default) JCM compiles it with the system C++ compiler into a cached
-shared library and loads it through the normal native module path.
+`.c++`). Regardless of the Compiler Mode setting, JCM compiles an uncompiled
+`.cpp` with the system C++ compiler into a cached shared library and loads it
+through the normal native module path (C++ never runs in an interpreter;
+Compiler Mode only switches Rhino's JavaScript between bytecode and
+interpreted mode).
 
 ```json
 "vehicleScripts": [{
@@ -94,8 +96,7 @@ shared library and loads it through the normal native module path.
 - Builds, profiles and extracted SDK headers live under
   `<config>/jcm/native_cpp/`; changing the source or options hashes to a new
   cache entry.
-- With Compiler Mode off a direct `.cpp` is skipped (no C++ interpreter is
-  bundled); pre-built `.so/.dll/.dylib` modules are unaffected.
+- Pre-built `.so/.dll/.dylib` locations load as-is and are not compiled.
 - The compiled module has full native permissions — only compile `.cpp` files
   from a trusted resource pack.
 

@@ -112,9 +112,9 @@ Expect a compileable skeleton plus a handful of TODOs.
 ## Direct .cpp scripts
 
 You no longer have to pre-build a shared library to ship a migrated script:
-list the `.cpp` in `scriptLocations` and JCM compiles it at load time when
-Compiler Mode is enabled (GCC → Clang → MSVC, `-O2` default, `-march=native`,
-PGO and LTO by default). See "Direct .cpp scripts" in `README.md` for the
+list the `.cpp` in `scriptLocations` and JCM compiles it at load time — always,
+whether Compiler Mode is on or off (GCC → Clang → MSVC, `-O2` default,
+`-march=native`, PGO and LTO by default). See "Direct .cpp scripts" in `README.md` for the
 `compilerOptimization` / `unableNativeOptimization` / `unablePGO` / `unableLTO`
 fields.
 

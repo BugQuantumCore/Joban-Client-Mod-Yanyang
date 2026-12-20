@@ -39,11 +39,13 @@ import java.util.zip.ZipFile;
  * <p><b>Why this exists:</b> a C++ script is otherwise shipped as a
  * pre-built shared library per OS/arch. A resource pack that only carries
  * plain {@code .cpp} source can now list it directly in
- * {@code scriptLocations} (e.g. {@code "demo:scripts/sp1900.cpp"}): with
- * <b>Compiler Mode</b> enabled the file is compiled with the system's C++
- * compiler into a temporary shared library (cached across launches) and
- * loaded through the normal {@link NativeScriptManager} path — the same
- * ABI, the same bridge, the same lifecycle.</p>
+ * {@code scriptLocations} (e.g. {@code "demo:scripts/sp1900.cpp"}): the
+ * file is ALWAYS compiled with the system's C++ compiler into a shared
+ * library (cached across launches) and loaded through the normal
+ * {@link NativeScriptManager} path — the same ABI, the same bridge, the
+ * same lifecycle. Compiler Mode is not consulted: C++ never runs in an
+ * interpreter (the switch only selects Rhino bytecode vs interpreted mode
+ * for JavaScript).</p>
  *
  * <p><b>What is compiled against:</b> the SDK headers bundled in this jar
  * under {@code assets/jcm/native_include/} (a copy of {@code native/include}
@@ -94,13 +96,14 @@ import java.util.zip.ZipFile;
  * so a failure is visible in the log but never stops the script from
  * running. Every failure attempt is logged with the compiler's own message.</p>
  *
- * <p><b>Why no interpreter path:</b> running arbitrary C++17 without
- * compiling it needs a full C++ front-end plus an execution engine (Cling /
+ * <p><b>No interpreter path:</b> running arbitrary C++17 without compiling
+ * it needs a full C++ front-end plus an execution engine (Cling /
  * Clang-REPL — hundreds of megabytes of LLVM, not shippable in a MC mod)
  * or a from-scratch interpreter that would not match the SDK's templates,
- * standard library and ABI. When Compiler Mode is off, direct {@code .cpp}
- * locations are therefore skipped with an explanatory log line (pre-built
- * {@code .so/.dll/.dylib} locations keep working unchanged).</p>
+ * standard library and ABI. Direct {@code .cpp} locations are therefore
+ * ALWAYS compiled before execution — whether Compiler Mode is on or off
+ * (Compiler Mode only switches Rhino's JavaScript between bytecode and
+ * interpreted mode); pre-built {@code .so/.dll/.dylib} locations load as-is.</p>
  */
 public final class CppScriptCompiler {
     private CppScriptCompiler() {
