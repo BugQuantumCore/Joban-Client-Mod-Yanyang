@@ -77,6 +77,7 @@
         <li><a href="#first-module">第一模塊</a></li>
         <li><a href="#build">編譯</a></li>
         <li><a href="#package">納諸資源包</a></li>
+        <li><a href="#direct-cpp">直引 .cpp 腳本（免自編）</a></li>
         <li><a href="#verify">驗於遊戲之中</a></li>
       </ol>
     </div>
@@ -257,6 +258,28 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可省：行 SD
       <span class="admonition-title">慎之</span>
       <p>腳本之模塊（君所編之 <code>.dll/.so/.dylib</code>），屬乎<strong>資源包</strong>，納諸 <code>natives/&lt;platform&gt;/</code>；模組 jar 自攜之 <code>assets/jcm/natives/</code>，惟原生橋居之。二者慎勿相混。遊戲所載，惟當前作業系統所應平臺之庫而已。</p>
     </div>
+
+    <h2 id="direct-cpp">直引 .cpp 腳本（免自編）</h2>
+    <p>除隨包而分預編之 <code>.so</code> / <code>.dll</code> / <code>.dylib</code> 外，亦可直置 C++ <strong>源檔</strong>於資源包：於 <code>scriptLocations</code> 書 <code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code> 之徑可也。<strong>不論 Compiler Mode 之啟閉</strong>，未編之 C++ 腳本，必先以本機 C++ 編譯器化為動態庫而後行（C++ 不入直譯之途）；所成之庫，其 ABI 與載入之徑，悉同手書之動態庫。jar 中已具與今 ABI 相合之 SDK 頭檔（<code>assets/jcm/native_include/</code>），不須別求。</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>編譯器之擇</strong>：先取 GCC（<code>g++</code>），次取 Clang（<code>clang++</code>）；Windows 上二者皆無或版本過舊（GCC &lt; 8 / Clang &lt; 8）則退用 MSVC（以 vswhere 與 vcvars 自尋之）。編譯器須在 PATH 中。</li>
+      <li><strong>優化之等</strong>：<code>compilerOptimization</code> 可為 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，預設 <code>O2</code>；於 MSVC 則 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code>（配置不收 MSVC 專有之名）。</li>
+      <li><strong>預設之生成</strong>：GCC/Clang 預設加 <code>-march=native</code>、PGO 與 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 與 <code>/LTCG</code>，並依本機 CPU 之探測，加 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
+      <li><strong>優化之開關</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 預設啟（缺省或 <code>true</code>）；設為 <code>false</code>，則各停 <code>-march=native</code>（MSVC 之 <code>/arch</code>）、PGO、LTO。</li>
+      <li><strong>PGO 兩階段自訓</strong>：初編為插樁之版，遊戲既行，乃書其採樣於 <code>&lt;config&gt;/jcm/native_cpp/pgo/</code>；次啟則自動以採樣重編為優化之版。若編譯器不支某事（缺 LTO 之外掛、Clang 缺 compiler-rt 等），則自降而重試，並書於日誌。</li>
+      <li><strong>緩存</strong>：以源碼、選項、編譯器與內置 SDK 頭檔之雜湊為鍵，緩於 <code>&lt;config&gt;/jcm/native_cpp/</code>；改源碼或選項則自生新緩，不必手清。</li>
+      <li>編譯之模塊與手書之動態庫，其本機之權同，<strong>唯可盡信之資源包，乃可編而行其 .cpp</strong>。</li>
+    </ul>
 
     <h2 id="verify">驗於遊戲之中</h2>
     <ol>

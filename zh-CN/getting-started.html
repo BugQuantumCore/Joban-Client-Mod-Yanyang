@@ -75,6 +75,7 @@
         <li><a href="#first-module">第一个模块</a></li>
         <li><a href="#build">编译</a></li>
         <li><a href="#package">打包进资源包</a></li>
+        <li><a href="#direct-cpp">直接导入 .cpp 脚本（免手动编译）</a></li>
         <li><a href="#verify">游戏内验证</a></li>
       </ol>
     </div>
@@ -255,6 +256,28 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可选：跑 SD
       <span class="admonition-title">注意</span>
       <p>脚本模块（你编译的 <code>.dll/.so/.dylib</code>）属于<strong>资源包</strong>，放进 <code>natives/&lt;platform&gt;/</code>；模组 jar 自带的 <code>assets/jcm/natives/</code> 只有原生桥，两者不要混淆。游戏只会加载当前操作系统对应平台的库。</p>
     </div>
+
+    <h2 id="direct-cpp">直接导入 .cpp 脚本（免手动编译）</h2>
+    <p>除了随包分发预先编译好的 <code>.so</code> / <code>.dll</code> / <code>.dylib</code>，也可以直接把 C++ <strong>源码</strong>放进资源包：在 <code>scriptLocations</code> 中写 <code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code> 路径即可。<strong>无论 Compiler Mode 开启还是关闭</strong>，未编译的 C++ 脚本都会先由系统 C++ 编译器编译为本地动态库再执行（C++ 不走解释器）；编译产物随后按与手写动态库完全相同的 ABI 与加载路径运行。jar 内已打包与当前 ABI 一致的 SDK 头文件（<code>assets/jcm/native_include/</code>），无需另行提供。</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>编译器选择</strong>：优先 GCC（<code>g++</code>），其次 Clang（<code>clang++</code>），Windows 上二者都不可用或版本过老（GCC &lt; 8 / Clang &lt; 8）时回退 MSVC（经 vswhere 与 vcvars 自动定位）。编译器需在 PATH 中。</li>
+      <li><strong>优化等级</strong>：<code>compilerOptimization</code> 接受 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，默认 <code>O2</code>；MSVC 下按 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code> 映射（配置不接受 MSVC 专有等级名）。</li>
+      <li><strong>默认代码生成</strong>：GCC/Clang 默认加 <code>-march=native</code>、PGO 与 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 与 <code>/LTCG</code>，并按本机 CPU 探测结果添加 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
+      <li><strong>优化开关</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 默认开启（缺省或 <code>true</code>）；设为 <code>false</code> 分别禁用 <code>-march=native</code>（MSVC 的 <code>/arch</code>）、PGO、LTO。</li>
+      <li><strong>PGO 自动两阶段</strong>：首次编译为插桩版，游戏运行后把采样写入 <code>&lt;config&gt;/jcm/native_cpp/pgo/</code>；下次启动自动用采样重新编译为优化版。编译器不支持某项优化（缺 LTO 插件、Clang 缺 compiler-rt 等）时会自动降级重试并在日志中记录。</li>
+      <li><strong>缓存</strong>：以源码、选项、编译器与内置 SDK 头文件的哈希为键缓存在 <code>&lt;config&gt;/jcm/native_cpp/</code>；修改源码或选项会自动生成新缓存，无需手动清理。</li>
+      <li>编译后的模块与手写动态库具有相同的本机权限，<strong>只编译运行可信资源包中的 .cpp</strong>。</li>
+    </ul>
 
     <h2 id="verify">游戏内验证</h2>
     <ol>

@@ -78,6 +78,7 @@
         <li><a href="#aids">開發之輔</a></li>
         <li><a href="#rules">撰寫守則</a></li>
         <li><a href="#compat">與 NTE / MTR 3 之淵源</a></li>
+        <li><a href="#compiler-mode">Compiler Mode 與離線 .class 之腳本</a></li>
       </ol>
     </div>
 
@@ -240,28 +241,6 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
 <pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
   com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
     <p>主類與諸輔助類，須並置於資源包；scriptLocations 唯指主類。唯載可信資源包之 .class——預編譯之位元組碼，不受 MTR 類別存取之限。</p>
-    <h3 id="direct-cpp">直引 .cpp 腳本（C++）</h3>
-    <p>資源包之 <code>scriptLocations</code>，可直書 C++ 源檔（<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>），不必先自編為 <code>.so</code> / <code>.dll</code> / <code>.dylib</code>。啟 <strong>Compiler Mode</strong>，則 JCM 於解析之際，以本機 C++ 編譯器化為動態庫，依與預編譯模塊同之 ABI 載而用之。</p>
-<pre><code class="lang-json">{
-  "vehicleScripts": [{
-    "id": "demo:my_vehicle",
-    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
-    "compilerOptimization": "O2",
-    "unableNativeOptimization": true,
-    "unablePGO": true,
-    "unableLTO": true
-  }]
-}</code></pre>
-    <ul>
-      <li><strong>所需</strong>：閉 Compiler Mode 時，因未內置 C++ 直譯之器，直書之 <code>.cpp</code> 將見略，並於日誌述其故（已編譯之 <code>.so</code> / <code>.dll</code> / <code>.dylib</code> 不與焉）。</li>
-      <li><strong>編譯器之擇</strong>：先取 GCC（<code>g++</code>），次取 Clang（<code>clang++</code>）；Windows 上二者皆無或版本過舊（GCC &lt; 8 / Clang &lt; 8）則退用 MSVC（以 vswhere 與 vcvars 自尋之）。編譯器須在 PATH 中。</li>
-      <li><strong>優化之等</strong>：<code>compilerOptimization</code> 可為 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，預設 <code>O2</code>；於 MSVC 則 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code>（配置不收 MSVC 專有之名）。</li>
-      <li><strong>預設之生成</strong>：GCC/Clang 預設加 <code>-march=native</code>、PGO 與 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 與 <code>/LTCG</code>，並依本機 CPU 之探測，加 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
-      <li><strong>優化之開關</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 預設啟（缺省或 <code>true</code>）；設為 <code>false</code>，則各停 <code>-march=native</code>（MSVC 之 <code>/arch</code>）、PGO、LTO。</li>
-      <li><strong>PGO 兩階段自訓</strong>：初編為插樁之版，遊戲既行，乃書其採樣於 <code>&lt;config&gt;/jcm/native_cpp/pgo/</code>；次啟則自動以採樣重編為優化之版。若編譯器不支某事（缺 LTO 之外掛、Clang 缺 compiler-rt 等），則自降而重試，並書於日誌。</li>
-      <li><strong>緩存</strong>：以源碼、選項、編譯器與內置 SDK 頭檔之雜湊為鍵，緩於 <code>&lt;config&gt;/jcm/native_cpp/</code>；改源碼或選項則自生新緩，不必手清。</li>
-      <li>編譯之模塊與手書之動態庫，其本機之權同，<strong>唯可盡信之資源包，乃可編而行其 .cpp</strong>。</li>
-    </ul>
 <hr>
     <p>繼之：<a href="js-api.html">JS 公器</a> —— 諸腳本共用之類與函；<a href="js-types.html">JS 之腳類型</a> —— 四類腳本各自之 ctx 與 wrapper。</p>
   </article>

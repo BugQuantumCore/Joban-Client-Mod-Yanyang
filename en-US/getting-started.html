@@ -75,6 +75,7 @@
         <li><a href="#first-module">Your first module</a></li>
         <li><a href="#build">Build</a></li>
         <li><a href="#package">Package into a resource pack</a></li>
+        <li><a href="#direct-cpp">Direct .cpp scripts (no manual build)</a></li>
         <li><a href="#verify">Verify in game</a></li>
       </ol>
     </div>
@@ -255,6 +256,28 @@ ctest --test-dir native/build -C Release --output-on-failure   # Optional: run t
       <span class="admonition-title">Note</span>
       <p>Script modules (the <code>.dll/.so/.dylib</code> files you compiled) belong to the <strong>resource pack</strong> and go in <code>natives/&lt;platform&gt;/</code>; the <code>assets/jcm/natives/</code> inside the mod jar contains only the native bridge — don't confuse the two. The game only loads the library for the current operating system's platform.</p>
     </div>
+
+    <h2 id="direct-cpp">Direct .cpp scripts (no manual build)</h2>
+    <p>Besides shipping pre-built <code>.so</code> / <code>.dll</code> / <code>.dylib</code> modules, a resource pack can put the C++ <strong>source</strong> itself in <code>scriptLocations</code> (<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>). <strong>Whether Compiler Mode is on or off</strong>, an uncompiled C++ script is first compiled to a native shared library by the system C++ compiler and then executed (C++ never runs in an interpreter); the result goes through exactly the same ABI and load path as a hand-built library. The jar bundles the matching SDK headers (<code>assets/jcm/native_include/</code>), so nothing extra is needed.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>Compiler choice</strong>: GCC (<code>g++</code>) first, then Clang (<code>clang++</code>); on Windows, when neither is available or either is too old for C++17 (GCC &lt; 8 / Clang &lt; 8), JCM falls back to MSVC (located via vswhere + vcvars). The compiler must be on PATH.</li>
+      <li><strong>Optimization level</strong>: <code>compilerOptimization</code> accepts <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>, default <code>O2</code>. MSVC maps <code>O0/O1 → /Od</code>, <code>O2/O3 → /O2</code>, <code>Os → /O1</code> (MSVC-specific level names are not accepted in the config).</li>
+      <li><strong>Default codegen</strong>: GCC/Clang get <code>-march=native</code>, PGO and LTO (<code>-flto</code>); MSVC gets <code>/GL</code> + <code>/LTCG</code> and adds <code>/arch:AVX2</code> or <code>/arch:AVX</code> based on a CPU probe of the host machine.</li>
+      <li><strong>Optimization switches</strong>: <code>unableNativeOptimization</code>, <code>unablePGO</code> and <code>unableLTO</code> default to on (absent or <code>true</code>); set one to <code>false</code> to disable <code>-march=native</code> (MSVC <code>/arch</code>), PGO or LTO respectively.</li>
+      <li><strong>PGO is an automatic two-phase loop</strong>: the first build is instrumented and writes its profile to <code>&lt;config&gt;/jcm/native_cpp/pgo/</code> as the game runs; the next launch rebuilds the same module with <code>-fprofile-use</code>. If the toolchain lacks a feature (no LTO plugin, no compiler-rt for Clang PGO, …) JCM retries with fewer features and logs the degradation.</li>
+      <li><strong>Cache</strong>: keyed by source, options, compiler and bundled SDK headers under <code>&lt;config&gt;/jcm/native_cpp/</code>; changing the source or options creates a new entry automatically — no manual cleanup needed.</li>
+      <li>A compiled module has the same full native permissions as a hand-built library: <strong>only compile and run .cpp files from a trusted resource pack</strong>.</li>
+    </ul>
 
     <h2 id="verify">Verify in game</h2>
     <ol>

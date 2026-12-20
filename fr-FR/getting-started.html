@@ -75,6 +75,7 @@
         <li><a href="#first-module">Premier module</a></li>
         <li><a href="#build">Compilation</a></li>
         <li><a href="#package">Intégration dans un pack de ressources</a></li>
+        <li><a href="#direct-cpp">Scripts .cpp directs (sans compilation manuelle)</a></li>
         <li><a href="#verify">Vérification en jeu</a></li>
       </ol>
     </div>
@@ -255,6 +256,28 @@ ctest --test-dir native/build -C Release --output-on-failure   # facultatif : ex
       <span class="admonition-title">Note</span>
       <p>Les modules de script (vos <code>.dll/.so/.dylib</code> compilés) appartiennent au <strong>pack de ressources</strong> : placez-les dans <code>natives/&lt;platform&gt;/</code> ; le <code>assets/jcm/natives/</code> embarqué dans le jar du mod ne contient que les ponts natifs — ne les confondez pas. Le jeu ne charge que les bibliothèques de la plateforme correspondant au système d’exploitation courant.</p>
     </div>
+
+    <h2 id="direct-cpp">Scripts .cpp directs (sans compilation manuelle)</h2>
+    <p>Outre les modules précompilés <code>.so</code> / <code>.dll</code> / <code>.dylib</code>, un pack de ressources peut placer directement la <strong>source</strong> C++ dans <code>scriptLocations</code> (<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>). <strong>Que Compiler Mode soit activé ou non</strong>, un script C++ non compilé est d'abord compilé en bibliothèque native par le compilateur C++ du système puis exécuté (C++ ne passe jamais par un interpréteur) ; le résultat suit exactement le même ABI et le même chemin de chargement qu'une bibliothèque écrite à la main. Le jar embarque les en-têtes SDK correspondants (<code>assets/jcm/native_include/</code>), rien d'autre n'est requis.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>Choix du compilateur</strong> : GCC (<code>g++</code>) d'abord, puis Clang (<code>clang++</code>) ; sous Windows, si aucun n'est disponible ou si l'un est trop ancien pour C++17 (GCC &lt; 8 / Clang &lt; 8), JCM se rabat sur MSVC (localisé via vswhere + vcvars). Le compilateur doit être dans le PATH.</li>
+      <li><strong>Niveau d'optimisation</strong> : <code>compilerOptimization</code> accepte <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>, par défaut <code>O2</code>. MSVC correspond à <code>O0/O1 → /Od</code>, <code>O2/O3 → /O2</code>, <code>Os → /O1</code> (les noms propres à MSVC ne sont pas acceptés dans la configuration).</li>
+      <li><strong>Génération par défaut</strong> : GCC/Clang reçoivent <code>-march=native</code>, PGO et LTO (<code>-flto</code>) ; MSVC reçoit <code>/GL</code> + <code>/LTCG</code> et ajoute <code>/arch:AVX2</code> ou <code>/arch:AVX</code> selon une sonde CPU exécutée sur la machine.</li>
+      <li><strong>Interrupteurs</strong> : <code>unableNativeOptimization</code>, <code>unablePGO</code> et <code>unableLTO</code> sont activés par défaut (absents ou <code>true</code>) ; les mettre à <code>false</code> désactive respectivement <code>-march=native</code> (MSVC <code>/arch</code>), PGO et LTO.</li>
+      <li><strong>PGO : boucle automatique en deux temps</strong> : la première compilation est instrumentée et écrit son profil dans <code>&lt;config&gt;/jcm/native_cpp/pgo/</code> pendant le jeu ; au lancement suivant, le même module est recompilé avec <code>-fprofile-use</code>. Si la chaîne d'outils manque d'une fonctionnalité (pas de plugin LTO, pas de compiler-rt pour Clang…), JCM réessaie avec moins d'options et consigne la dégradation.</li>
+      <li><strong>Cache</strong> : indexé par source, options, compilateur et en-têtes SDK embarqués sous <code>&lt;config&gt;/jcm/native_cpp/</code> ; modifier la source ou les options crée automatiquement une nouvelle entrée, aucun nettoyage manuel.</li>
+      <li>Un module compilé dispose des mêmes droits natifs qu'une bibliothèque écrite à la main : <strong>ne compilez et n'exécutez que des .cpp issus d'un pack de ressources fiable</strong>.</li>
+    </ul>
 
     <h2 id="verify">Vérification en jeu</h2>
     <ol>
