@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.1-1.0.9<br>
+    JCM 2.3.1-1.0.10<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -238,6 +238,28 @@ print(displaySpeed);             // Runs during the parsing stage; prints 1</cod
 <pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
   com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
     <p>Ship the main class and every auxiliary class together in the resource pack; scriptLocations points only to the main class. Only load .class files from a trusted resource pack — pre-compiled bytecode is not constrained by the MTR class shutter.</p>
+    <h3 id="direct-cpp">Direct .cpp scripts (C++)</h3>
+    <p>A resource pack's <code>scriptLocations</code> may list C++ source files directly (<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>) — no need to pre-build a <code>.so</code> / <code>.dll</code> / <code>.dylib</code>. With <strong>Compiler Mode</strong> enabled, JCM invokes the system C++ compiler during script parsing to build a native shared library and loads it through the same ABI and pipeline as a pre-built module.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>Requirement</strong>: with Compiler Mode off there is no bundled C++ interpreter, so a direct <code>.cpp</code> is skipped with an explanatory log line (pre-built <code>.so</code> / <code>.dll</code> / <code>.dylib</code> modules keep working unchanged).</li>
+      <li><strong>Compiler choice</strong>: GCC (<code>g++</code>) first, then Clang (<code>clang++</code>); on Windows, when neither is available or either is too old for C++17 (GCC &lt; 8 / Clang &lt; 8), JCM falls back to MSVC (located via vswhere + vcvars). The compiler must be on PATH.</li>
+      <li><strong>Optimisation level</strong>: <code>compilerOptimization</code> accepts <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>, default <code>O2</code>. MSVC maps <code>O0/O1 → /Od</code>, <code>O2/O3 → /O2</code>, <code>Os → /O1</code> (MSVC-specific level names are not accepted in the config).</li>
+      <li><strong>Default codegen</strong>: GCC/Clang get <code>-march=native</code>, PGO and LTO (<code>-flto</code>); MSVC gets <code>/GL</code> + <code>/LTCG</code> and adds <code>/arch:AVX2</code> or <code>/arch:AVX</code> based on a CPU probe of the host machine.</li>
+      <li><strong>Optimisation switches</strong>: <code>unableNativeOptimization</code>, <code>unablePGO</code> and <code>unableLTO</code> default to on (absent or <code>true</code>); set one to <code>false</code> to disable <code>-march=native</code> (MSVC <code>/arch</code>), PGO or LTO respectively.</li>
+      <li><strong>PGO is an automatic two-phase loop</strong>: the first build is instrumented and writes its profile to <code>&lt;config&gt;/jcm/native_cpp/pgo/</code> as the game runs; the next launch rebuilds the same module with <code>-fprofile-use</code>. If the toolchain lacks a feature (no LTO plugin, no compiler-rt for Clang PGO, …) JCM retries with fewer features and logs the degradation.</li>
+      <li><strong>Cache</strong>: keyed by source, options, compiler and bundled SDK headers under <code>&lt;config&gt;/jcm/native_cpp/</code>; changing the source or options creates a new entry automatically — no manual cleanup needed.</li>
+      <li>A compiled module has the same full native permissions as a hand-built library: <strong>only compile and run .cpp files from a trusted resource pack</strong>.</li>
+    </ul>
 <hr>
     <p>Next: <a href="js-api.html">JS common APIs</a> — the classes and functions shared by every script; <a href="js-types.html">JS script types</a> — each of the four kinds' ctx and wrapper.</p>
   </article>
@@ -248,7 +270,7 @@ print(displaySpeed);             // Runs during the parsing stage; prints 1</cod
       <a href="js-api.html">JS common APIs</a>
       <a href="js-yanyang.html">Yanyang extensions</a>
     </div>
-    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.1-1.0.9 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.1-1.0.10 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

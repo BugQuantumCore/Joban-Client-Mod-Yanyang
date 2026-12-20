@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
-    JCM 2.3.1-1.0.9<br>
+    JCM 2.3.1-1.0.10<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -238,6 +238,28 @@ print(displaySpeed);             // 解析階段執行，輸出 1</code></pre>
 <pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
   com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
     <p>主類與全部輔助類需一起放入資源包；scriptLocations 只指向主類。只載入可信資源包的 .class——預先編譯的位元組碼不受 MTR 類別存取限制約束。</p>
+    <h3 id="direct-cpp">直接匯入 .cpp 腳本（C++）</h3>
+    <p>資源包的 <code>scriptLocations</code> 可直接寫 C++ 源碼檔案（<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>），無需自行預先編譯為 <code>.so</code> / <code>.dll</code> / <code>.dylib</code>。開啟 <strong>Compiler Mode</strong> 時，JCM 在解析階段呼叫系統 C++ 編譯器將其編譯為本機動態庫，再按與預編譯模組完全相同的 ABI 載入執行。</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>前置條件</strong>：關閉 Compiler Mode 時，由於未內建 C++ 直譯器，直接 <code>.cpp</code> 會被略過並在日誌中說明（預編譯的 <code>.so</code> / <code>.dll</code> / <code>.dylib</code> 不受影響）。</li>
+      <li><strong>編譯器選擇</strong>：優先 GCC（<code>g++</code>），其次 Clang（<code>clang++</code>），Windows 上二者都不可用或版本過舊（GCC &lt; 8 / Clang &lt; 8）時回退 MSVC（經 vswhere 與 vcvars 自動定位）。編譯器需在 PATH 中。</li>
+      <li><strong>優化等級</strong>：<code>compilerOptimization</code> 接受 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，預設 <code>O2</code>；MSVC 下按 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code> 映射（配置不接受 MSVC 專有等級名）。</li>
+      <li><strong>預設程式碼生成</strong>：GCC/Clang 預設加 <code>-march=native</code>、PGO 與 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 與 <code>/LTCG</code>，並按本機 CPU 探測結果加入 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
+      <li><strong>優化開關</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 預設開啟（缺省或 <code>true</code>）；設為 <code>false</code> 分別停用 <code>-march=native</code>（MSVC 的 <code>/arch</code>）、PGO、LTO。</li>
+      <li><strong>PGO 自動兩階段</strong>：首次編譯為插樁版，遊戲運行後把採樣寫入 <code>&lt;config&gt;/jcm/native_cpp/pgo/</code>；下次啟動自動用採樣重新編譯為優化版。編譯器不支援某項優化（缺 LTO 外掛、Clang 缺 compiler-rt 等）時會自動降級重試並在日誌中記錄。</li>
+      <li><strong>快取</strong>：以源碼、選項、編譯器與內建 SDK 標頭檔的雜湊為鍵快取於 <code>&lt;config&gt;/jcm/native_cpp/</code>；修改源碼或選項會自動生成新快取，無需手動清理。</li>
+      <li>編譯後的模組與手寫動態庫具有相同的本機權限，<strong>只編譯執行可信資源包中的 .cpp</strong>。</li>
+    </ul>
 <hr>
     <p>接下來：<a href="js-api.html">JS 公用 API</a> —— 所有腳本共用的類別與函式；<a href="js-types.html">JS 腳本類型</a> —— 四類腳本各自的 ctx 與 wrapper。</p>
   </article>
@@ -248,7 +270,7 @@ print(displaySpeed);             // 解析階段執行，輸出 1</code></pre>
       <a href="js-api.html">JS 公用 API</a>
       <a href="js-yanyang.html">晏陽擴充 API</a>
     </div>
-    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.1-1.0.9 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang 腳本文件 · JavaScript 篇 · 對應 JCM 2.3.1-1.0.10 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

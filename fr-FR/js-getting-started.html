@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.1-1.0.9<br>
+    JCM 2.3.1-1.0.10<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -238,6 +238,28 @@ print(displaySpeed);             // exécuté pendant la phase d'analyse, affich
 <pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
   com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
     <p>Shippez la classe principale et toutes les classes auxiliaires ensemble dans le pack de ressources ; scriptLocations ne pointe que vers la classe principale. Ne chargez des .class que depuis un pack de ressources de confiance — le bytecode précompilé n'est pas contraint par le class shutter de MTR.</p>
+    <h3 id="direct-cpp">Scripts .cpp directs (C++)</h3>
+    <p>Les <code>scriptLocations</code> d'un pack de ressources peuvent lister directement des sources C++ (<code>.cpp</code> / <code>.cc</code> / <code>.cxx</code> / <code>.c++</code>) : inutile de précompiler un <code>.so</code> / <code>.dll</code> / <code>.dylib</code>. Avec <strong>Compiler Mode</strong> activé, JCM appelle le compilateur C++ du système pendant l'analyse des scripts pour produire une bibliothèque native, puis la charge via exactement le même ABI et le même chemin qu'un module précompilé.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+  }]
+}</code></pre>
+    <ul>
+      <li><strong>Prérequis</strong> : Compiler Mode désactivé, aucun interpréteur C++ n'est embarqué : un <code>.cpp</code> direct est ignoré avec une ligne de journal explicative (les modules <code>.so</code> / <code>.dll</code> / <code>.dylib</code> précompilés restent inchangés).</li>
+      <li><strong>Choix du compilateur</strong> : GCC (<code>g++</code>) d'abord, puis Clang (<code>clang++</code>) ; sous Windows, si aucun n'est disponible ou si l'un est trop ancien pour C++17 (GCC &lt; 8 / Clang &lt; 8), JCM se rabat sur MSVC (localisé via vswhere + vcvars). Le compilateur doit être dans le PATH.</li>
+      <li><strong>Niveau d'optimisation</strong> : <code>compilerOptimization</code> accepte <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>, par défaut <code>O2</code>. MSVC correspond à <code>O0/O1 → /Od</code>, <code>O2/O3 → /O2</code>, <code>Os → /O1</code> (les noms propres à MSVC ne sont pas acceptés dans la configuration).</li>
+      <li><strong>Génération par défaut</strong> : GCC/Clang reçoivent <code>-march=native</code>, PGO et LTO (<code>-flto</code>) ; MSVC reçoit <code>/GL</code> + <code>/LTCG</code> et ajoute <code>/arch:AVX2</code> ou <code>/arch:AVX</code> selon une sonde CPU exécutée sur la machine.</li>
+      <li><strong>Interrupteurs</strong> : <code>unableNativeOptimization</code>, <code>unablePGO</code> et <code>unableLTO</code> sont activés par défaut (absents ou <code>true</code>) ; les mettre à <code>false</code> désactive respectivement <code>-march=native</code> (MSVC <code>/arch</code>), PGO et LTO.</li>
+      <li><strong>PGO : boucle automatique en deux temps</strong> : la première compilation est instrumentée et écrit son profil dans <code>&lt;config&gt;/jcm/native_cpp/pgo/</code> pendant le jeu ; au lancement suivant, le même module est recompilé avec <code>-fprofile-use</code>. Si la chaîne d'outils manque d'une fonctionnalité (pas de plugin LTO, pas de compiler-rt pour Clang…), JCM réessaie avec moins d'options et consigne la dégradation.</li>
+      <li><strong>Cache</strong> : indexé par source, options, compilateur et en-têtes SDK embarqués sous <code>&lt;config&gt;/jcm/native_cpp/</code> ; modifier la source ou les options crée automatiquement une nouvelle entrée, aucun nettoyage manuel.</li>
+      <li>Un module compilé dispose des mêmes droits natifs qu'une bibliothèque écrite à la main : <strong>ne compilez et n'exécutez que des .cpp issus d'un pack de ressources fiable</strong>.</li>
+    </ul>
 <hr>
     <p>Ensuite : <a href="js-api.html">API communes JS</a> — les classes et fonctions partagées par tous les scripts ; <a href="js-types.html">Types de scripts JS</a> — le <code>ctx</code> et le <code>wrapper</code> propres à chacun des quatre types.</p>
   </article>
@@ -248,7 +270,7 @@ print(displaySpeed);             // exécuté pendant la phase d'analyse, affich
       <a href="js-api.html">API communes JS</a>
       <a href="js-yanyang.html">Extensions Yanyang</a>
     </div>
-    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.1-1.0.9 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.1-1.0.10 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>
