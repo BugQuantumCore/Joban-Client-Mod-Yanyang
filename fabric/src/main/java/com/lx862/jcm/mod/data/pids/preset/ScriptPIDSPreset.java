@@ -153,7 +153,7 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
         if(!scripts.isEmpty()) {
             try {
                 script = JCMScripting.getScriptManager().parseScript(id + " (pids)", "pids", scriptConfiguration, JCMClientConfig.INSTANCE.scripting.scriptDebugMode.value());
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 logError("parsing PIDS script (" + id + ")", e);
                 script = null; /* keep the C++ modules alive — degrade gracefully */
             }
@@ -252,7 +252,7 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
         return false;
     }
 
-    public static void logError(String action, Exception e) {
+    public static void logError(String action, Throwable e) {
         if(JCMClientConfig.INSTANCE.scripting.scriptDebugMode.value()) {
             JCMLogger.error("[JCM] Error while " + action + "!", e);
 

@@ -1,5 +1,8 @@
 {
     "block.jsblock.auto_iron_door": "Automatické železné dveře",
     "block.jsblock.block.rv_pids_pole": "Musí být umístěno na vrch odjezdové tabule",
-    "block.mtr.auto_iron_door": "Automatické železné dveře"
+    "block.mtr.auto_iron_door": "Automatické železné dveře",
+    "notice.jsblock.no_cpp_compiler.title": "Nenalezen žádný kompilátor C++",
+    "notice.jsblock.no_cpp_compiler.message": "JCM nenašel použitelný kompilátor C++ (GCC, Clang nebo MSVC).|Skripty .cpp přímo v resource pacích nelze zkompilovat ani spustit.|Nainstalujte GCC 8+ nebo Clang 8+ (ve Windows Visual Studio s nástroji C++) a restartujte hru.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

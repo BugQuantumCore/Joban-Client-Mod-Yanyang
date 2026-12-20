@@ -43,5 +43,8 @@
     "block.mtr.fare_saver": "Pointe Laghdaithe Praghsanna",
     "block.mtr.fire_alarm": "rabhadh dóiteáin",
     "block.mtr.helpline_1": "Idirchumarsáid (ina bhfuil greamán)",
-    "block.mtr.helpline_2": "Idirchumarsáid"
+    "block.mtr.helpline_2": "Idirchumarsáid",
+    "notice.jsblock.no_cpp_compiler.title": "Níor aimsíodh tiomsaitheoir C++",
+    "notice.jsblock.no_cpp_compiler.message": "Ní bhfuair JCM tiomsaitheoir C++ inúsáidte (GCC, Clang nó MSVC).|Ní féidir scripteanna .cpp i bpacáistí acmhainní a thiomsú ná a rith.|Suiteáil GCC 8+ nó Clang 8+ (nó Visual Studio le huirlisí C++ ar Windows) agus atosaigh an cluiche.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

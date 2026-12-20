@@ -339,5 +339,8 @@
     "item.mtr.apg_glass_drl": "APG (Variante Linea Disneyland Resorts)",
     "item.mtr.apg_glass_end_drl": "APG (Variante Linea Disneyland Resorts)",
     "itemGroup.mtr.main": "Blocchi Mod Joban Client",
-    "itemGroup.mtr.pids": "Blocchi Mod Joban Client - PIDS"
+    "itemGroup.mtr.pids": "Blocchi Mod Joban Client - PIDS",
+    "notice.jsblock.no_cpp_compiler.title": "Nessun compilatore C++ trovato",
+    "notice.jsblock.no_cpp_compiler.message": "JCM non ha trovato un compilatore C++ utilizzabile (GCC, Clang o MSVC).|Gli script .cpp diretti nei resource pack non possono essere compilati né eseguiti.|Installa GCC 8+ o Clang 8+ (o Visual Studio con gli strumenti C++ su Windows) e riavvia il gioco.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

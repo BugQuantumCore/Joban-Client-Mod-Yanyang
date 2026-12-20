@@ -113,13 +113,34 @@ public final class CppScriptCompiler {
     private static final int MIN_GCC_MAJOR = 8;
     private static final int MIN_CLANG_MAJOR = 8;
 
-    private static final long COMPILE_TIMEOUT_SECONDS = 120;
+    private static final long COMPILE_TIMEOUT_SECONDS = 60;
     private static final long PROBE_TIMEOUT_SECONDS = 15;
     private static final int MAX_LOG_CHARS = 3000;
 
     private static final String INCLUDE_PREFIX = "assets/jcm/native_include/";
     private static final String CLANG_RAW_PROFILE = "default.profraw";
     private static final String CLANG_PROFILE_DATA = "default.profdata";
+
+    /** Bump whenever the compiler command, option mapping or fallback chain
+     *  changes: old cached modules must never be reused after such a change.
+     *  Fixes the "same source/options/toolchain but different JCM compiler
+     *  code" case in the cache key (review #8). */
+    private static final String COMPILER_IMPL_VERSION = "cpp-compiler-2";
+
+    private static final String PLAN_FILE = "build.plan";
+    private static final String KIND_FILE = "build.kind";
+    private static final String DEGRADED_FILE = "build.degraded";
+    private static final String GEN_LAUNCH_FILE = "gen.launches";
+    private static final String USED_FILE = ".used";
+    /** How long a build touched by ANY game instance is protected from
+     *  pruning (another JVM may still have the .so mapped, review #7). */
+    private static final long PRUNE_PROTECT_MILLIS = 24L * 60 * 60 * 1000;
+    /** Maximum number of launches that may run the instrumented PGO build
+     *  before we fall back to a normal optimised build (review #5). */
+    private static final int MAX_GEN_LAUNCHES = 1;
+    /** CPU feature macro names that -march=native turns on. */
+    private static final Pattern ISA_MACRO = Pattern.compile(
+            "(?i)(AVX|SSE|SSSE|FMA|BMI|POPCNT|AES|PCLMUL|RDRND|RDSEED|SHA|AMX|NEON|ARM_FEATURE|FP16|MOVBE|ABM|LZCNT|ADX|CLFLUSHOPT|GFNI|VAES|VPCLMUL|CRC32|X86_64|AARCH64|ARCH_)");
 
     /**
      * Per-script compiler settings read from the script entry JSON. See the
@@ -158,6 +179,26 @@ public final class CppScriptCompiler {
             }
             JCMLogger.warn("[JCM][cpp] {} must be true or false (got {}) — leaving it enabled", key, element);
             return true;
+        }
+    }
+
+    /**
+     * The exact feature set used for one build. Persisted in {@code build.plan}
+     * so a degraded build (PGO/LTO/native dropped after a compiler failure)
+     * stays stable across launches instead of being recompiled every start
+     * (review #4).
+     */
+    public record Plan(String pgoMode, boolean lto, boolean nativeOptimization) {
+        public String serialise() {
+            return pgoMode + "," + lto + "," + nativeOptimization;
+        }
+
+        public static Plan parse(String text) {
+            if (text == null) return null;
+            final String[] parts = text.trim().split(",");
+            if (parts.length != 3) return null;
+            if (!"gen".equals(parts[0]) && !"use".equals(parts[0]) && !"none".equals(parts[0])) return null;
+            return new Plan(parts[0], Boolean.parseBoolean(parts[1]), Boolean.parseBoolean(parts[2]));
         }
     }
 
@@ -240,6 +281,38 @@ public final class CppScriptCompiler {
             toolchainProbed = true;
             return toolchain;
         }
+    }
+
+    private static volatile boolean noticeProbeStarted;
+
+    /** Kick off compiler discovery off the render thread. Used by the
+     *  "no C++ compiler" startup/join notice so probing (up to 3 x 15 s of
+     *  ProcessBuilder calls) never delays the title screen. */
+    public static void probeCompilerAsync() {
+        if (noticeProbeStarted) return;
+        synchronized (CppScriptCompiler.class) {
+            if (noticeProbeStarted) return;
+            noticeProbeStarted = true;
+        }
+        final Thread thread = new Thread(() -> {
+            try {
+                detectToolchain();
+            } catch (Throwable ignored) {
+            }
+        }, "jcm-cpp-compiler-probe");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+    }
+
+    /** True once probeToolchains() has finished AND found nothing usable. */
+    public static boolean compilerMissing() {
+        return toolchainProbed && toolchain == null;
+    }
+
+    /** True while the (asynchronous) compiler probe is still running. */
+    public static boolean compilerProbePending() {
+        return !toolchainProbed;
     }
 
     private static Toolchain probeToolchains() {
@@ -404,6 +477,12 @@ public final class CppScriptCompiler {
                     md.update(name.getBytes(StandardCharsets.UTF_8));
                     md.update((byte) 0);
                     md.update(Integer.toString(bytes.length).getBytes(StandardCharsets.UTF_8));
+                    md.update((byte) '\n');
+                    /* Hash the CONTENT too: a header edited without changing
+                       its name/length (ABI change, updated inline) must
+                       invalidate both the extracted include dir and every
+                       cached module (review #8). */
+                    md.update(bytes);
                     md.update((byte) '\n');
                     total += bytes.length;
                 }
@@ -584,78 +663,118 @@ public final class CppScriptCompiler {
             return null;
         }
 
-        final String key = buildKey(tc, opt, includeStamp, resourcePath, source);
+        final boolean cpuProbe = opt.nativeOptimization() && tc.family != Family.MSVC;
+        final String cpuSignature = cpuProbe ? cpuSignature(tc) : "generic";
+        final String key = buildKey(tc, opt, includeStamp, cpuSignature, resourcePath, source);
         final Path buildDir = cacheRoot().resolve("build").resolve(key);
         final Path pgoDir = cacheRoot().resolve("pgo").resolve(key);
         try {
             Files.createDirectories(buildDir);
             final Path sourceFile = buildDir.resolve("script.cpp");
             final Path module = buildDir.resolve(libraryFileName());
-            final Path kindFile = buildDir.resolve("build.kind");
+            final Path kindFile = buildDir.resolve(KIND_FILE);
+            final Path planFile = buildDir.resolve(PLAN_FILE);
+            final Path degradedFile = buildDir.resolve(DEGRADED_FILE);
+            final Path genLaunchFile = buildDir.resolve(GEN_LAUNCH_FILE);
 
             final boolean pgoPossible = opt.pgo() && tc.family != Family.MSVC;
             if (opt.pgo() && tc.family == Family.MSVC) {
                 JCMLogger.warn("[JCM][cpp] {}: PGO is not supported with MSVC — compiling without -fprofile (LTO and /arch still apply)", scriptId);
             }
             final boolean profileReady = pgoPossible && profileReady(tc, pgoDir, scriptId);
-            final String wantedKind = !pgoPossible ? "nopgo" : (profileReady ? "use" : "gen");
+            if (pgoPossible && !profileReady) {
+                /* Clang does not create the directory for
+                   -fprofile-instr-generate=<dir>/default.profraw (review #10). */
+                try {
+                    Files.createDirectories(pgoDir);
+                } catch (IOException ignored) {
+                }
+            }
 
+            Plan wanted = new Plan(!pgoPossible ? "none" : (profileReady ? "use" : "gen"),
+                    opt.lto(), opt.nativeOptimization());
+            /* An instrumented build writes its profile only on a clean JVM
+               exit. If the previous launch crashed / was killed, there is no
+               profile and we would keep booting the slow instrumented image
+               forever. Allow it for one launch only, then build the normal
+               optimised (non-instrumented) image (review #5). */
+            if (pgoPossible && !profileReady && readInt(genLaunchFile) >= MAX_GEN_LAUNCHES) {
+                wanted = new Plan("none", opt.lto(), opt.nativeOptimization());
+                JCMLogger.info("[JCM][cpp] {}: no PGO profile after {} launch(es) — using a non-instrumented build", scriptId, MAX_GEN_LAUNCHES);
+            }
+
+            final Plan existing = readPlan(planFile, kindFile);
             if (Files.isRegularFile(module)) {
-                final String existingKind = readKind(kindFile);
-                if (wantedKind.equals(existingKind) || LOADED_THIS_SESSION.contains(key)) {
+                /* A degraded build is sticky: retrying the failing feature
+                   set on every launch is exactly the startup stall review #4
+                   describes. Only a changed cache key (source, options,
+                   compiler, headers, CPU) starts a fresh attempt. */
+                final boolean keepDegraded = existing != null && Files.isRegularFile(degradedFile);
+                if (LOADED_THIS_SESSION.contains(key)
+                        || (existing != null && existing.equals(wanted))
+                        || keepDegraded) {
                     LOADED_THIS_SESSION.add(key);
+                    touchUsed(buildDir);
+                    if (existing != null && "gen".equals(existing.pgoMode())) countGenLaunch(genLaunchFile, key);
                     return module;
                 }
             }
             Files.write(sourceFile, source);
 
-            final List<boolean[]> plans = new ArrayList<>();
-            plans.add(new boolean[]{pgoPossible, opt.lto(), opt.nativeOptimization()});
-            if (pgoPossible) plans.add(new boolean[]{false, opt.lto(), opt.nativeOptimization()});
-            if (opt.lto()) plans.add(new boolean[]{false, false, opt.nativeOptimization()});
-            if (opt.nativeOptimization()) plans.add(new boolean[]{false, false, false});
+            /* Full feature set first, then drop PGO, LTO and finally
+               -march=native. The successful plan is persisted, together with
+               a marker when it had to be reduced. */
+            final List<Plan> plans = new ArrayList<>();
+            plans.add(wanted);
+            if (!"none".equals(wanted.pgoMode())) plans.add(new Plan("none", wanted.lto(), wanted.nativeOptimization()));
+            if (wanted.lto()) plans.add(new Plan("none", false, wanted.nativeOptimization()));
+            if (wanted.nativeOptimization()) plans.add(new Plan("none", false, false));
+            final Set<String> seenPlans = new HashSet<>();
 
             final Path logFile = buildDir.resolve("compile.log");
             String firstFailure = null;
-            for (boolean[] plan : plans) {
-                final boolean usePgo = plan[0];
-                final boolean useLto = plan[1];
-                final boolean useNative = plan[2];
-                final String pgoMode = !usePgo ? "none" : (profileReady ? "use" : "gen");
-                final boolean degraded = usePgo != pgoPossible || useLto != opt.lto() || useNative != opt.nativeOptimization();
-
+            for (Plan plan : plans) {
+                if (!seenPlans.add(plan.serialise())) continue;
+                final boolean degraded = !plan.equals(wanted);
                 final List<String> command;
                 final Map<String, String> env;
-                final String archFlag = useNative ? msvcArchFlag(tc) : null;
+                final String archFlag = plan.nativeOptimization() ? msvcArchFlag(tc) : null;
                 if (tc.family == Family.MSVC) {
-                    command = msvcCommand(opt, useLto, archFlag, includes);
+                    command = msvcCommand(opt, plan.lto(), archFlag, includes);
                     env = tc.environment;
                 } else {
-                    command = gccCommand(tc, opt, pgoMode, useLto, useNative, includes, pgoDir);
+                    command = gccCommand(tc, opt, plan.pgoMode(), plan.lto(), plan.nativeOptimization(), includes, pgoDir);
                     env = null;
                 }
 
                 final ProcResult result = runQuiet(command, buildDir, env, COMPILE_TIMEOUT_SECONDS, logFile);
                 final boolean produced = Files.isRegularFile(module) && result.exit == 0;
                 if (produced) {
-                    final String kind = "gen".equals(pgoMode) ? "gen" : "use".equals(pgoMode) ? "use" : "nopgo";
-                    Files.write(kindFile, kind.getBytes(StandardCharsets.UTF_8));
+                    Files.write(kindFile, plan.pgoMode().getBytes(StandardCharsets.UTF_8));
+                    Files.write(planFile, plan.serialise().getBytes(StandardCharsets.UTF_8));
+                    if (degraded) {
+                        Files.write(degradedFile, (firstFailureSummary(firstFailure)).getBytes(StandardCharsets.UTF_8));
+                    } else {
+                        Files.deleteIfExists(degradedFile);
+                    }
                     if (degraded) {
                         JCMLogger.warn("[JCM][cpp] {} compiled with reduced flags (pgo={} lto={} native={}): {}",
-                                scriptId, !"none".equals(pgoMode), useLto, useNative, firstFailureSummary(firstFailure));
+                                scriptId, !"none".equals(plan.pgoMode()), plan.lto(), plan.nativeOptimization(), firstFailureSummary(firstFailure));
                     } else {
                         JCMLogger.info("[JCM][cpp] {} compiled: {} (opt={} pgo={} lto={} native={}{})",
-                                scriptId, module.getFileName(), opt.optimization(), pgoMode, useLto, useNative,
+                                scriptId, module.getFileName(), opt.optimization(), plan.pgoMode(), plan.lto(), plan.nativeOptimization(),
                                 tc.family == Family.MSVC && archFlag != null ? " " + archFlag : "");
                     }
                     LOADED_THIS_SESSION.add(key);
+                    if ("gen".equals(plan.pgoMode())) countGenLaunch(genLaunchFile, key);
+                    touchUsed(buildDir);
                     pruneOldBuilds();
                     return module;
                 }
                 final String output = truncate(result.output);
                 if (firstFailure == null) firstFailure = output;
                 JCMLogger.warn("[JCM][cpp] {} compile attempt failed (pgo={} lto={} native={}): {}",
-                        scriptId, pgoMode, useLto, useNative, firstLineOf(output));
+                        scriptId, plan.pgoMode(), plan.lto(), plan.nativeOptimization(), firstLineOf(output));
             }
             JCMLogger.error("[JCM][cpp] {} failed to compile. Compiler output:\n{}", scriptId, firstFailure == null ? "(no output)" : firstFailure);
             return null;
@@ -747,13 +866,13 @@ public final class CppScriptCompiler {
         if (!Files.isDirectory(pgoDir)) return false;
         if (tc.family == Family.GCC) {
             try (Stream<Path> files = Files.list(pgoDir)) {
-                return files.anyMatch(p -> p.getFileName().toString().endsWith(".gcda"));
+                return files.anyMatch(p -> p.getFileName().toString().endsWith(".gcda") && !isEmptyFile(p));
             } catch (IOException e) {
                 return false;
             }
         }
         /* Clang: raw -> profdata merge is needed before -fprofile-instr-use */
-        if (Files.isRegularFile(pgoDir.resolve(CLANG_PROFILE_DATA))) return true;
+        if (Files.isRegularFile(pgoDir.resolve(CLANG_PROFILE_DATA)) && !isEmptyFile(pgoDir.resolve(CLANG_PROFILE_DATA))) return true;
         return mergeClangProfile(tc, pgoDir, scriptId);
     }
 
@@ -865,16 +984,14 @@ public final class CppScriptCompiler {
             }
             final int keep = 48;
             if (dirs.size() <= keep + 16) return;
-            dirs.sort((a, b) -> {
-                try {
-                    return Long.compare(Files.getLastModifiedTime(b).toMillis(), Files.getLastModifiedTime(a).toMillis());
-                } catch (IOException e) {
-                    return 0;
-                }
-            });
+            dirs.sort((a, b) -> Long.compare(lastUsed(b), lastUsed(a)));
+            final long now = System.currentTimeMillis();
             for (int i = keep; i < dirs.size(); i++) {
                 final String name = dirs.get(i).getFileName().toString();
-                if (LOADED_THIS_SESSION.contains(name)) continue;
+                /* Another game instance may have dlopen'd this very file:
+                   it touches .used on load, and that marker is valid for a
+                   day. Never delete a build any instance used recently. */
+                if (LOADED_THIS_SESSION.contains(name) || now - lastUsed(dirs.get(i)) < PRUNE_PROTECT_MILLIS) continue;
                 try {
                     deleteTree(dirs.get(i));
                     deleteTree(pgoRoot.resolve(name));
@@ -882,6 +999,155 @@ public final class CppScriptCompiler {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static long lastUsed(Path buildDir) {
+        final long used = readLong(buildDir.resolve(USED_FILE));
+        if (used > 0) return used;
+        try {
+            return Files.getLastModifiedTime(buildDir).toMillis();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static long readLong(Path file) {
+        try {
+            if (!Files.isRegularFile(file)) return 0;
+            return Long.parseLong(new String(Files.readAllBytes(file), StandardCharsets.UTF_8).trim());
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Cache bookkeeping                                                   */
+    /* ------------------------------------------------------------------ */
+
+    /** Read the exact feature set of an existing build. Falls back to the
+     *  legacy build.kind (gen/use/nopgo) written by older JCM builds. */
+    private static Plan readPlan(Path planFile, Path kindFile) {
+        try {
+            if (Files.isRegularFile(planFile)) {
+                return Plan.parse(new String(Files.readAllBytes(planFile), StandardCharsets.UTF_8));
+            }
+        } catch (Throwable ignored) {
+        }
+        final String kind = readKind(kindFile);
+        if ("gen".equals(kind) || "use".equals(kind)) return new Plan(kind, true, true);
+        if ("nopgo".equals(kind)) return new Plan("none", true, true);
+        return null;
+    }
+
+    private static int readInt(Path file) {
+        try {
+            if (!Files.isRegularFile(file)) return 0;
+            return Integer.parseInt(new String(Files.readAllBytes(file), StandardCharsets.UTF_8).trim());
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** Count one launch that used the instrumented image, once per process. */
+    private static void countGenLaunch(Path file, String key) {
+        if (!LOADED_THIS_SESSION.contains(key)) return;
+        synchronized (GEN_LAUNCH_COUNTS) {
+            if (!GEN_LAUNCH_COUNTS.add(key)) return;
+        }
+        try {
+            Files.write(file, Integer.toString(readInt(file) + 1).getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final Set<String> GEN_LAUNCH_COUNTS =
+            Collections.synchronizedSet(new HashSet<String>());
+
+    private static boolean isEmptyFile(Path path) {
+        try {
+            return Files.size(path) == 0;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** Mark a build as used right now. pruneOldBuilds() uses this as a
+     *  cross-process "in use" signal, so two game instances sharing the same
+     *  config directory cannot delete each other's mapped libraries. */
+    private static void touchUsed(Path buildDir) {
+        try {
+            Files.write(buildDir.resolve(USED_FILE), Long.toString(System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Host CPU fingerprint                                                */
+    /* ------------------------------------------------------------------ */
+
+    private static volatile String cpuSignatureCache;
+
+    /**
+     * Hash of the ISA macros {@code -march=native} expands to. That is the
+     * exact set of instructions the compiler may emit, so copying a cached
+     * .so onto a machine with a different CPU (or sharing one config dir)
+     * can no longer execute an unsupported instruction (review #2). Falls
+     * back to OS CPU flags when the probe is unavailable.
+     */
+    private static String cpuSignature(Toolchain tc) {
+        if (cpuSignatureCache != null) return cpuSignatureCache;
+        synchronized (CppScriptCompiler.class) {
+            if (cpuSignatureCache != null) return cpuSignatureCache;
+            String result = null;
+            try {
+                final Path dir = cacheRoot().resolve("probe");
+                Files.createDirectories(dir);
+                final Path empty = dir.resolve("empty.cpp");
+                if (!Files.isRegularFile(empty)) Files.write(empty, new byte[0]);
+                final ProcResult r = runQuiet(Arrays.asList(tc.executable, "-std=c++17",
+                                "-march=native", "-dM", "-E", "-x", "c++", empty.toAbsolutePath().toString()),
+                        null, null, PROBE_TIMEOUT_SECONDS);
+                if (r.exit == 0 && !r.output.isEmpty()) {
+                    final List<String> defs = new ArrayList<>();
+                    for (String line : r.output.split("\\r?\\n")) {
+                        if (!line.startsWith("#define __")) continue;
+                        final String name = line.substring(8).split("\\s+")[0];
+                        if (ISA_MACRO.matcher(name).find()) defs.add(line.trim());
+                    }
+                    if (!defs.isEmpty()) {
+                        Collections.sort(defs);
+                        final MessageDigest md = MessageDigest.getInstance("SHA-256");
+                        for (String def : defs) md.update(def.getBytes(StandardCharsets.UTF_8));
+                        result = "macros-" + toHex(md.digest()).substring(0, 16);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            if (result == null) result = fallbackCpuSignature();
+            cpuSignatureCache = result;
+            JCMLogger.debug("[JCM][cpp] CPU fingerprint: {}", result);
+            return result;
+        }
+    }
+
+    private static String fallbackCpuSignature() {
+        try {
+            final MessageDigest md = MessageDigest.getInstance("SHA-256");
+            update(md, System.getProperty("os.name", ""));
+            update(md, System.getProperty("os.arch", ""));
+            update(md, Integer.toString(Runtime.getRuntime().availableProcessors()));
+            final String env = System.getenv("PROCESSOR_IDENTIFIER");
+            if (env != null) update(md, env);
+            final Path cpuinfo = Paths.get("/proc/cpuinfo");
+            if (Files.isRegularFile(cpuinfo)) {
+                for (String line : Files.readAllLines(cpuinfo, StandardCharsets.UTF_8)) {
+                    if (line.startsWith("flags") || line.startsWith("Features")) update(md, line.trim());
+                }
+            }
+            return "fallback-" + toHex(md.digest()).substring(0, 16);
+        } catch (Throwable t) {
+            return "fallback-unknown";
         }
     }
 
@@ -988,7 +1254,8 @@ public final class CppScriptCompiler {
     /* Hashing                                                             */
     /* ------------------------------------------------------------------ */
 
-    private static String buildKey(Toolchain tc, Options opt, String includeStamp, String resourcePath, byte[] source) {
+    private static String buildKey(Toolchain tc, Options opt, String includeStamp, String cpuSignature,
+                                   String resourcePath, byte[] source) {
         try {
             final MessageDigest md = MessageDigest.getInstance("SHA-256");
             update(md, tc.family.name());
@@ -999,6 +1266,8 @@ public final class CppScriptCompiler {
             update(md, Boolean.toString(opt.pgo()));
             update(md, Boolean.toString(opt.lto()));
             update(md, includeStamp);
+            update(md, COMPILER_IMPL_VERSION);
+            update(md, cpuSignature);
             update(md, nativeOs() + "/" + System.getProperty("os.arch", ""));
             update(md, resourcePath);
             md.update(source);

@@ -205,7 +205,7 @@ public interface ScriptResourceProvider {
             final com.lx862.mtrscripting.core.ScriptManager manager = scriptManager != null
                     ? scriptManager : MTRContentScripting.getScriptManager();
             return manager.parseScript(id + " (" + scriptType + ")", contextName, configuration, JCMClientConfig.INSTANCE.scripting.scriptDebugMode.value());
-        } catch (Exception e) {
+        } catch (Throwable e) {
             ScriptResourceProvider.logError("parsing " + scriptType + " script (" + id + ")", e);
             return null;
         }
@@ -300,7 +300,7 @@ public interface ScriptResourceProvider {
         return useSnakeCase ? "native_libraries" : "nativeLibraries";
     }
 
-    static void logError(String action, Exception e) {
+    static void logError(String action, Throwable e) {
         if(JCMClientConfig.INSTANCE.scripting.scriptDebugMode.value()) {
             MTRScriptingModClient.LOGGER.error("[MTR Scripting] Error while {}!", action, e);
             MTRContentScripting.getScriptManager().scriptErrorNotifier.queue(() -> {

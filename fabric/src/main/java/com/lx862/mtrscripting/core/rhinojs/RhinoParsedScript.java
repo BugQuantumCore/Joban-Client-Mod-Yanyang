@@ -67,8 +67,18 @@ public class RhinoParsedScript extends ParsedScript {
                    extend the shaded Rhino Script and define the usual
                    create/render/dispose functions. */
                 if(scriptEntry.classBytes() != null) {
-                    final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
-                    script.exec(cx, scope);
+                    /* Catch Throwable: missing Rhino auxiliary classes and
+                       bad bytecode throw Error, which used to escape parse()
+                       and abort the resource reload / startup. */
+                    try {
+                        final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
+                        script.exec(cx, scope);
+                    } catch (Throwable t) {
+                        if(t instanceof VirtualMachineError) throw (VirtualMachineError) t;
+                        scriptManager.getLogger().error("[MTR Scripting via JCM] Fatal error executing offline-compiled script {}:{} — skipping this class", scriptLocation.getNamespace(), scriptLocation.getPath(), t);
+                        capturedScriptException = new Exception("Offline-compiled script failed: " + t, t);
+                        continue;
+                    }
                 } else {
                     ScriptResourceUtil.executeScript(this, scriptLocation, scriptEntry.content());
                 }
@@ -81,6 +91,12 @@ public class RhinoParsedScript extends ParsedScript {
                     scriptManager.getLogger().info("[MTR Scripting via JCM] Loaded script: {}:{}", scriptLocation.getNamespace(), scriptLocation.getPath());
                 }
             }
+        } catch (Throwable t) {
+            /* Last-resort net for anything outside the per-entry guard
+               (parse event handlers, scope setup, ...). Never let an
+               Error from a resource pack take down the client. */
+            if(t instanceof VirtualMachineError) throw (VirtualMachineError) t;
+            scriptManager.getLogger().error("[MTR Scripting via JCM] Fatal error parsing script {} — skipping it", displayName, t);
         } finally {
             ScriptResourceUtil.finishParseScript();
             Context.exit();

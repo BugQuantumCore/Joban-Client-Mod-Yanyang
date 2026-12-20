@@ -115,5 +115,8 @@
     "block.mtr.signal_light_red_1": "신호등 (하단 적색)",
     "block.mtr.signal_light_red_2": "신호등 (상단 적색)",
     "block.mtr.sil_emg_stop_button": "열차 비상 정지 버튼 (스탠드형, 남부섬선)",
-    "block.mtr.sound_looper": "소리 반복 재생기"
+    "block.mtr.sound_looper": "소리 반복 재생기",
+    "notice.jsblock.no_cpp_compiler.title": "C++ 컴파일러를 찾을 수 없음",
+    "notice.jsblock.no_cpp_compiler.message": "사용 가능한 C++ 컴파일러(GCC, Clang, MSVC)가 없습니다.|리소스 팩의 .cpp 스크립트를 컴파일하거나 실행할 수 없습니다.|GCC 8+ 또는 Clang 8+(Windows는 C++ 도구가 포함된 Visual Studio)를 설치한 뒤 게임을 다시 시작하세요.",
+    "notice.jsblock.no_cpp_compiler.button": "확인"
 }

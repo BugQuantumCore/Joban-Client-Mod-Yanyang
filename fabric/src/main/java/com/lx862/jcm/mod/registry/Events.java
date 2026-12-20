@@ -46,6 +46,29 @@ public class Events {
     }
 
     public static void registerClient() {
+        /* "No C++ compiler" notice: an ANTE-style screen after startup plus
+           a chat line after joining a world. Text follows the game language,
+           falling back to en_us when the mod has no such language. */
+        com.lx862.jcm.nativeapi.CppCompilerNotice.configure(new com.lx862.jcm.nativeapi.CppCompilerNotice.Notifier() {
+            @Override
+            public boolean showStartupScreen(String title, String[] lines, String button) {
+                if (Minecraft.getInstance().getOverlay() != null) return false; /* still loading */
+                if (Minecraft.getInstance().player != null) return true; /* chat hint covers it */
+                Minecraft.getInstance().setScreen(
+                        new com.lx862.mtrscripting.mod.gui.screen.NoCppCompilerScreen(title, lines, button));
+                return true;
+            }
+
+            @Override
+            public boolean sendChat(String message) {
+                if (Minecraft.getInstance().player == null) return false;
+                Minecraft.getInstance().player.displayClientMessage(TextHelper.setStyle(
+                        TextHelper.literal("[JCM] " + message),
+                        net.minecraft.network.chat.Style.EMPTY.withColor(ChatFormatting.YELLOW)), false);
+                return true;
+            }
+        });
+
         EventRegistryClient.registerStartClientTick(() -> {
           try {
             /* Yanyang: consume the deferred post-reload script pipeline (set by
@@ -57,6 +80,10 @@ public class Events {
             if (pendingPostReloadScriptPipeline.get() && Minecraft.getInstance().getOverlay() == null) {
                 runPostReloadScriptPipeline();
             }
+            /* Attach .cpp modules compiled in the background (never inside
+               resource reload), then drive the no-compiler notice. */
+            com.lx862.jcm.nativeapi.NativeScriptManager.flushPendingCppModules();
+            com.lx862.jcm.nativeapi.CppCompilerNotice.tick();
             JCMClient.getMcMetaManager().tick();
             JCMScripting.tick();
             MTRContentScripting.tick();
@@ -92,6 +119,7 @@ public class Events {
             MTRContentScripting.getScriptManager().scriptErrorNotifier.flush();
             JCMScripting.getScriptManager().scriptErrorNotifier.flush();
             JCMPatchForMTR.clearClientCaches();
+            com.lx862.jcm.nativeapi.CppCompilerNotice.onJoin();
         });
 
         EventRegistryClient.registerEndClientTick(() -> {

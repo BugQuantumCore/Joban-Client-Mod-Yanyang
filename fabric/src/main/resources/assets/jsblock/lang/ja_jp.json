@@ -349,5 +349,8 @@
     "item.mtr.apg_glass_end_drl": "可動式ホーム柵 (迪士尼線仕様)",
     "item.mtr.psd_script_editor": "ホームドア スクリプトエディター",
     "itemGroup.mtr.main": "Joban Client Mod Blocks",
-    "itemGroup.mtr.pids": "Joban Client Mod Blocks - 発車標"
+    "itemGroup.mtr.pids": "Joban Client Mod Blocks - 発車標",
+    "notice.jsblock.no_cpp_compiler.title": "C++ コンパイラが見つかりません",
+    "notice.jsblock.no_cpp_compiler.message": "使用可能な C++ コンパイラ（GCC、Clang、MSVC）が見つかりません。リソースパックの .cpp|スクリプトはコンパイルも実行もできません。GCC 8+ または Clang 8+（Windows では C++ ツールを含む Visual Studio）をインストールし、ゲームを再起動してください。",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

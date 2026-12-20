@@ -356,5 +356,8 @@
 	"item.mtr.psd_script_editor": "屏蔽门脚本编辑器",
 	"itemGroup.mtr.main": "常磐装饰模组方块",
 	"itemGroup.mtr.pids": "常磐装饰模组方块 - 乘客资讯显示屏",
-	"gui.jsblock.config.listview.title.compiler_mode": "Compiler Mode（启动/重载时将 JavaScript 编译为字节码）"
+	"gui.jsblock.config.listview.title.compiler_mode": "Compiler Mode（启动/重载时将 JavaScript 编译为字节码）",
+	"notice.jsblock.no_cpp_compiler.title": "未找到 C++ 编译器",
+	"notice.jsblock.no_cpp_compiler.message": "JCM 未找到可用的 C++ 编译器（GCC、Clang 或 MSVC）。资源包中直接导入的 .cpp|脚本将无法编译运行。请安装 GCC 8+ 或 Clang 8+（Windows 可安装带 C++ 工具的 Visual Studio）后重启游戏。",
+	"notice.jsblock.no_cpp_compiler.button": "知道了"
 }

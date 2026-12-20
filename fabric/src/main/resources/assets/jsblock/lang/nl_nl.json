@@ -35,5 +35,8 @@
     "block.mtr.fire_alarm": "Brandalarm",
     "block.mtr.helpline_1": "Hulp Lijn (Met Sticker)",
     "block.mtr.helpline_2": "Hulp Lijn",
-    "block.mtr.helpline_hkwk": "Hulp Lijn (West Kowloon Station Soort)"
+    "block.mtr.helpline_hkwk": "Hulp Lijn (West Kowloon Station Soort)",
+    "notice.jsblock.no_cpp_compiler.title": "Geen C++-compiler gevonden",
+    "notice.jsblock.no_cpp_compiler.message": "JCM kon geen bruikbare C++-compiler (GCC, Clang of MSVC) vinden.|Directe .cpp-scripts in resourcepacks kunnen niet worden gecompileerd of uitgevoerd.|Installeer GCC 8+ of Clang 8+ (of Visual Studio met de C++-hulpprogramma's op Windows) en herstart het spel.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

@@ -1,1 +1,5 @@
-{}
+{
+    "notice.jsblock.no_cpp_compiler.title": "Kein C++-Compiler gefunden",
+    "notice.jsblock.no_cpp_compiler.message": "JCM konnte keinen nutzbaren C++-Compiler (GCC, Clang oder MSVC) finden.|Direkte .cpp-Skripte aus Ressourcenpaketen können weder kompiliert noch ausgeführt werden.|Installiere GCC 8+ oder Clang 8+ (unter Windows Visual Studio mit den C++-Tools) und starte das Spiel neu.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
+}
