@@ -1,11 +1,13 @@
-JCM Yanyang **2.3.1-1.0.9**（mtr4.1.x 线）：新增 JavaScript Compiler Mode 与离线编译 `.class` 直接加载。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.1-1.0.10**：新增直接导入 `.cpp` 脚本 —— 资源包写 C++ 源文件即可，由系统编译器在加载时编译。（同时包含 1.0.9 的 Compiler Mode 与离线 `.class` 脚本。）两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **Compiler Mode**：JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码；JVM JIT 再把字节码编译为本地机器码，从而提升性能。关闭时使用解释模式；Android 等无字节码生成的平台会自动回退。修改后重载资源包（F3+T）或重进世界生效。
-- **离线编译 `.class`**：`vehicleScripts`（以及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 支持直接写 `.class` 相对路径，例如 `"scriptLocations": ["demo:js/sp1900_lcd.class"]`。加载时实例化其 Rhino `Script` 并在脚本作用域执行，照常收集 `create` / `render` / `dispose`。主类及全部辅助类需一起放入资源包，`scriptLocations` 只指向主类。
-- **离线编译工具**：`java -cp JCM-Yanyang-fabric-<version>.jar com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/`，生成主类与所有辅助类。必须使用与游戏内相同 JCM 版本的 jar（class 引用 JCM 内置的 shaded Rhino 包）。**只加载可信资源包的 .class**：预编译字节码不受 MTR 类访问限制约束。
-- **验证**：`MTR 4.1 Port Build` 的 `natives` + 1.21.1/1.21.4 × fabric/neoforge 全部 success。
+- **直接导入 `.cpp`（mtr4.1.x / mtr4.0.x）**：`scriptLocations` 可直接写 `.cpp` / `.cc` / `.cxx` / `.c++`。开启 Compiler Mode 时，JCM 调用系统 C++ 编译器（优先 GCC `g++`，其次 Clang `clang++`，Windows 缺失或过老时回退 MSVC）将其编译为动态库并按既有 native 模块加载；jar 自带与当前 ABI 一致的 SDK 头文件。关闭 Compiler Mode 时直接 `.cpp` 会被跳过并记录（不内置 C++ 解释器），预编译库不受影响
+- **编译选项**：`compilerOptimization` = `O0` / `O1` / `O2` / `O3` / `Os`（默认 `O2`；MSVC 映射 `/Od` `/O2` `/O1`）；`unableNativeOptimization` / `unablePGO` / `unableLTO` 设为 `false` 可分别禁用 `-march=native`（MSVC `/arch`）/ PGO / LTO。默认开启 `-march=native`、PGO 与 LTO；MSVC 使用 `/GL /LTCG` 并按 CPUID 探测加 `/arch:AVX2` 或 `/arch:AVX`
+- **PGO 自动两阶段**：首次编译为插桩版，运行后把采样写入 `<config>/jcm/native_cpp/pgo/`，下次启动自动以 `-fprofile-use` 重编为优化版；工具链缺特性时自动降级（PGO → LTO → `-march=native`）并记录
+- **缓存**：`<config>/jcm/native_cpp/`，按源码/选项/编译器/头文件哈希分目录，保留最近 48 个
+- **文档**：文档站 7 种语言脚本入门页新增「直接导入 .cpp 脚本（C++）」章节
+- **验证**：port 1.21.1 / 1.21.4 × fabric / neoforge 四组合 + natives 通过；main 6 个 MC 版本 × fabric / forge 通过；本机以 `CppScriptCompiler` 实跑 SDK 示例完成编译、dlopen（ABI 17）、PGO gen→use 与缓存验证
 
 ## 下载与兼容
 

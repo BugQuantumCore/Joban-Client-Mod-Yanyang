@@ -186,8 +186,11 @@ public interface ScriptResourceProvider {
         if(!nativeDeclarations.isEmpty()) {
             /* All C++ modules for this id load here (idempotent across the
                double parse pass); rendering dispatches through
-               NativeScriptManager exactly like a pure native entry. */
+               NativeScriptManager exactly like a pure native entry. Direct
+               .cpp locations are compiled at this point (Compiler Mode) using
+               the entry's compiler* fields (see CppScriptCompiler.Options). */
             NativeScriptManager.configure(id, inputElement, null);
+            NativeScriptManager.configureCompileOptions(id, com.lx862.jcm.nativeapi.CppScriptCompiler.Options.fromJson(jsonObject));
             final JsonArray merged = new JsonArray();
             for(JsonElement declaration : nativeDeclarations) {
                 merged.add(declaration);
@@ -240,12 +243,15 @@ public interface ScriptResourceProvider {
     /**
      * Classify one scriptLocations entry: JavaScript or C++ native.
      *
-     * <p>{@code *.js} (case-insensitive) is JavaScript. A JSON object is a
-     * per-platform native map. {@code .so/.dll/.dylib} paths are native.
-     * An extensionless string is a native stem under the MTR 4
-     * {@code scriptLocations} key (the beta.2 packs name JS files with .js),
-     * and stays JavaScript under the legacy {@code script_files}/
-     * {@code scriptFiles} keys for backwards compatibility.
+     * <p>{@code *.js} and {@code *.class} (case-insensitive) are JavaScript.
+     * A JSON object is a per-platform native map. {@code .so/.dll/.dylib}
+     * paths are native libraries. {@code .cpp/.cc/.cxx/.c++} paths are C++
+     * SOURCE: native as well, compiled on demand by NativeScriptManager /
+     * CppScriptCompiler (Compiler Mode). An extensionless string is a native
+     * stem under the MTR 4 {@code scriptLocations} key (the beta.2 packs name
+     * JS files with .js), and stays JavaScript under the legacy
+     * {@code script_files}/{@code scriptFiles} keys for backwards
+     * compatibility.
      */
     static boolean isNativeScriptLocationEntry(JsonElement entry, boolean mtr4LocationsKey) {
         if(entry == null || entry.isJsonNull()) return false;
@@ -253,6 +259,7 @@ public interface ScriptResourceProvider {
         final String lower = entry.getAsString().toLowerCase(Locale.ROOT);
         if(lower.endsWith(".js") || lower.endsWith(".class")) return false;
         if(lower.endsWith(".so") || lower.endsWith(".dll") || lower.endsWith(".dylib")) return true;
+        if(com.lx862.jcm.nativeapi.CppScriptCompiler.isCppSource(lower)) return true;
         return mtr4LocationsKey;
     }
 

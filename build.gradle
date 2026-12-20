@@ -180,6 +180,14 @@ configure(subprojects.findAll {it.name != 'rhino'}) {
                         }
                 }
 
+                // Direct .cpp script compilation: the SDK headers are bundled so
+                // a resource pack's .cpp script can be compiled against the exact
+                // ABI of the running jar (CppScriptCompiler extracts them to the
+                // cache and passes -I to the system compiler).
+                from(rootProject.file("native/include")) {
+                        into "assets/jcm/native_include"
+                }
+
                 filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
                         expand (
                                 "minecraft_version": minecraft_version,

@@ -214,9 +214,21 @@ public final class NativeScriptManager {
     /** Fresh temp-file counter for module extractions (see load()). */
     private static final java.util.concurrent.atomic.AtomicLong EXTRACT_SEQ = new java.util.concurrent.atomic.AtomicLong();
     private static final Map<String, String> RESOURCE_BASES = new ConcurrentHashMap<>();
+    /** Per-script compile settings for direct .cpp locations (see
+     *  CppScriptCompiler.Options). Defaults apply when the script entry
+     *  sets none of the compiler* fields. */
+    private static final Map<String, CppScriptCompiler.Options> COMPILE_OPTIONS = new ConcurrentHashMap<>();
     public static void configure(String id, JsonElement input, String base) {
         INPUTS.put(id, input == null ? com.google.gson.JsonNull.INSTANCE : input);
         if(base!=null) RESOURCE_BASES.put(id,base);
+    }
+
+    /** Register the compilerOptimization / unableNativeOptimization /
+     *  unablePGO / unableLTO settings of one script entry; called from the
+     *  resource providers right before loadManyFromDeclaration(). */
+    public static void configureCompileOptions(String id, CppScriptCompiler.Options options) {
+        if (id == null) return;
+        COMPILE_OPTIONS.put(id, options == null ? CppScriptCompiler.Options.DEFAULT : options);
     }
 
     /* ------------------------------------------------------------------ */
@@ -271,6 +283,7 @@ public final class NativeScriptManager {
         NativeApiSession.reset();
         NativeContentDriver.reset();
         INPUTS.clear(); RESOURCE_BASES.clear();
+        COMPILE_OPTIONS.clear();
         MODULES.clear();
         MODULE_KEYS.clear();
         SKIPPED.clear();
@@ -348,19 +361,7 @@ public final class NativeScriptManager {
             extracted.toFile().deleteOnExit();
 
             final NativeScriptModule module = new NativeScriptModule(scriptId, extracted.toAbsolutePath().toString(), libraryPath);
-            if (module.getNativeHandle() == 0) {
-                JCMLogger.error("Native script {}: could not open {} (see the bridge log above).",
-                        scriptId, libraryPath);
-                return null;
-            }
-            if (!supportedAbi(module.abiVersion)) {
-                JCMLogger.error("Native script {} has ABI version {} (host {}), refusing to load.",
-                        scriptId, module.abiVersion, ABI_VERSION);
-                module.dispose();
-                return null;
-            }
-            addModule(scriptId, module);
-            return module;
+            return registerCandidate(scriptId, module, libraryPath);
         } catch (IOException e) {
             JCMLogger.error("Failed to load native script {}: {}", scriptId, e.getMessage());
             return null;
@@ -375,6 +376,81 @@ public final class NativeScriptManager {
             JCMLogger.error("Failed to load native script {}: {}", scriptId, e.toString());
             return null;
         }
+    }
+
+    /** Shared tail of every load path: reject unusable modules (bridge refused
+     *  the handle or the ABI is outside 6..host) and append valid ones to the
+     *  script id's module list. */
+    private static NativeScriptModule registerCandidate(String scriptId, NativeScriptModule module, String sourceLabel) {
+        if (module.getNativeHandle() == 0) {
+            JCMLogger.error("Native script {}: could not open {} (see the bridge log above).",
+                    scriptId, sourceLabel);
+            return null;
+        }
+        if (!supportedAbi(module.abiVersion)) {
+            JCMLogger.error("Native script {} has ABI version {} (host {}), refusing to load.",
+                    scriptId, module.abiVersion, ABI_VERSION);
+            module.dispose();
+            return null;
+        }
+        addModule(scriptId, module);
+        return module;
+    }
+
+    /**
+     * Load a module that has already been built on disk (the compiler's
+     * cached shared library) — the counterpart of {@link #load(String, String)}
+     * for direct .cpp sources.
+     */
+    private static NativeScriptModule loadCompiledFile(String scriptId, Path libraryFile, String sourceLabel) {
+        if (!NativeScriptModule.isBridgeAvailable()) {
+            SKIPPED.put(scriptId, "native bridge unavailable (jcm_native_bridge not loaded)");
+            return null;
+        }
+        try {
+            final NativeScriptModule module = new NativeScriptModule(scriptId, libraryFile.toAbsolutePath().toString(), sourceLabel);
+            return registerCandidate(scriptId, module, sourceLabel);
+        } catch (RuntimeException | Error e) {
+            JCMLogger.error("Failed to load compiled native script {} ({}): {}", scriptId, sourceLabel, e.toString());
+            return null;
+        }
+    }
+
+    /**
+     * Direct .cpp script location: read the source from the pack, compile it
+     * with the system C++ compiler (Compiler Mode) and load the resulting
+     * module. Returns null (with a log/skip reason) when Compiler Mode is off
+     * — there is no bundled C++ interpreter — or when no compiler is usable.
+     */
+    private static NativeScriptModule compileCppModule(String scriptId, String resourcePath) {
+        if (!com.lx862.jcm.mod.config.JCMClientConfig.INSTANCE.scripting.compilerMode.value()) {
+            final String reason = "direct .cpp script needs Compiler Mode (JCM setting -> scripting -> Compiler Mode); "
+                    + "no C++ interpreter is bundled, so it cannot run with Compiler Mode off";
+            SKIPPED.put(scriptId, reason + " (" + resourcePath + ")");
+            JCMLogger.warn("Native script {}: {} — {}", scriptId, resourcePath, reason);
+            notifyDebug("Native script " + scriptId + ": " + resourcePath + " requires Compiler Mode (no bundled C++ interpreter)");
+            return null;
+        }
+        if (!NativeScriptModule.isBridgeAvailable()) {
+            skipNoBridge(scriptId);
+            return null;
+        }
+        final byte[] source;
+        try {
+            final ResourceLocation sourceId = ResourceLocation.parse(resourcePath);
+            source = readResourceBytes(sourceId);
+        } catch (RuntimeException e) {
+            JCMLogger.error("Native script {}: invalid .cpp location {}: {}", scriptId, resourcePath, e.toString());
+            return null;
+        }
+        if (source == null || source.length == 0) {
+            JCMLogger.warn("Native script {}: C++ source {} not found or empty!", scriptId, resourcePath);
+            return null;
+        }
+        final CppScriptCompiler.Options options = COMPILE_OPTIONS.getOrDefault(scriptId, CppScriptCompiler.Options.DEFAULT);
+        final Path compiled = CppScriptCompiler.compile(scriptId, resourcePath, source, options);
+        if (compiled == null) return null;
+        return loadCompiledFile(scriptId, compiled, resourcePath + " (compiled)");
     }
 
     /** Append one module to a script id's module list (declaration order). */
@@ -420,6 +496,12 @@ public final class NativeScriptManager {
         final String resolved = resolvePlatformLibrary(declared);
         if (resolved == null) {
             skipScript(scriptId, declared);
+            return null;
+        }
+        if (CppScriptCompiler.isCppSource(resolved)) {
+            final NativeScriptModule compiled = compileCppModule(scriptId, resolved);
+            if (compiled != null) return compiled;
+            SKIPPED.putIfAbsent(scriptId, "failed to compile " + resolved + " (see latest.log)");
             return null;
         }
         for (String candidate : siblingLibraryCandidates(resolved)) {
@@ -514,6 +596,18 @@ public final class NativeScriptManager {
             final String resolved = resolvePlatformLibrary(entry);
             if (resolved == null) {
                 failed.add(String.valueOf(entry));
+                continue;
+            }
+            if (CppScriptCompiler.isCppSource(resolved)) {
+                /* Direct C++ source: compile it (Compiler Mode) instead of
+                   looking for a pre-built library. A compile failure still
+                   goes through the same partial-success accounting below. */
+                final NativeScriptModule compiled = compileCppModule(scriptId, resolved);
+                if (compiled != null) {
+                    loaded++;
+                } else {
+                    failed.add(resolved);
+                }
                 continue;
             }
             NativeScriptModule module = null;
@@ -620,6 +714,9 @@ public final class NativeScriptManager {
         }
         if (declared.isJsonPrimitive()) {
             final String value = declared.getAsString();
+            if (CppScriptCompiler.isCppSource(value)) {
+                return value;
+            }
             final String extPlatform = platformOfExtension(value);
             if (extPlatform != null) {
                 /* Extension-form: bound to the OS the extension
@@ -646,6 +743,9 @@ public final class NativeScriptManager {
                 return null;
             }
             final String value = hit.getAsString();
+            if (CppScriptCompiler.isCppSource(value)) {
+                return value;
+            }
             if (platformOfExtension(value) != null) {
                 return value;
             }
@@ -676,6 +776,11 @@ public final class NativeScriptManager {
      * (single-platform packs stay valid).
      */
     public static String resolveNativeLibraryPath(String declared) {
+        if (CppScriptCompiler.isCppSource(declared)) {
+            /* Direct C++ source — never expanded into a natives/{platform}
+               library stem; the caller compiles it instead. */
+            return declared;
+        }
         final String lower = declared.toLowerCase();
         if (lower.endsWith(".so") || lower.endsWith(".dll") || lower.endsWith(".dylib")) {
             return declared;

@@ -60,6 +60,45 @@ OS its extension implies) or a per-platform map
 and may be combined with `.js` entries. Lifts, eyecandies and PIDS presets
 support the same mixed declarations.
 
+### Direct .cpp scripts (compile at load time)
+
+Instead of shipping a pre-built library per OS/arch, a resource pack can list
+C++ **source** directly in `scriptLocations` (`.cpp` / `.cc` / `.cxx` /
+`.c++`). With **Compiler Mode** enabled (`JCMClientConfig.scripting.compilerMode`,
+on by default) JCM compiles it with the system C++ compiler into a cached
+shared library and loads it through the normal native module path.
+
+```json
+"vehicleScripts": [{
+    "id": "demo:my_vehicle",
+    "scriptLocations": ["demo:scripts/my_vehicle.cpp"],
+    "compilerOptimization": "O2",
+    "unableNativeOptimization": true,
+    "unablePGO": true,
+    "unableLTO": true
+}]
+```
+
+- Compiler order: GCC (`g++`), then Clang (`clang++`); on Windows MSVC (found
+  through `vswhere` + `vcvars`) when neither is present or the one found is
+  older than C++17 (GCC < 8 / Clang < 8). The compiler must be on `PATH`.
+- `compilerOptimization`: `O0` / `O1` / `O2` / `O3` / `Os`, default `O2`.
+  On MSVC: `O0/O1 -> /Od`, `O2/O3 -> /O2`, `Os -> /O1`.
+- Default codegen: `-march=native`, PGO and LTO on GCC/Clang; `/GL /LTCG` and
+  a CPU-probed `/arch:AVX2` or `/arch:AVX` on MSVC.
+- `unableNativeOptimization` / `unablePGO` / `unableLTO`: set `false` to
+  disable `-march=native` (MSVC `/arch`), PGO or LTO. Absent or `true` means
+  enabled.
+- PGO trains itself: the first build is instrumented, the next launch rebuilds
+  with `-fprofile-use` once the game has run and written the profile.
+- Builds, profiles and extracted SDK headers live under
+  `<config>/jcm/native_cpp/`; changing the source or options hashes to a new
+  cache entry.
+- With Compiler Mode off a direct `.cpp` is skipped (no C++ interpreter is
+  bundled); pre-built `.so/.dll/.dylib` modules are unaffected.
+- The compiled module has full native permissions — only compile `.cpp` files
+  from a trusted resource pack.
+
 ## Script types and state
 
 Include `<mtr/script.hpp>`, inherit the appropriate base and export it using
