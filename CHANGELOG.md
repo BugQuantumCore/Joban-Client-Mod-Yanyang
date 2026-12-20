@@ -1,5 +1,16 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.10-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.10）
+
+- **【新功能 / 直接导入 .cpp 脚本】资源包的 `scriptLocations` 现可直接写 C++ 源文件（`.cpp` / `.cc` / `.cxx` / `.c++`），无需自行预编译 `.so` / `.dll` / `.dylib`**：开启 Compiler Mode 时，JCM 在解析阶段调用系统 C++ 编译器把源码编译为本地动态库，再经既有 native 模块路径（同一 ABI、同一桥、同一生命周期）加载。jar 内打包了与当前 ABI 一致的 SDK 头文件（`assets/jcm/native_include/`，构建时取自 `native/include`），首次使用时解压到 `<config>/jcm/native_cpp/include/` 并作为 `-I` 传入。调用方式、编译产物与 `.so` 完全等价，可与 `.js` / `.class` / 预编译库在同一脚本条目混用。
+- **【编译器选择与版本门槛】**：优先 GCC（`g++`），其次 Clang（`clang++`）；Windows 上二者都不存在或版本过老（GCC < 8 / Clang < 8，不足以完整支持 SDK 所需的 C++17）时经 `vswhere` 定位 Visual Studio、读取 `vcvars`（x64 / arm64）环境后回退 MSVC。编译器需在 `PATH` 中（可用 `-Djcm.cppCompiler` 覆盖）。
+- **【编译选项】**：脚本条目上新增四个字段 —— `compilerOptimization` 接受 `O0` / `O1` / `O2` / `O3` / `Os`（默认 `O2`；MSVC 映射 `O0/O1 → /Od`、`O2/O3 → /O2`、`Os → /O1`，配置不接受 MSVC 专有等级名）；`unableNativeOptimization`、`unablePGO`、`unableLTO` 默认开启（缺省或 `true`），设为 `false` 分别禁用 `-march=native`（MSVC 的 `/arch`）、PGO 与 LTO。默认代码生成：GCC/Clang 加 `-march=native` + PGO + LTO（`-flto`）；MSVC 加 `/GL` + `/LTCG`，并按本机 CPUID 探测（检查 AVX 与 XSAVE 状态）选择 `/arch:AVX2` 或 `/arch:AVX`。
+- **【PGO 自动两阶段训练】**：首次编译为 `-fprofile-generate` 插桩版（Clang 为 `-fprofile-instr-generate`），游戏运行退出时把采样写入 `<config>/jcm/native_cpp/pgo/<build-key>/`；下次启动自动以 `-fprofile-use`（Clang 先 `llvm-profdata merge`）重编为优化版并缓存。同一进程内不覆盖仍被 dlopen 映射的旧镜像（等下次启动再切换）；工具链不支持某项优化时按 PGO → LTO → `-march=native` 的顺序降级重试并记录日志，保证脚本仍能运行。
+- **【缓存与清理】**：构建按（源码 + 选项 + 编译器版本 + SDK 头文件哈希）缓存于 `<config>/jcm/native_cpp/`，修改源码或选项自动生成新条目；每次成功编译后裁剪，保留最近 48 个构建目录及其 PGO 数据（本进程已加载的跳过）。
+- **【Compiler Mode 关闭时】**：直接 `.cpp` 会被跳过并在日志中说明原因——不内置 C++ 解释器（Cling / Clang-REPL 需数百 MB LLVM，无法随 mod 分发；自写解释器也无法正确执行 C++17 模板/STL 与 SDK 的 ABI 约定）；预编译的 `.so` / `.dll` / `.dylib` 不受影响。
+- **【文档】**：开发文档站 7 种语言的 `js-getting-started` 新增「直接导入 .cpp 脚本（C++）」章节；`native/README.md` 与 `native/docs/js-to-cpp.md` 同步说明。
+- **【验证】**：`build` 的 6 个 MC 版本 × fabric / forge 编译通过；本机 GCC 15.2 上以编译后的 `CppScriptCompiler` 实跑 SDK 示例 `pids_arrivals.cpp`：编译成功并 dlopen 校验（ABI 17 / `example:arrivals` / `pids`），PGO gen → use 两阶段与缓存命中均验证通过；各优化档与开关组合生成各自独立缓存；同时修复/核对：关闭 Compiler Mode 时的跳过路径、PGO/LTO/march 降级链、路径含空格时的 MSVC 参数转义（改为相对路径 + 工作目录）。
+
 ## 2.3.1-1.0.9-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.9）
 
 - **【新功能 / Compiler Mode】JavaScript 编译模式**：在 JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码，而不是运行解释器；JVM JIT 会把生成的字节码进一步编译成本地机器码。关闭时使用解释模式（便于调试或平台兼容）。Android 等无法生成字节码的平台上 Rhino 会自动回退到解释模式。

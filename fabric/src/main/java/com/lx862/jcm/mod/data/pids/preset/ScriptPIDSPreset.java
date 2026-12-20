@@ -131,6 +131,8 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
 
         if(!nativeDeclarations.isEmpty()) {
             com.lx862.jcm.nativeapi.NativeScriptManager.configure(id, inputElement, null);
+            com.lx862.jcm.nativeapi.NativeScriptManager.configureCompileOptions(id,
+                    com.lx862.jcm.nativeapi.CppScriptCompiler.Options.fromJson(rootJsonObject));
             final JsonArray merged = new JsonArray();
             for(JsonElement declaration : nativeDeclarations) {
                 merged.add(declaration);

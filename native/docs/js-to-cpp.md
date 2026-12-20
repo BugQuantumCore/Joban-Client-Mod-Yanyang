@@ -109,6 +109,15 @@ Text chains, moves obvious module-scope constants into TODO-commented
 State fields, and leaves the genuinely dynamic parts as review markers.
 Expect a compileable skeleton plus a handful of TODOs.
 
+## Direct .cpp scripts
+
+You no longer have to pre-build a shared library to ship a migrated script:
+list the `.cpp` in `scriptLocations` and JCM compiles it at load time when
+Compiler Mode is enabled (GCC → Clang → MSVC, `-O2` default, `-march=native`,
+PGO and LTO by default). See "Direct .cpp scripts" in `README.md` for the
+`compilerOptimization` / `unableNativeOptimization` / `unablePGO` / `unableLTO`
+fields.
+
 ## Why migrate?
 
 - One marshal per frame instead of hundreds of reflective getter calls
