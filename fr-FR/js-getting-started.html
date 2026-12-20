@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.1-1.0.8<br>
+    JCM 2.3.1-1.0.9<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -223,7 +223,22 @@ print(displaySpeed);             // exécuté pendant la phase d'analyse, affich
       <li>MTR 4 ne synchronise au client que les stations / lignes <strong>proches</strong> — si un script ne trouve pas de données lointaines, ce n’est pas un bug mais une économie de bande passante délibérée ; pour les trois modes de récupération des données des scripts de véhicule, voir <a href="js-types.html#fetch">Modes de récupération des données du véhicule</a>.</li>
     </ul>
 
-    <hr>
+        <h2 id="compiler-mode">Compiler Mode et scripts .class hors ligne</h2>
+    <h3>Compiler Mode</h3>
+    <p>Ouvrez JCM Settings → Scripting → Compiler Mode (activé par défaut). Avec Compiler Mode, JavaScript est compilé en bytecode JVM lors de l'analyse des scripts au démarrage ou au rechargement des ressources, au lieu d'utiliser l'interpréteur ; le JIT JVM transforme ensuite ce bytecode en code natif. Désactivez-le pour le mode interprété/le débogage ; les plateformes sans génération de bytecode (Android) reviennent automatiquement à l'interpréteur.</p>
+    <h3>Fichier .class compilé hors ligne</h3>
+    <p>Placez un fichier .class compilé dans le pack de ressources et référencez son chemin relatif dans vehicleScripts (aussi lift / eyecandy / PSD / PIDS). La classe est chargée, instanciée comme un Script Rhino et exécutée dans le scope du script, puis les fonctions create/render/dispose sont collectées.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "sp1900_lcd",
+    "scriptLocations": ["demo:js/sp1900_lcd.class"]
+  }]
+}</code></pre>
+    <p>Compilez hors ligne avec la même version de JCM que celle qui chargera la classe :</p>
+<pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
+  com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
+    <p>Shippez la classe principale et toutes les classes auxiliaires ensemble dans le pack de ressources ; scriptLocations ne pointe que vers la classe principale. Ne chargez des .class que depuis un pack de ressources de confiance — le bytecode précompilé n'est pas contraint par le class shutter de MTR.</p>
+<hr>
     <p>Ensuite : <a href="js-api.html">API communes JS</a> — les classes et fonctions partagées par tous les scripts ; <a href="js-types.html">Types de scripts JS</a> — le <code>ctx</code> et le <code>wrapper</code> propres à chacun des quatre types.</p>
   </article>
 
@@ -233,7 +248,7 @@ print(displaySpeed);             // exécuté pendant la phase d'analyse, affich
       <a href="js-api.html">API communes JS</a>
       <a href="js-yanyang.html">Extensions Yanyang</a>
     </div>
-    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.1-1.0.8 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    Documentation JCM Yanyang Scripting · volet JavaScript · correspond à JCM 2.3.1-1.0.9 · référence amont : <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

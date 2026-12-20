@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.1-1.0.8<br>
+    JCM 2.3.1-1.0.9<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -223,7 +223,22 @@ print(displaySpeed);             // Runs during the parsing stage; prints 1</cod
       <li>MTR 4 only synchronises data for <strong>nearby</strong> stations / routes to the client—a script being unable to see far-away data is not a bug but deliberate bandwidth saving; see <a href="js-types.html#fetch">Data fetch modes</a> for the vehicle script's three modes.</li>
     </ul>
 
-    <hr>
+        <h2 id="compiler-mode">Compiler Mode and offline .class scripts</h2>
+    <h3>Compiler Mode</h3>
+    <p>Open JCM Settings → Scripting → Compiler Mode (on by default). With Compiler Mode enabled, JavaScript is compiled to JVM bytecode when scripts are parsed at game startup or resource reload, instead of running the interpreter; the JVM JIT then turns that bytecode into native code. Turn it off for interpreted mode/debugging; platforms without bytecode generation (Android) fall back automatically.</p>
+    <h3>Offline compiled .class</h3>
+    <p>Put a compiled .class file in the resource pack and reference its relative path from vehicleScripts (also lift / eyecandy / PSD / PIDS scripts). The class is loaded, instantiated as a Rhino Script and executed in the script scope, then the usual create/render/dispose functions are collected.</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "sp1900_lcd",
+    "scriptLocations": ["demo:js/sp1900_lcd.class"]
+  }]
+}</code></pre>
+    <p>Compile offline with the same JCM version that will load the class:</p>
+<pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
+  com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
+    <p>Ship the main class and every auxiliary class together in the resource pack; scriptLocations points only to the main class. Only load .class files from a trusted resource pack — pre-compiled bytecode is not constrained by the MTR class shutter.</p>
+<hr>
     <p>Next: <a href="js-api.html">JS common APIs</a> — the classes and functions shared by every script; <a href="js-types.html">JS script types</a> — each of the four kinds' ctx and wrapper.</p>
   </article>
 
@@ -233,7 +248,7 @@ print(displaySpeed);             // Runs during the parsing stage; prints 1</cod
       <a href="js-api.html">JS common APIs</a>
       <a href="js-yanyang.html">Yanyang extensions</a>
     </div>
-    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.1-1.0.8 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang scripting documentation · JavaScript part · Matches JCM 2.3.1-1.0.9 · Upstream reference: <a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>

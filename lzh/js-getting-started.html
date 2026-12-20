@@ -50,7 +50,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
-    JCM 2.3.1-1.0.8<br>
+    JCM 2.3.1-1.0.9<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -225,7 +225,22 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
       <li>MTR 四代惟以<strong>鄰近</strong>之車站 / 線路數據同步於客戶端——腳本查不得遠處之數據，非 bug 也，乃刻意省其流也；車輛腳本數據獲取之三式，見 <a href="js-types.html#fetch">數據獲取之式</a>。</li>
     </ul>
 
-    <hr>
+        <h2 id="compiler-mode">Compiler Mode 與離線 .class 之腳本</h2>
+    <h3>Compiler Mode</h3>
+    <p>於 JCM 設定 → 腳本中啟 Compiler Mode（預設啟）。啟之，腳本於遊戲啟動或資源包重載解析之際，由 Rhino 編譯為 JVM 位元組碼，不復行直譯；JVM JIT 再化位元組碼為本機之機器碼。閉之則用直譯之式（便於除錯）；Android 等無位元組碼生成之平臺，自動回退。</p>
+    <h3>離線編譯 .class</h3>
+    <p>置已編譯之 .class 於資源包，於 vehicleScripts（及 lift / eyecandy / PSD / PIDS 之腳本）以相對路徑引之。載入之際，實例化其 Rhino Script，於腳本作用域執行，繼而如常收 create/render/dispose 之函數。</p>
+<pre><code class="lang-json">{
+  "vehicleScripts": [{
+    "id": "sp1900_lcd",
+    "scriptLocations": ["demo:js/sp1900_lcd.class"]
+  }]
+}</code></pre>
+    <p>請以與遊戲內相同 JCM 版本之 jar 離線編譯：</p>
+<pre><code class="lang-bash">java -cp JCM-Yanyang-fabric-&lt;version&gt;.jar \
+  com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/</code></pre>
+    <p>主類與諸輔助類，須並置於資源包；scriptLocations 唯指主類。唯載可信資源包之 .class——預編譯之位元組碼，不受 MTR 類別存取之限。</p>
+<hr>
     <p>繼之：<a href="js-api.html">JS 公器</a> —— 諸腳本共用之類與函；<a href="js-types.html">JS 之腳類型</a> —— 四類腳本各自之 ctx 與 wrapper。</p>
   </article>
 
@@ -235,7 +250,7 @@ print(displaySpeed);             // 解析之期所行，出 1</code></pre>
       <a href="js-api.html">JS 公器</a>
       <a href="js-yanyang.html">晏陽增補</a>
     </div>
-    JCM Yanyang 腳本文檔 · JavaScript 之篇 · 對 JCM 2.3.1-1.0.8 而作 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
+    JCM Yanyang 腳本文檔 · JavaScript 之篇 · 對 JCM 2.3.1-1.0.9 而作 · 上游對照：<a href="https://jcm.joban.org/v2.3/dev/scripting/" rel="noopener">jcm.joban.org</a>
   </footer>
 </main>
 </div>
