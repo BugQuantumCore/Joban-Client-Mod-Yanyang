@@ -16,5 +16,8 @@
     "gui.jsblock.modrinth.search": "gui.jsblock.modrinth.search",
     "gui.jsblock.modrinth.search_hint": "gui.jsblock.modrinth.search_hint",
     "gui.jsblock.modrinth.searching": "gui.jsblock.modrinth.searching",
-    "gui.jsblock.modrinth.title": "gui.jsblock.modrinth.title"
+    "gui.jsblock.modrinth.title": "gui.jsblock.modrinth.title",
+    "notice.jsblock.no_cpp_compiler.title": "No C++ Compiler Found",
+    "notice.jsblock.no_cpp_compiler.message": "JCM could not find a usable C++ compiler (GCC, Clang or MSVC).|Direct .cpp scripts in resource packs cannot be compiled or run.|Install GCC 8+ or Clang 8+ (or Visual Studio with the C++ tools on Windows), then restart the game.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

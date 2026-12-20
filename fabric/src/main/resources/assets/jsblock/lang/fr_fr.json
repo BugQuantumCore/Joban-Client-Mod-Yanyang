@@ -16,5 +16,8 @@
     "gui.jsblock.modrinth.search": "Search",
     "gui.jsblock.modrinth.search_hint": "Search scripts (e.g. MTR PIDS, JCM)",
     "gui.jsblock.modrinth.searching": "Searching...",
-    "gui.jsblock.modrinth.title": "Script Browser"
+    "gui.jsblock.modrinth.title": "Script Browser",
+    "notice.jsblock.no_cpp_compiler.title": "Aucun compilateur C++ trouvé",
+    "notice.jsblock.no_cpp_compiler.message": "JCM n'a trouvé aucun compilateur C++ utilisable (GCC, Clang ou MSVC).|Les scripts .cpp fournis directement par les packs de ressources ne peuvent pas être compilés ni exécutés.|Installez GCC 8+ ou Clang 8+ (ou Visual Studio avec les outils C++ sous Windows), puis redémarrez le jeu.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

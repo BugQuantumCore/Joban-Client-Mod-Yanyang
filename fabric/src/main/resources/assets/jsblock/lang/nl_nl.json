@@ -35,5 +35,8 @@
     "gui.jsblock.modrinth.search": "Search",
     "gui.jsblock.modrinth.search_hint": "Search scripts (e.g. MTR PIDS, JCM)",
     "gui.jsblock.modrinth.searching": "Searching...",
-    "gui.jsblock.modrinth.title": "Script Browser"
+    "gui.jsblock.modrinth.title": "Script Browser",
+    "notice.jsblock.no_cpp_compiler.title": "Geen C++-compiler gevonden",
+    "notice.jsblock.no_cpp_compiler.message": "JCM kon geen bruikbare C++-compiler (GCC, Clang of MSVC) vinden.|Directe .cpp-scripts in resourcepacks kunnen niet worden gecompileerd of uitgevoerd.|Installeer GCC 8+ of Clang 8+ (of Visual Studio met de C++-hulpprogramma's op Windows) en herstart het spel.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

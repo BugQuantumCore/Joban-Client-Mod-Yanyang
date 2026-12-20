@@ -295,6 +295,30 @@ public final class NativeScriptManager {
      *  CppScriptCompiler.Options). Defaults apply when the script entry
      *  sets none of the compiler* fields. */
     private static final Map<String, CppScriptCompiler.Options> COMPILE_OPTIONS = new ConcurrentHashMap<>();
+    /* Direct .cpp sources are compiled off the resource-reload thread: an
+       uncached/LTO/PGO build can take minutes and used to freeze the loading
+       screen (review #3). One daemon worker, one in-flight task per
+       (script id, location), results attached on a client tick. */
+    private static final java.util.concurrent.ExecutorService CPP_COMPILE_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                final Thread t = new Thread(r, "jcm-cpp-script-compiler");
+                t.setDaemon(true);
+                t.setPriority(Thread.MIN_PRIORITY);
+                return t;
+            });
+    private static final Map<String, java.util.concurrent.Future<?>> CPP_TASKS = new ConcurrentHashMap<>();
+    private static final Map<String, List<PendingCppModule>> CPP_PENDING = new ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicLong CPP_EPOCH = new java.util.concurrent.atomic.AtomicLong();
+
+    private static final class PendingCppModule {
+        final String resourcePath;
+        final Path library;
+
+        PendingCppModule(String resourcePath, Path library) {
+            this.resourcePath = resourcePath;
+            this.library = library;
+        }
+    }
     public static void configure(String id, JsonElement input, String base) {
         INPUTS.put(id, input == null ? com.google.gson.JsonNull.INSTANCE : input);
         if(base!=null) RESOURCE_BASES.put(id,base);
@@ -361,6 +385,7 @@ public final class NativeScriptManager {
         NativeContentDriver.reset();
         INPUTS.clear(); RESOURCE_BASES.clear();
         COMPILE_OPTIONS.clear();
+        invalidatePendingCompilations();
         MODULES.clear();
         SKIPPED.clear();
         /* Every per-instance native state and every JVM-side resource the old
@@ -517,10 +542,65 @@ public final class NativeScriptManager {
             JCMLogger.warn("Native script {}: C++ source {} not found or empty!", scriptId, resourcePath);
             return null;
         }
+        final String taskId = scriptId + "|" + resourcePath;
+        if (CPP_TASKS.containsKey(taskId)) return null;
         final CppScriptCompiler.Options options = COMPILE_OPTIONS.getOrDefault(scriptId, CppScriptCompiler.Options.DEFAULT);
-        final Path compiled = CppScriptCompiler.compile(scriptId, resourcePath, source, options);
-        if (compiled == null) return null;
-        return loadCompiledFile(scriptId, compiled, resourcePath + " (compiled)");
+        final long epoch = CPP_EPOCH.get();
+        try {
+            final java.util.concurrent.Future<?> future = CPP_COMPILE_EXECUTOR.submit(() -> {
+                try {
+                    final Path compiled = CppScriptCompiler.compile(scriptId, resourcePath, source, options);
+                    if (compiled == null) {
+                        CPP_TASKS.remove(taskId);
+                        JCMLogger.warn("Native script {}: background compilation of {} failed (see latest.log)", scriptId, resourcePath);
+                        return;
+                    }
+                    if (epoch != CPP_EPOCH.get()) return; /* a reload happened meanwhile */
+                    CPP_PENDING.computeIfAbsent(scriptId, k -> Collections.synchronizedList(new ArrayList<>()))
+                            .add(new PendingCppModule(resourcePath, compiled));
+                    JCMLogger.info("Native script {}: {} compiled in the background, attaching on the next client tick", scriptId, resourcePath);
+                } catch (Throwable t) {
+                    CPP_TASKS.remove(taskId);
+                    JCMLogger.error("Native script {}: background compilation of {} crashed: {}", scriptId, resourcePath, t.toString());
+                }
+            });
+            CPP_TASKS.put(taskId, future);
+        } catch (RuntimeException e) {
+            JCMLogger.error("Native script {}: could not queue compilation of {}: {}", scriptId, resourcePath, e.toString());
+        }
+        return null;
+    }
+
+    /**
+     * Attach finished background compilations. Called from the client tick
+     * (render thread) so dlopen never happens inside resource reload and a
+     * slow compiler can never freeze the loading screen.
+     */
+    public static void flushPendingCppModules() {
+        if (CPP_PENDING.isEmpty()) return;
+        for (String scriptId : new ArrayList<>(CPP_PENDING.keySet())) {
+            final List<PendingCppModule> pending = CPP_PENDING.remove(scriptId);
+            if (pending == null) continue;
+            for (PendingCppModule entry : pending) {
+                try {
+                    final NativeScriptModule module = loadCompiledFile(scriptId, entry.library, entry.resourcePath + " (compiled)");
+                    if (module != null) {
+                        SKIPPED.remove(scriptId);
+                        JCMLogger.info("Native script {}: attached compiled module {}", scriptId, entry.resourcePath);
+                    }
+                } finally {
+                    CPP_TASKS.remove(scriptId + "|" + entry.resourcePath);
+                }
+            }
+        }
+    }
+
+    /** Drop queued/pending compilations when the native runtime reloads. */
+    private static void invalidatePendingCompilations() {
+        CPP_EPOCH.incrementAndGet();
+        for (java.util.concurrent.Future<?> future : CPP_TASKS.values()) future.cancel(false);
+        CPP_TASKS.clear();
+        CPP_PENDING.clear();
     }
 
     /** Append one module to a script id's module list (declaration order). */
@@ -571,7 +651,7 @@ public final class NativeScriptManager {
         if (CppScriptCompiler.isCppSource(resolved)) {
             final NativeScriptModule compiled = compileCppModule(scriptId, resolved);
             if (compiled != null) return compiled;
-            SKIPPED.putIfAbsent(scriptId, "failed to compile " + resolved + " (see latest.log)");
+            SKIPPED.putIfAbsent(scriptId, "compiling " + resolved + " in the background (see latest.log)");
             return null;
         }
         for (String candidate : siblingLibraryCandidates(resolved)) {
@@ -661,6 +741,7 @@ public final class NativeScriptManager {
         }
 
         int loaded = 0;
+        int queued = 0;
         final List<String> failed = new ArrayList<>();
         for (JsonElement entry : entries) {
             final String resolved = resolvePlatformLibrary(entry);
@@ -671,13 +752,13 @@ public final class NativeScriptManager {
             if (CppScriptCompiler.isCppSource(resolved)) {
                 /* Direct C++ source: always compile it first (independent of
                    Compiler Mode) instead of looking for a pre-built library.
-                   A compile failure still goes through the same
-                   partial-success accounting below. */
+                   Compilation runs in the background so the reload thread is
+                   never blocked; the module is attached on a client tick. */
                 final NativeScriptModule compiled = compileCppModule(scriptId, resolved);
                 if (compiled != null) {
                     loaded++;
                 } else {
-                    failed.add(resolved);
+                    queued++;
                 }
                 continue;
             }
@@ -694,9 +775,10 @@ public final class NativeScriptManager {
         }
 
         if (loaded == 0) {
-            SKIPPED.put(scriptId, "no nativeLibrary entry of "
-                    + entries.size() + " could be loaded on " + getPlatformKeyExact()
-                    + " (see latest.log)");
+            SKIPPED.put(scriptId, queued > 0
+                    ? queued + " C++ source(s) queued for background compilation (see latest.log)"
+                    : "no nativeLibrary entry of " + entries.size() + " could be loaded on "
+                    + getPlatformKeyExact() + " (see latest.log)");
             notifyDebug("Native script " + scriptId + ": none of the "
                     + entries.size() + " declared libraries loaded — see latest.log");
         } else {

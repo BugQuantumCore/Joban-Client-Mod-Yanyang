@@ -18,5 +18,8 @@
     "gui.jsblock.modrinth.search": "Search",
     "gui.jsblock.modrinth.search_hint": "Search scripts (e.g. MTR PIDS, JCM)",
     "gui.jsblock.modrinth.searching": "Searching...",
-    "gui.jsblock.modrinth.title": "Script Browser"
+    "gui.jsblock.modrinth.title": "Script Browser",
+    "notice.jsblock.no_cpp_compiler.title": "Nenalezen žádný kompilátor C++",
+    "notice.jsblock.no_cpp_compiler.message": "JCM nenašel použitelný kompilátor C++ (GCC, Clang nebo MSVC).|Skripty .cpp přímo v resource pacích nelze zkompilovat ani spustit.|Nainstalujte GCC 8+ nebo Clang 8+ (ve Windows Visual Studio s nástroji C++) a restartujte hru.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

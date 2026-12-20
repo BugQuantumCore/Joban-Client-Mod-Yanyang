@@ -277,5 +277,8 @@
     "lore.jsblock.tml_emg_stop_button_wall": "Un pulsante del freno di emergenza montato a muro, trovatosi nella linea MTR Tuen Ma Line.",
     "lore.jsblock.train_model_e44": "Un treno in miniatura del set KCR E44.",
     "lore.jsblock.url_emg_stop_button_wall": "Una colonnina con il pulsante del freno di emergenza, trovatosi nelle stazioni delle linee urbane MTR.",
-    "lore.jsblock.water_machine": "Una fontanella per borracce."
+    "lore.jsblock.water_machine": "Una fontanella per borracce.",
+    "notice.jsblock.no_cpp_compiler.title": "Nessun compilatore C++ trovato",
+    "notice.jsblock.no_cpp_compiler.message": "JCM non ha trovato un compilatore C++ utilizzabile (GCC, Clang o MSVC).|Gli script .cpp diretti nei resource pack non possono essere compilati né eseguiti.|Installa GCC 8+ o Clang 8+ (o Visual Studio con gli strumenti C++ su Windows) e riavvia il gioco.",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }

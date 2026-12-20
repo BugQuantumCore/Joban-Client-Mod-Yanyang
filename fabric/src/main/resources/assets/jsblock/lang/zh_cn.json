@@ -294,5 +294,8 @@
 	"lore.jsblock.train_model_e44": "九广铁路 E44 列车组的微型模型。",
 	"lore.jsblock.url_emg_stop_button_wall": "港铁市区线车站内的挂墙式紧急停车按钮。",
 	"lore.jsblock.water_machine": "可为水瓶补充水分的机器。",
-	"gui.jsblock.config.listview.title.compiler_mode": "Compiler Mode（启动/重载时将 JavaScript 编译为字节码）"
+	"gui.jsblock.config.listview.title.compiler_mode": "Compiler Mode（启动/重载时将 JavaScript 编译为字节码）",
+	"notice.jsblock.no_cpp_compiler.title": "未找到 C++ 编译器",
+	"notice.jsblock.no_cpp_compiler.message": "JCM 未找到可用的 C++ 编译器（GCC、Clang 或 MSVC）。资源包中直接导入的 .cpp|脚本将无法编译运行。请安装 GCC 8+ 或 Clang 8+（Windows 可安装带 C++ 工具的 Visual Studio）后重启游戏。",
+	"notice.jsblock.no_cpp_compiler.button": "知道了"
 }

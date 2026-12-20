@@ -5,5 +5,8 @@
     "block.jsblock.auto_iron_door": "باب حديدي أوتوماتيكي",
     "block.jsblock.block.rv_pids_pole": "قطب الشاشات",
     "block.jsblock.buffer_stop": "مقابض الإيقاف",
-    "block.jsblock.ceiling_slanted": "حدائد الزينة"
+    "block.jsblock.ceiling_slanted": "حدائد الزينة",
+    "notice.jsblock.no_cpp_compiler.title": "لم يتم العثور على مترجم C++",
+    "notice.jsblock.no_cpp_compiler.message": "لم يتمكن JCM من العثور على مترجم C++ صالح (GCC أو Clang أو MSVC).|لا يمكن ترجمة أو تشغيل ملفات .cpp المباشرة في حزم الموارد.|ثبّت GCC 8+ أو Clang 8+ (أو Visual Studio مع أدوات C++ على Windows) ثم أعد تشغيل اللعبة.",
+    "notice.jsblock.no_cpp_compiler.button": "حسنا"
 }

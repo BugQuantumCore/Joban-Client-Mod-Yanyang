@@ -296,5 +296,8 @@
     "gui.jsblock.config.listview.title.allow_camera_lowering": "スニーク使用時にカメラの高さを低くする。",
     "gui.jsblock.eyecandy.custom_config.title": "オブジェクト設定",
     "gui.jsblock.eyecandy.custom_config.edit": "設定の編集",
-    "gui.jsblock.config.listview.title.use_vanilla_font": "JCMブロックにバニラフォントを使用する"
+    "gui.jsblock.config.listview.title.use_vanilla_font": "JCMブロックにバニラフォントを使用する",
+    "notice.jsblock.no_cpp_compiler.title": "C++ コンパイラが見つかりません",
+    "notice.jsblock.no_cpp_compiler.message": "使用可能な C++ コンパイラ（GCC、Clang、MSVC）が見つかりません。リソースパックの .cpp|スクリプトはコンパイルも実行もできません。GCC 8+ または Clang 8+（Windows では C++ ツールを含む Visual Studio）をインストールし、ゲームを再起動してください。",
+    "notice.jsblock.no_cpp_compiler.button": "OK"
 }
