@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -125,12 +126,24 @@ public final class CppScriptCompiler {
      *  changes: old cached modules must never be reused after such a change.
      *  Fixes the "same source/options/toolchain but different JCM compiler
      *  code" case in the cache key (review #8). */
-    private static final String COMPILER_IMPL_VERSION = "cpp-compiler-2";
+    private static final String COMPILER_IMPL_VERSION = "cpp-compiler-3";
 
     private static final String PLAN_FILE = "build.plan";
     private static final String KIND_FILE = "build.kind";
     private static final String DEGRADED_FILE = "build.degraded";
     private static final String GEN_LAUNCH_FILE = "gen.launches";
+    /** Marks that the first (plain optimised) launch has already happened. */
+    private static final String PHASE_FILE = "pgo.phase";
+    /** Per-running-instance heartbeats under <cache>/instances (review #12). */
+    private static final String INSTANCES_DIR = "instances";
+    private static final long LEASE_FRESH_MILLIS = 60_000;
+    private static final long LEASE_WRITE_INTERVAL_MILLIS = 5_000;
+    private static final String INSTANCE_ID = java.util.UUID.randomUUID().toString();
+    private static volatile long leaseLastWritten;
+    /** Build keys whose first (plain optimised) launch already happened in
+     *  this process, so an F3+T reload inside the same session does not jump
+     *  straight to the instrumented training build (review #11). */
+    private static final Set<String> FIRST_RUN_KEYS = ConcurrentHashMap.newKeySet();
     private static final String USED_FILE = ".used";
     /** How long a build touched by ANY game instance is protected from
      *  pruning (another JVM may still have the .so mapped, review #7). */
@@ -691,16 +704,27 @@ public final class CppScriptCompiler {
                 }
             }
 
-            Plan wanted = new Plan(!pgoPossible ? "none" : (profileReady ? "use" : "gen"),
-                    opt.lto(), opt.nativeOptimization());
-            /* An instrumented build writes its profile only on a clean JVM
-               exit. If the previous launch crashed / was killed, there is no
-               profile and we would keep booting the slow instrumented image
-               forever. Allow it for one launch only, then build the normal
-               optimised (non-instrumented) image (review #5). */
-            if (pgoPossible && !profileReady && readInt(genLaunchFile) >= MAX_GEN_LAUNCHES) {
+            final Path phaseFile = buildDir.resolve(PHASE_FILE);
+            /* The instrumented build is measurably slower, so the FIRST
+               launch (phase 0, no profile yet) uses a plain optimised build
+               (review #11). Once that has run, the next launch trains PGO
+               with one instrumented launch; with the profile written on exit
+               the following launch switches to -fprofile-use. Crashes never
+               keep the instrumented image forever: MAX_GEN_LAUNCHES bounds
+               the training launches (review #5). */
+            Plan wanted;
+            if (!pgoPossible) {
                 wanted = new Plan("none", opt.lto(), opt.nativeOptimization());
-                JCMLogger.info("[JCM][cpp] {}: no PGO profile after {} launch(es) — using a non-instrumented build", scriptId, MAX_GEN_LAUNCHES);
+            } else if (profileReady) {
+                wanted = new Plan("use", opt.lto(), opt.nativeOptimization());
+            } else if (readInt(phaseFile) == 0 || FIRST_RUN_KEYS.contains(key)) {
+                wanted = new Plan("none", opt.lto(), opt.nativeOptimization());
+                JCMLogger.info("[JCM][cpp] {}: first launch uses a plain optimised build; PGO training starts on a later launch", scriptId);
+            } else if (readInt(genLaunchFile) < MAX_GEN_LAUNCHES) {
+                wanted = new Plan("gen", opt.lto(), opt.nativeOptimization());
+            } else {
+                wanted = new Plan("none", opt.lto(), opt.nativeOptimization());
+                JCMLogger.info("[JCM][cpp] {}: no PGO profile after {} training launch(es) — using a non-instrumented build", scriptId, MAX_GEN_LAUNCHES);
             }
 
             final Plan existing = readPlan(planFile, kindFile);
@@ -716,6 +740,7 @@ public final class CppScriptCompiler {
                     LOADED_THIS_SESSION.add(key);
                     touchUsed(buildDir);
                     if (existing != null && "gen".equals(existing.pgoMode())) countGenLaunch(genLaunchFile, key);
+                    markPhase(phaseFile, key);
                     return module;
                 }
             }
@@ -768,6 +793,7 @@ public final class CppScriptCompiler {
                     LOADED_THIS_SESSION.add(key);
                     if ("gen".equals(plan.pgoMode())) countGenLaunch(genLaunchFile, key);
                     touchUsed(buildDir);
+                    markPhase(phaseFile, key);
                     pruneOldBuilds();
                     return module;
                 }
@@ -976,6 +1002,11 @@ public final class CppScriptCompiler {
      */
     private static void pruneOldBuilds() {
         try {
+            /* Another running instance may have any build here mapped and
+               might not have written a .used marker yet (older JCM, or the
+               marker predates this fix): never prune while one is alive
+               (review #12). */
+            if (hasOtherLiveInstance()) return;
             final Path buildRoot = cacheRoot().resolve("build");
             final Path pgoRoot = cacheRoot().resolve("pgo");
             final List<Path> dirs = new ArrayList<>();
@@ -998,6 +1029,70 @@ public final class CppScriptCompiler {
                 } catch (Throwable ignored) {
                 }
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final Object LEASE_LOCK = new Object();
+
+    /** Keep this instance's presence lease fresh so other game instances
+     *  sharing the config directory do not prune builds that may still be
+     *  mapped here (review #12). Driven from the client tick; writes at most
+     *  once per 5 s. */
+    public static void tickHeartbeat() {
+        final long now = System.currentTimeMillis();
+        if (now - leaseLastWritten < LEASE_WRITE_INTERVAL_MILLIS) return;
+        synchronized (LEASE_LOCK) {
+            if (now - leaseLastWritten < LEASE_WRITE_INTERVAL_MILLIS) return;
+            leaseLastWritten = now;
+            try {
+                final Path dir = cacheRoot().resolve(INSTANCES_DIR);
+                Files.createDirectories(dir);
+                Files.write(dir.resolve(INSTANCE_ID + ".lease"), Long.toString(now).getBytes(StandardCharsets.UTF_8));
+                // drop leases of instances that were killed long ago
+                try (Stream<Path> leases = Files.list(dir)) {
+                    leases.filter(p -> p.getFileName().toString().endsWith(".lease")).forEach(p -> {
+                        if (p.getFileName().toString().equals(INSTANCE_ID + ".lease")) return;
+                        try {
+                            if (now - Files.getLastModifiedTime(p).toMillis() > LEASE_FRESH_MILLIS * 10) Files.deleteIfExists(p);
+                        } catch (Throwable ignored) {
+                        }
+                    });
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static boolean hasOtherLiveInstance() {
+        try {
+            final Path dir = cacheRoot().resolve(INSTANCES_DIR);
+            if (!Files.isDirectory(dir)) return false;
+            final long now = System.currentTimeMillis();
+            try (Stream<Path> leases = Files.list(dir)) {
+                return leases.filter(p -> p.getFileName().toString().endsWith(".lease"))
+                        .filter(p -> !p.getFileName().toString().equals(INSTANCE_ID + ".lease"))
+                        .anyMatch(p -> {
+                            try {
+                                return now - Files.getLastModifiedTime(p).toMillis() < LEASE_FRESH_MILLIS;
+                            } catch (Throwable t) {
+                                return false;
+                            }
+                        });
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static {
+        try {
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try {
+                    Files.deleteIfExists(cacheRoot().resolve(INSTANCES_DIR).resolve(INSTANCE_ID + ".lease"));
+                } catch (Throwable ignored) {
+                }
+            }, "jcm-cpp-lease-cleanup"));
         } catch (Throwable ignored) {
         }
     }
@@ -1063,6 +1158,19 @@ public final class CppScriptCompiler {
 
     private static final Set<String> GEN_LAUNCH_COUNTS =
             Collections.synchronizedSet(new HashSet<String>());
+
+    /** Remember that the first (plain optimised) launch happened, so the next
+     *  launch moves on to the PGO training build. */
+    private static void markPhase(Path phaseFile, String key) {
+        /* Stay on the plain build for the rest of THIS process (an F3+T
+           reload must not switch to the instrumented image mid-session); the
+           persisted phase moves the next launch on to the PGO training build. */
+        FIRST_RUN_KEYS.add(key);
+        try {
+            if (readInt(phaseFile) == 0) Files.write(phaseFile, "1".getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static boolean isEmptyFile(Path path) {
         try {

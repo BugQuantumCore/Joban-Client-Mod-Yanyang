@@ -47,6 +47,7 @@ public class RhinoParsedScript extends ParsedScript {
 
     @Override
     public RhinoParsedScript parse(boolean verboseLogging) {
+        Throwable failure = null;
         try {
             Context cx = enterTimedContext();
             cx.setLanguageVersion(Context.VERSION_ES6);
@@ -62,23 +63,14 @@ public class RhinoParsedScript extends ParsedScript {
             for(ScriptContent scriptEntry : scriptContents) {
                 final ResourceLocation scriptLocation = scriptEntry.location();
 
-                /* Offline-compiled JavaScript class: define and execute it
-                   in the same scope as interpreted scripts. The class must
-                   extend the shaded Rhino Script and define the usual
-                   create/render/dispose functions. */
+                /* A .class can throw Error (NoClassDefFoundError for a missing
+                   Rhino auxiliary class, VerifyError, ExceptionInInitializerError
+                   ...). Such errors propagate to the catch below, which fails
+                   the whole script instead of registering a half-initialized
+                   one (no functions → silently blank PIDS/rendering). */
                 if(scriptEntry.classBytes() != null) {
-                    /* Catch Throwable: missing Rhino auxiliary classes and
-                       bad bytecode throw Error, which used to escape parse()
-                       and abort the resource reload / startup. */
-                    try {
-                        final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
-                        script.exec(cx, scope);
-                    } catch (Throwable t) {
-                        if(t instanceof VirtualMachineError) throw (VirtualMachineError) t;
-                        scriptManager.getLogger().error("[MTR Scripting via JCM] Fatal error executing offline-compiled script {}:{} — skipping this class", scriptLocation.getNamespace(), scriptLocation.getPath(), t);
-                        capturedScriptException = new Exception("Offline-compiled script failed: " + t, t);
-                        continue;
-                    }
+                    final Script script = CompiledScriptLoader.load(scriptEntry.location(), scriptEntry.classBytes());
+                    script.exec(cx, scope);
                 } else {
                     ScriptResourceUtil.executeScript(this, scriptLocation, scriptEntry.content());
                 }
@@ -86,20 +78,25 @@ public class RhinoParsedScript extends ParsedScript {
                 tryAndAddFunction("create", createFunctions);
                 tryAndAddFunction("render", renderFunctions);
                 tryAndAddFunction("dispose", disposeFunctions);
-
                 if(verboseLogging) {
                     scriptManager.getLogger().info("[MTR Scripting via JCM] Loaded script: {}:{}", scriptLocation.getNamespace(), scriptLocation.getPath());
                 }
             }
         } catch (Throwable t) {
-            /* Last-resort net for anything outside the per-entry guard
-               (parse event handlers, scope setup, ...). Never let an
-               Error from a resource pack take down the client. */
-            if(t instanceof VirtualMachineError) throw (VirtualMachineError) t;
-            scriptManager.getLogger().error("[MTR Scripting via JCM] Fatal error parsing script {} — skipping it", displayName, t);
+            failure = t;
         } finally {
             ScriptResourceUtil.finishParseScript();
             Context.exit();
+        }
+        if (failure != null) {
+            /* Never return a half-initialized script: callers must see the
+               failure (the provider skips the script, a PIDS preset logs it
+               and registers without a script) rather than registering an
+               empty script that renders nothing. */
+            if (failure instanceof VirtualMachineError) throw (VirtualMachineError) failure;
+            scriptManager.getLogger().error("[MTR Scripting via JCM] Failed to parse script {} — script skipped", displayName, failure);
+            if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+            throw new IllegalStateException("Failed to parse script " + displayName + ": " + failure, failure);
         }
         return this;
     }

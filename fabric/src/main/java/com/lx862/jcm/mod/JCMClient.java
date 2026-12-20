@@ -15,12 +15,21 @@ public class JCMClient {
     private static final McMetaManager mcMetaManager = new McMetaManager();
 
     public static void initialize() {
-        new LegacyClientConfig().migrate();
-        JCMClientConfig.init();
-        configureNativeTransportFromConfig();
-        MTRScriptingModClient.init();
-        JCMRegistryClient.register();
-        JCMScripting.register();
+        /* Every step is isolated so a failure in an early one (e.g. registry
+           or an optional screen) still leaves scripting and the rest of the
+           client initialized. */
+        com.lx862.jcm.mod.registry.SafeRegistration.run("legacy client config migration", () -> new LegacyClientConfig().migrate());
+        com.lx862.jcm.mod.registry.SafeRegistration.run("client config init", JCMClientConfig::init);
+        com.lx862.jcm.mod.registry.SafeRegistration.run("native transport config", JCMClient::configureNativeTransportFromConfig);
+        com.lx862.jcm.mod.registry.SafeRegistration.run("MTR scripting init", MTRScriptingModClient::init);
+        com.lx862.jcm.mod.registry.SafeRegistration.run("JCM client registry", JCMRegistryClient::register);
+        com.lx862.jcm.mod.registry.SafeRegistration.run("JCM scripting", JCMScripting::register);
+        com.lx862.jcm.mod.registry.SafeRegistration.run("disabled rendering config notice", () -> {
+            if (JCMClientConfig.INSTANCE.disableRendering.value()) {
+                com.lx862.jcm.mod.util.JCMLogger.warn("[JCM] disable_rendering is set in the client config, but JCM rendering can no longer be disabled: "
+                        + "that option hid every JCM block entity (PIDS, APG/PSD doors, signs) and is ignored now. Remove the setting to silence this warning.");
+            }
+        });
     }
 
     /** Reads the "Java 与 C++ 通信方式" config value into the native

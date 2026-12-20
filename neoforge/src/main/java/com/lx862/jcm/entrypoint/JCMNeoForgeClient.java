@@ -28,9 +28,10 @@ public final class JCMNeoForgeClient {
         /* NeoForge half of native vehicle-script frustum culling (the
            Fabric twin registers WorldRenderEvents; this one installs a
            live frustum reader - see NeoForgeVehicleCulling). */
-        NeoForgeVehicleCulling.init();
+        com.lx862.jcm.mod.registry.SafeRegistration.run("NeoForge vehicle culling", NeoForgeVehicleCulling::init);
         /* The mods-list config screen, replacing Fabric's ModMenu entry. */
-        container.registerExtensionPoint(IConfigScreenFactory.class,
-                (IConfigScreenFactory) (modContainer, parentScreen) -> JCMClient.getClientConfigScreen(parentScreen));
+        com.lx862.jcm.mod.registry.SafeRegistration.run("config screen extension point", () ->
+                container.registerExtensionPoint(IConfigScreenFactory.class,
+                (IConfigScreenFactory) (modContainer, parentScreen) -> JCMClient.getClientConfigScreen(parentScreen)));
     }
 }

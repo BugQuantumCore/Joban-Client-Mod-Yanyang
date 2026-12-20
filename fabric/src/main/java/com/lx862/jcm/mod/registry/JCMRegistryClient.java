@@ -40,11 +40,15 @@ public class JCMRegistryClient {
     }
 
     public static void register() {
-        Events.registerClient();
-        Blocks.registerClient();
-        BlockEntityRenderers.registerClient();
-        Networking.registerClient();
-        KeyBinds.registerClient();
-        LoaderImplClient.addPackOverride(Constants.id("jsblock_override"), Constants.MOD_ID);
+        /* Each step is isolated: one failing registration (e.g. an
+           ObjectHolder not yet populated) must not skip the renderers or
+           networking that follow it. */
+        SafeRegistration.run("client events", Events::registerClient);
+        SafeRegistration.run("client blocks", Blocks::registerClient);
+        SafeRegistration.run("block entity renderers", BlockEntityRenderers::registerClient);
+        SafeRegistration.run("client networking", Networking::registerClient);
+        SafeRegistration.run("key binds", KeyBinds::registerClient);
+        SafeRegistration.run("builtin resource pack override",
+                () -> LoaderImplClient.addPackOverride(Constants.id("jsblock_override"), Constants.MOD_ID));
     }
 }

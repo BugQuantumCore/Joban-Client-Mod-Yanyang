@@ -24,8 +24,6 @@ public class SignalBlockInvertedRenderer<T extends BlockSignalBase.BlockEntityBa
 
     @Override
     protected void render(StoredMatrixTransformations t, BlockSignalBase.BlockEntityBase signalBlockEntity, net.minecraft.client.multiplayer.ClientLevel clientWorld, float v, int light, int occupiedAspect, boolean isBackSide) {
-        if (JCMClientConfig.INSTANCE.disableRendering.value()) return;
-
         float y = (occupiedAspect > 0) == redOnTop ? 0.4375F : 0.0625F;
 
         MainRenderer.scheduleRender(ResourceLocation.fromNamespaceAndPath("mtr", "textures/block/white.png"), false, QueuedRenderLayer.LIGHT, (poseStack, vertexConsumer, offset) -> {

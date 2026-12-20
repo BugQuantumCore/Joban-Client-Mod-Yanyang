@@ -16,12 +16,13 @@ public class MainClient implements ClientModInitializer {
         JCMClient.initialize();
         /* Fabric-only: publishes the render-pass frustum used to cull native
            vehicle scripts (see FabricVehicleCulling / NativeCullFrustum). */
-        FabricVehicleCulling.init();
+        com.lx862.jcm.mod.registry.SafeRegistration.run("Fabric vehicle culling", FabricVehicleCulling::init);
         /* Loader-neutral trigger for the deferred script pipeline. The MTR
            CustomResourceLoader TAIL mixin is not dependable under Sinytra
            Connector (MTR classes may be resolved before the mixin applies), so
            the client resource reload itself is the authoritative signal. */
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+        com.lx862.jcm.mod.registry.SafeRegistration.run("script pipeline reload listener", () ->
+                ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 new SimpleSynchronousResourceReloadListener() {
                     @Override
                     public ResourceLocation getFabricId() {
@@ -32,6 +33,6 @@ public class MainClient implements ClientModInitializer {
                     public void onResourceManagerReload(ResourceManager resourceManager) {
                         Events.onClientReloadResource();
                     }
-                });
+                }));
     }
 }

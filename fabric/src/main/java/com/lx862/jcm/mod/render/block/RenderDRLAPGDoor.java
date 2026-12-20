@@ -83,7 +83,6 @@ public class RenderDRLAPGDoor<T extends APGDoorDRLBlockEntity> extends BlockEnti
 
     @Override
     public void render(T entity, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, ClientLevel clientWorld, LocalPlayer clientPlayer, float tickDelta, int light, int overlay) {
-        if (JCMClientConfig.INSTANCE.disableRendering.value()) return;
         final Level world = entity.getLevel();
         if (world == null) {
             return;
