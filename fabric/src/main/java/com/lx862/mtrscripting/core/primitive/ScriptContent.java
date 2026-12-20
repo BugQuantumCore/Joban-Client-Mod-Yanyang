@@ -34,8 +34,8 @@ public record ScriptContent(ResourceLocation location, String content, byte[] cl
     }
 
     public ScriptContent {
-        if (this.location == null) throw new IllegalArgumentException("Script location must not be null!");
-        if (this.content == null) throw new IllegalArgumentException("Script content must not be null!");
-        if (this.classBytes != null && this.classBytes.length == 0) throw new IllegalArgumentException("Compiled class bytes must not be empty!");
+        if (location == null) throw new IllegalArgumentException("Script location must not be null!");
+        if (content == null) throw new IllegalArgumentException("Script content must not be null!");
+        if (classBytes != null && classBytes.length == 0) throw new IllegalArgumentException("Compiled class bytes must not be empty!");
     }
 }
