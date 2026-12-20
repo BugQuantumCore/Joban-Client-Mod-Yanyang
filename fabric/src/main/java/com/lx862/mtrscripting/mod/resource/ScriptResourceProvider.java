@@ -187,8 +187,9 @@ public interface ScriptResourceProvider {
             /* All C++ modules for this id load here (idempotent across the
                double parse pass); rendering dispatches through
                NativeScriptManager exactly like a pure native entry. Direct
-               .cpp locations are compiled at this point (Compiler Mode) using
-               the entry's compiler* fields (see CppScriptCompiler.Options). */
+               .cpp locations are always compiled at this point (regardless
+               of Compiler Mode) using the entry's compiler* fields
+               (see CppScriptCompiler.Options). */
             NativeScriptManager.configure(id, inputElement, null);
             NativeScriptManager.configureCompileOptions(id, com.lx862.jcm.nativeapi.CppScriptCompiler.Options.fromJson(jsonObject));
             final JsonArray merged = new JsonArray();
@@ -247,7 +248,8 @@ public interface ScriptResourceProvider {
      * A JSON object is a per-platform native map. {@code .so/.dll/.dylib}
      * paths are native libraries. {@code .cpp/.cc/.cxx/.c++} paths are C++
      * SOURCE: native as well, compiled on demand by NativeScriptManager /
-     * CppScriptCompiler (Compiler Mode). An extensionless string is a native
+     * CppScriptCompiler (compiled before execution, independent of Compiler
+     * Mode). An extensionless string is a native
      * stem under the MTR 4 {@code scriptLocations} key (the beta.2 packs name
      * JS files with .js), and stays JavaScript under the legacy
      * {@code script_files}/{@code scriptFiles} keys for backwards

@@ -418,19 +418,13 @@ public final class NativeScriptManager {
 
     /**
      * Direct .cpp script location: read the source from the pack, compile it
-     * with the system C++ compiler (Compiler Mode) and load the resulting
-     * module. Returns null (with a log/skip reason) when Compiler Mode is off
-     * — there is no bundled C++ interpreter — or when no compiler is usable.
+     * with the system C++ compiler and load the resulting module.
+     *
+     * <p>Always compiled before execution — there is no bundled C++
+     * interpreter — regardless of the Compiler Mode setting (that switch only
+     * chooses Rhino's bytecode vs interpreted mode for JavaScript).</p>
      */
     private static NativeScriptModule compileCppModule(String scriptId, String resourcePath) {
-        if (!com.lx862.jcm.mod.config.JCMClientConfig.INSTANCE.scripting.compilerMode.value()) {
-            final String reason = "direct .cpp script needs Compiler Mode (JCM setting -> scripting -> Compiler Mode); "
-                    + "no C++ interpreter is bundled, so it cannot run with Compiler Mode off";
-            SKIPPED.put(scriptId, reason + " (" + resourcePath + ")");
-            JCMLogger.warn("Native script {}: {} — {}", scriptId, resourcePath, reason);
-            notifyDebug("Native script " + scriptId + ": " + resourcePath + " requires Compiler Mode (no bundled C++ interpreter)");
-            return null;
-        }
         if (!NativeScriptModule.isBridgeAvailable()) {
             skipNoBridge(scriptId);
             return null;
@@ -599,9 +593,10 @@ public final class NativeScriptManager {
                 continue;
             }
             if (CppScriptCompiler.isCppSource(resolved)) {
-                /* Direct C++ source: compile it (Compiler Mode) instead of
-                   looking for a pre-built library. A compile failure still
-                   goes through the same partial-success accounting below. */
+                /* Direct C++ source: always compile it first (independent of
+                   Compiler Mode) instead of looking for a pre-built library.
+                   A compile failure still goes through the same
+                   partial-success accounting below. */
                 final NativeScriptModule compiled = compileCppModule(scriptId, resolved);
                 if (compiled != null) {
                     loaded++;

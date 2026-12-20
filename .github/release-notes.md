@@ -2,7 +2,7 @@ JCM Yanyang **2.3.1-1.0.10**：新增直接导入 `.cpp` 脚本 —— 资源包
 
 ## 更新内容
 
-- **直接导入 `.cpp`（mtr4.1.x / mtr4.0.x）**：`scriptLocations` 可直接写 `.cpp` / `.cc` / `.cxx` / `.c++`。开启 Compiler Mode 时，JCM 调用系统 C++ 编译器（优先 GCC `g++`，其次 Clang `clang++`，Windows 缺失或过老时回退 MSVC）将其编译为动态库并按既有 native 模块加载；jar 自带与当前 ABI 一致的 SDK 头文件。关闭 Compiler Mode 时直接 `.cpp` 会被跳过并记录（不内置 C++ 解释器），预编译库不受影响
+- **直接导入 `.cpp`（mtr4.1.x / mtr4.0.x）**：`scriptLocations` 可直接写 `.cpp` / `.cc` / `.cxx` / `.c++`。无论 Compiler Mode 开启与否，未编译的 C++ 脚本一律先由系统 C++ 编译器（优先 GCC `g++`，其次 Clang `clang++`，Windows 缺失或过老时回退 MSVC）编译为动态库再执行（C++ 不走解释器），并按既有 native 模块路径加载；jar 自带与当前 ABI 一致的 SDK 头文件。预编译库直接加载、不经过编译。Compiler Mode 仅影响 Rhino 的 JavaScript
 - **编译选项**：`compilerOptimization` = `O0` / `O1` / `O2` / `O3` / `Os`（默认 `O2`；MSVC 映射 `/Od` `/O2` `/O1`）；`unableNativeOptimization` / `unablePGO` / `unableLTO` 设为 `false` 可分别禁用 `-march=native`（MSVC `/arch`）/ PGO / LTO。默认开启 `-march=native`、PGO 与 LTO；MSVC 使用 `/GL /LTCG` 并按 CPUID 探测加 `/arch:AVX2` 或 `/arch:AVX`
 - **PGO 自动两阶段**：首次编译为插桩版，运行后把采样写入 `<config>/jcm/native_cpp/pgo/`，下次启动自动以 `-fprofile-use` 重编为优化版；工具链缺特性时自动降级（PGO → LTO → `-march=native`）并记录
 - **缓存**：`<config>/jcm/native_cpp/`，按源码/选项/编译器/头文件哈希分目录，保留最近 48 个

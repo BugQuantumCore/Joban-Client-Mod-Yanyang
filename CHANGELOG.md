@@ -2,13 +2,13 @@
 
 ## 2.3.1-1.0.10-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.10）
 
-- **【新功能 / 直接导入 .cpp 脚本】资源包的 `scriptLocations` 现可直接写 C++ 源文件（`.cpp` / `.cc` / `.cxx` / `.c++`），无需自行预编译 `.so` / `.dll` / `.dylib`**：开启 Compiler Mode 时，JCM 在解析阶段调用系统 C++ 编译器把源码编译为本地动态库，再经既有 native 模块路径（同一 ABI、同一桥、同一生命周期）加载。jar 内打包了与当前 ABI 一致的 SDK 头文件（`assets/jcm/native_include/`，构建时取自 `native/include`），首次使用时解压到 `<config>/jcm/native_cpp/include/` 并作为 `-I` 传入。可与 `.js` / `.class` / 预编译库在同一脚本条目混用。
+- **【新功能 / 直接导入 .cpp 脚本】资源包的 `scriptLocations` 现可直接写 C++ 源文件（`.cpp` / `.cc` / `.cxx` / `.c++`），无需自行预编译 `.so` / `.dll` / `.dylib`**：解析阶段（无论 Compiler Mode 开启还是关闭）JCM 调用系统 C++ 编译器把源码编译为本地动态库，再经既有 native 模块路径（同一 ABI、同一桥、同一生命周期）加载。jar 内打包了与当前 ABI 一致的 SDK 头文件（`assets/jcm/native_include/`，构建时取自 `native/include`），首次使用时解压到 `<config>/jcm/native_cpp/include/` 并作为 `-I` 传入。可与 `.js` / `.class` / 预编译库在同一脚本条目混用。
 - **【编译器选择与版本门槛】**：优先 GCC（`g++`），其次 Clang（`clang++`）；Windows 上二者都不存在或版本过老（GCC < 8 / Clang < 8）时经 `vswhere` 定位 Visual Studio、读取 `vcvars`（x64 / arm64）环境后回退 MSVC。编译器需在 `PATH` 中（可用 `-Djcm.cppCompiler` 覆盖）。
 - **【编译选项】**：脚本条目上新增四个字段 —— `compilerOptimization` 接受 `O0` / `O1` / `O2` / `O3` / `Os`（默认 `O2`；MSVC 映射 `O0/O1 → /Od`、`O2/O3 → /O2`、`Os → /O1`，配置不接受 MSVC 专有等级名）；`unableNativeOptimization`、`unablePGO`、`unableLTO` 默认开启（缺省或 `true`），设为 `false` 分别禁用 `-march=native`（MSVC 的 `/arch`）、PGO 与 LTO。默认代码生成：GCC/Clang 加 `-march=native` + PGO + LTO（`-flto`）；MSVC 加 `/GL` + `/LTCG`，并按本机 CPUID 探测结果选择 `/arch:AVX2` 或 `/arch:AVX`。
 - **【PGO 自动两阶段训练】**：首次编译为 `-fprofile-generate` 插桩版（Clang 为 `-fprofile-instr-generate`），游戏运行退出时把采样写入 `<config>/jcm/native_cpp/pgo/<build-key>/`；下次启动自动以 `-fprofile-use`（Clang 先 `llvm-profdata merge`）重编为优化版并缓存。同一进程内不覆盖仍被 dlopen 映射的旧镜像；工具链不支持某项优化时按 PGO → LTO → `-march=native` 降级重试并记录日志。
 - **【缓存与清理】**：构建按（源码 + 选项 + 编译器版本 + SDK 头文件哈希）缓存于 `<config>/jcm/native_cpp/`，自动生成新条目并保留最近 48 个构建目录及对应 PGO 数据。
-- **【Compiler Mode 关闭时】**：直接 `.cpp` 会被跳过并在日志中说明原因（不内置 C++ 解释器）；预编译的 `.so` / `.dll` / `.dylib` 不受影响。
-- **【文档】**：开发文档站 7 种语言的 `js-getting-started` 新增「直接导入 .cpp 脚本（C++）」章节；`native/README.md` 同步说明。
+- **【与 Compiler Mode 的关系】**：直接 `.cpp` **始终先编译后执行**，不经过解释器（不内置 C++ 解释器）；Compiler Mode 开关只决定 Rhino 的 JavaScript 走字节码还是解释模式。预编译的 `.so` / `.dll` / `.dylib` 直接加载、不经过编译。
+- **【文档】**：开发文档站 7 种语言的「C++ 快速上手」（`getting-started`）新增「直接导入 .cpp 脚本」章节，JS 脚本入门页目录补上「Compiler Mode 与离线 .class 脚本」条目；`native/README.md` 同步说明。
 - **【修复（1.0.9 遗留，恢复构建）】**：本线 `CompiledScriptLoader` 仍是旧的单参实现（无资源定位、不解析 Rhino 辅助类），而 `RhinoParsedScript` 已按 `load(location, bytes)` 两参调用，导致 1.21.1/1.21.4 × fabric/neoforge 全部编译失败；已按 main 的实现移植为 `load(ResourceLocation, byte[])`（定义类加载器从同一资源目录解析 `create`/`render` 等函数对应的 Rhino 辅助类；读取走 `org.mtr.resource.ResourceManagerHelper.readResource(ResourceLocation, …)`）。另外 `native/bench/verify_jar.py` 的“assets/ 下禁止 .hpp”断言放行 `assets/jcm/native_include/`（本次有意打包的 SDK 头文件）。
 - **【验证】**：`MTR 4.1 Port Build` 的 1.21.1 / 1.21.4 × fabric / neoforge 四组合 + natives 编译通过；本机 GCC 15.2 以编译后的 `CppScriptCompiler` 实跑 SDK 示例验证编译、dlopen（ABI 17）、PGO gen → use 与缓存命中。
 
