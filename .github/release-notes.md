@@ -1,11 +1,11 @@
-JCM Yanyang **2.3.1-1.0.8**（mtr4.1.x 线）：同步上游 2.3.1 的脚本 API 与修复，并包含 1.0.8 的 PIDS 放置/光照修复。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.1-1.0.9**（mtr4.1.x 线）：新增 JavaScript Compiler Mode 与离线编译 `.class` 直接加载。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **脚本 API（上游 2.3.1）**：`QuadDrawCall.light(int)` / `alpha(float)`、`Text.alpha(float)`、`Texture.alpha(float)`；`Text`/`Texture` 的 `italic`、`bold`、`shadowed`、`naturalLight` 支持布尔参数重载；修复 `Text.shadowed()` 阴影绘制在文字前面的问题；`EntityWrapper.isNoClip()`、`isDead()`、`ridingEntity()` 与 `PlayerEntityWrapper.health()`、`maxHealth()`、`isInLava()`；`LiftWrapper.getCurrentFloor()`；车辆脚本 `isRendered()`/`isCarRendered()` 在乘坐本车时返回 true；`ctx.setDebugInfo` 捕获调用时的字符串；脚本类黑白名单收紧。
-- **方块修复（上游 2.3.1）**：PIDS Projector 预览/放弃时不再清空已选平台（传入 `LongAVLTreeSet` 副本）。`IntegerTextField` 数字输入崩溃、`SoundLooper` 畸形配置、`FareSaver` 前缀/货币读取在本线已先行修复。
-- **1.0.8 保留项**：双块 PIDS 放置崩溃修复（低头/抬头放置时 `HORIZONTAL_FACING` 被写成 `UP`/`DOWN`）、PIDS 1A 光照等级 5 恢复、朝向审查、脚本实例空指针加固、原生构建默认 `Release` 且非 Debug 全部 `-O3`（GCC/Clang）/`/O2`（MSVC）+ `-DNDEBUG`。
-- **验证**：`MTR 4.1 Port Build` 的 `natives` + 1.21.1/1.21.4 × fabric/neoforge 全部 success；native bridge、示例与 bench 在 `-O3` 下编译通过。本机无法实机启动游戏，PIDS 修复证据链见 CHANGELOG。
+- **Compiler Mode**：JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码；JVM JIT 再把字节码编译为本地机器码，从而提升性能。关闭时使用解释模式；Android 等无字节码生成的平台会自动回退。修改后重载资源包（F3+T）或重进世界生效。
+- **离线编译 `.class`**：`vehicleScripts`（以及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 支持直接写 `.class` 相对路径，例如 `"scriptLocations": ["demo:js/sp1900_lcd.class"]`。加载时实例化其 Rhino `Script` 并在脚本作用域执行，照常收集 `create` / `render` / `dispose`。主类及全部辅助类需一起放入资源包，`scriptLocations` 只指向主类。
+- **离线编译工具**：`java -cp JCM-Yanyang-fabric-<version>.jar com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/`，生成主类与所有辅助类。必须使用与游戏内相同 JCM 版本的 jar（class 引用 JCM 内置的 shaded Rhino 包）。**只加载可信资源包的 .class**：预编译字节码不受 MTR 类访问限制约束。
+- **验证**：`MTR 4.1 Port Build` 的 `natives` + 1.21.1/1.21.4 × fabric/neoforge 全部 success。
 
 ## 下载与兼容
 
