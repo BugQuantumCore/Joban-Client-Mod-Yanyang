@@ -32,6 +32,7 @@ import org.mtr.mod.render.StoredMatrixTransformations;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class ScriptPIDSPreset extends PIDSPresetBase {
     private static final Identifier DEFAULT_THUMBNAIL = Constants.id("textures/gui/pids_preview_js.png");
@@ -171,6 +172,17 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
             return;
         }
         Identifier scriptLocationSource = new Identifier(entryElement.getAsString());
+
+        if(entryElement.getAsString().toLowerCase(Locale.ROOT).endsWith(".class")) {
+            byte[] classBytes = com.lx862.mtrscripting.mod.resource.ScriptResourceProvider.readClassBytes(scriptLocationSource);
+            if(classBytes == null || classBytes.length == 0) {
+                JCMLogger.warn("Compiled script class {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
+                return;
+            }
+            jsFiles.add(ScriptContent.compiledClass(scriptLocationSource, classBytes));
+            return;
+        }
+
         String scriptText = ResourceManagerHelper.readResource(scriptLocationSource);
         if(scriptText.isEmpty()) {
             JCMLogger.warn("Script {}:{} is either missing, or the file content is empty!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());

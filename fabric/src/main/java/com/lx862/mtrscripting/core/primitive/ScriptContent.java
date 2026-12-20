@@ -4,17 +4,21 @@ import com.lx862.mtrscripting.core.annotation.ApiInternal;
 import org.mtr.mapping.holder.Identifier;
 
 @ApiInternal
-public record ScriptContent(Identifier location, String content) {
-    /**
-     * Create a new script content for parsing
-     *
-     * @param location The location source of the script, used for tracing back script errors in stacktraces.
-     * @param content  The plain text content of the script
-     */
+public record ScriptContent(Identifier location, String content, byte[] classBytes) {
     public ScriptContent(Identifier location, String content) {
-        this.location = location;
-        this.content = content;
-        if (this.location == null) throw new IllegalArgumentException("Script location must not be null!");
-        if (this.content == null) throw new IllegalArgumentException("Script content must not be null!");
+        this(location, content, null);
+    }
+
+    @ApiInternal
+    public static ScriptContent compiledClass(Identifier location, byte[] classBytes) {
+        if (location == null) throw new IllegalArgumentException("Script location must not be null!");
+        if (classBytes == null || classBytes.length == 0) throw new IllegalArgumentException("Compiled class bytes must not be empty!");
+        return new ScriptContent(location, "", classBytes);
+    }
+
+    public ScriptContent {
+        if (location == null) throw new IllegalArgumentException("Script location must not be null!");
+        if (content == null) throw new IllegalArgumentException("Script content must not be null!");
+        if (classBytes != null && classBytes.length == 0) throw new IllegalArgumentException("Compiled class bytes must not be empty!");
     }
 }

@@ -123,6 +123,17 @@ public interface ScriptResourceProvider {
                 }
 
                 Identifier scriptLocationSource = new Identifier(entryElement.getAsString());
+
+                if(entryElement.getAsString().toLowerCase(Locale.ROOT).endsWith(".class")) {
+                    final byte[] classBytes = readClassBytes(scriptLocationSource);
+                    if(classBytes == null || classBytes.length == 0) {
+                        MTRScriptingModClient.LOGGER.warn("[MTR Scripting via JCM] Compiled script class {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
+                        continue;
+                    }
+                    jsFiles.add(ScriptContent.compiledClass(scriptLocationSource, classBytes));
+                    continue;
+                }
+
                 String scriptText = ResourceManagerHelper.readResource(scriptLocationSource);
                 if(scriptText.isEmpty()) {
                     MTRScriptingModClient.LOGGER.warn("[MTR Scripting via JCM] Script {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
@@ -188,6 +199,18 @@ public interface ScriptResourceProvider {
         }
     }
 
+    public static byte[] readClassBytes(Identifier id) {
+        final byte[][] sink = new byte[1][];
+        ResourceManagerHelper.readResource(id, inputStream -> {
+            try(java.io.InputStream in = inputStream) {
+                sink[0] = in.readAllBytes();
+            } catch (java.io.IOException e) {
+                MTRScriptingModClient.LOGGER.error("[MTR Scripting via JCM] Error while reading compiled script class {}: {}", id, e.getMessage());
+            }
+        });
+        return sink[0];
+    }
+
     /** True when the entry declares "language": "cpp" (native-only mode). */
     static boolean isNativeCppScript(JsonObject jsonObject) {
         final JsonElement language = jsonObject.get("language");
@@ -217,7 +240,7 @@ public interface ScriptResourceProvider {
         if(entry == null || entry.isJsonNull()) return false;
         if(!entry.isJsonPrimitive()) return true; /* per-platform map {"windows": ..., ...} */
         final String lower = entry.getAsString().toLowerCase(Locale.ROOT);
-        if(lower.endsWith(".js")) return false;
+        if(lower.endsWith(".js") || lower.endsWith(".class")) return false;
         if(lower.endsWith(".so") || lower.endsWith(".dll") || lower.endsWith(".dylib")) return true;
         return mtr4LocationsKey;
     }
