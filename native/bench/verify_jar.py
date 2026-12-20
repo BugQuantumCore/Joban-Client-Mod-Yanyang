@@ -20,7 +20,12 @@ def verify(path, version=None, platforms=None):
         bridges=[name for name in names if name.startswith('assets/jcm/natives/') and name.endswith(('.dll','.so','.dylib'))]
         assert len(bridges)==len(platforms),(path,bridges,platforms)
         assert {name.split('/')[3] for name in bridges}==set(platforms),(path,bridges,platforms)
-        assert not any(name.startswith('assets/') and name.endswith(('.cpp','.hpp','.so','.dll','.dylib')) and name not in bridges for name in names)
+        # Direct .cpp script compilation bundles the SDK headers under
+        # assets/jcm/native_include/ on purpose (CppScriptCompiler extracts
+        # them for -I); every other .cpp/.hpp/.so/.dll/.dylib under assets/
+        # is a leaked user resource-pack file and stays forbidden.
+        SDK_HEADERS_PREFIX = 'assets/jcm/native_include/'
+        assert not any(name.startswith('assets/') and name.endswith(('.cpp','.hpp','.so','.dll','.dylib')) and name not in bridges and not name.startswith(SDK_HEADERS_PREFIX) for name in names)
         config=json.loads(jar.read('mtrscripting.mixins.json'))
         for mixin in ['GraphicsHolderMatrixMixin','RawMeshAccessor','RenderEyeCandyMixin','RenderLiftsMixin','RenderVehiclesMixin']:
             assert 'mtrscripting.'+mixin in config['client'],(path,mixin)
