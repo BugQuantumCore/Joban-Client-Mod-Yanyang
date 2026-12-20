@@ -63,6 +63,9 @@ public class JCMClientConfig extends ReflectiveConfig {
         @Comment("SHARED_MEMORY (default) maps a file-backed region and lets C++ read Java's snapshot straight out of it - fastest, tiny stability risk.")
         @Comment("Every transport now runs JNI-free on every JVM: the FFM plane (libraryLookup + downcalls + upcall vtable, JDK 22+) or the shared-memory poller plane (filesystem handshake + shared-page commands + SVC host services, JDK 16+). The 'JNI' name is kept only so existing config files keep parsing.")
         public final TrackedValue<JavaCppCommunication> javaCppCommunication = value(JavaCppCommunication.SHARED_MEMORY);
+
+        @Comment("Compiler Mode: compile JavaScript to JVM bytecode when scripts are parsed at startup / resource reload, instead of running Rhino's interpreter. The JVM JIT turns that bytecode into native code. On platforms without bytecode generation (notably Android) Rhino automatically falls back to the interpreter. Requires a resource reload to re-parse existing scripts.")
+        public final TrackedValue<Boolean> compilerMode = value(true);
     }
 
     @DisplayName("MTR Enhancements")

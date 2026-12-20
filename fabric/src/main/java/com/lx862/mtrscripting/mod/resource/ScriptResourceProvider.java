@@ -127,6 +127,21 @@ public interface ScriptResourceProvider {
                 }
 
                 ResourceLocation scriptLocationSource = ResourceLocation.parse(entryElement.getAsString());
+
+                /* Offline-compiled JavaScript class: the shaded Rhino
+                   compiler emits a .class implementing Rhino's Script. Load
+                   the bytes and execute them at parse time; the class defines
+                   the usual create/render/dispose functions in the scope. */
+                if(entryElement.getAsString().toLowerCase(Locale.ROOT).endsWith(".class")) {
+                    final byte[] classBytes = readClassBytes(scriptLocationSource);
+                    if(classBytes == null || classBytes.length == 0) {
+                        MTRScriptingModClient.LOGGER.warn("[MTR Scripting via JCM] Compiled script class {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
+                        continue;
+                    }
+                    jsFiles.add(ScriptContent.compiledClass(scriptLocationSource, classBytes));
+                    continue;
+                }
+
                 String scriptText = ResourceManagerHelper.readResource(scriptLocationSource);
                 if(scriptText.isEmpty()) {
                     MTRScriptingModClient.LOGGER.warn("[MTR Scripting via JCM] Script {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
@@ -192,6 +207,21 @@ public interface ScriptResourceProvider {
         }
     }
 
+    /** Binary-safe read of an offline-compiled .class resource. The normal
+        ResourceManagerHelper.readResource() decodes as text and corrupts
+        class-file bytes. */
+    public static byte[] readClassBytes(ResourceLocation id) {
+        final byte[][] sink = new byte[1][];
+        ResourceManagerHelper.readResource(id, inputStream -> {
+            try(java.io.InputStream in = inputStream) {
+                sink[0] = in.readAllBytes();
+            } catch (java.io.IOException e) {
+                MTRScriptingModClient.LOGGER.error("[MTR Scripting via JCM] Error while reading compiled script class {}: {}", id, e.getMessage());
+            }
+        });
+        return sink[0];
+    }
+
     /** True when the entry declares "language": "cpp" (native-only mode). */
     static boolean isNativeCppScript(JsonObject jsonObject) {
         final JsonElement language = jsonObject.get("language");
@@ -221,7 +251,7 @@ public interface ScriptResourceProvider {
         if(entry == null || entry.isJsonNull()) return false;
         if(!entry.isJsonPrimitive()) return true; /* per-platform map {"windows": ..., ...} */
         final String lower = entry.getAsString().toLowerCase(Locale.ROOT);
-        if(lower.endsWith(".js")) return false;
+        if(lower.endsWith(".js") || lower.endsWith(".class")) return false;
         if(lower.endsWith(".so") || lower.endsWith(".dll") || lower.endsWith(".dylib")) return true;
         return mtr4LocationsKey;
     }

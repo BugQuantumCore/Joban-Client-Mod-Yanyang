@@ -30,6 +30,7 @@ import org.mtr.render.StoredMatrixTransformations;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -178,6 +179,19 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
             return;
         }
         ResourceLocation scriptLocationSource = ResourceLocation.parse(entryElement.getAsString());
+
+        /* Offline-compiled JavaScript class (.class): load the raw class-file
+           bytes and let RhinoParsedScript execute the compiled Script. */
+        if(entryElement.getAsString().toLowerCase(Locale.ROOT).endsWith(".class")) {
+            byte[] classBytes = com.lx862.mtrscripting.mod.resource.ScriptResourceProvider.readClassBytes(scriptLocationSource);
+            if(classBytes == null || classBytes.length == 0) {
+                JCMLogger.warn("Compiled script class {}:{} is missing (or empty)!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());
+                return;
+            }
+            jsFiles.add(ScriptContent.compiledClass(scriptLocationSource, classBytes));
+            return;
+        }
+
         String scriptText = ResourceManagerHelper.readResource(scriptLocationSource);
         if(scriptText.isEmpty()) {
             JCMLogger.warn("Script {}:{} is either missing, or the file content is empty!", scriptLocationSource.getNamespace(), scriptLocationSource.getPath());

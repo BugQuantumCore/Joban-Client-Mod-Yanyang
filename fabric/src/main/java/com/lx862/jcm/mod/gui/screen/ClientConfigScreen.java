@@ -53,6 +53,7 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
     private final Checkbox disableScriptingClassRestrictionButton;
     private final Checkbox scriptDebugModeButton;
     private final Checkbox scriptShowLogSourceButton;
+    private final Checkbox compilerModeButton;
     private final Button javaCppCommunicationButton;
     private MutableComponent javaCppCommunicationDescription;
     private JCMClientConfig.JavaCppCommunication javaCppCommunication;
@@ -82,6 +83,7 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
 
         this.scriptDebugModeButton = checkboxForConfig(JCMClientConfig.INSTANCE.scripting.scriptDebugMode);
         this.scriptShowLogSourceButton = checkboxForConfig(JCMClientConfig.INSTANCE.scripting.showLogSource);
+        this.compilerModeButton = checkboxForConfig(JCMClientConfig.INSTANCE.scripting.compilerMode);
 
         this.javaCppCommunication = JCMClientConfig.INSTANCE.scripting.javaCppCommunication.value();
         /* Width MUST be non-zero: ListViewWidget anchors the widget at
@@ -182,6 +184,7 @@ public class ClientConfigScreen extends TitledScreen implements GuiHelper {
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.disable_scripting_class_restriction"), new MappedWidget(disableScriptingClassRestrictionButton));
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.script_debug_mode"), new MappedWidget(scriptDebugModeButton));
         listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.script_show_log_source"), new MappedWidget(scriptShowLogSourceButton));
+        listViewWidget.add(TextUtil.translatable(TextCategory.GUI, "config.listview.title.compiler_mode"), new MappedWidget(compilerModeButton));
         /* The widget must ALSO be a direct child of the screen: MC only
          * dispatches mouse input to screen children, and ListViewWidget
          * merely *renders* list entries without forwarding clicks. Every
