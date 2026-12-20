@@ -1,5 +1,14 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.9-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.9）
+
+- **【新功能 / Compiler Mode】JavaScript 编译模式**：在 JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码，而不是运行解释器；JVM JIT 会把生成的字节码进一步编译成本地机器码。关闭时使用解释模式（便于调试或平台兼容）。Android 等无法生成字节码的平台上 Rhino 会自动回退到解释模式。
+- **【新功能 / 离线编译 .class】**：`vehicleScripts`（以及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 支持直接写 `.class` 文件相对路径，例如 `"scriptLocations": ["demo:js/sp1900_lcd.class"]`。加载时把 class 字节交给父加载器为 JCM 的定义类加载器，实例化其 Rhino `Script` 并在脚本作用域执行，随后收集 `create` / `render` / `dispose` 函数。Rhino 编译器生成的主类及全部辅助类需一起放进资源包；`scriptLocations` 只指向主类。
+- **【离线编译工具】**：新增 `com.lx862.jcm.tools.CompileJsClass`（随 mod jar 提供），可用 mod jar 作为 classpath 离线编译：
+  `java -cp JCM-Yanyang-fabric-<version>.jar com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/`
+  生成主类与所有辅助类。必须使用与游戏内相同 JCM 版本的 jar（class 引用 JCM 内置的 shaded Rhino 包），并将全部 `.class` 放入资源包。**只加载可信资源包的 .class**：预编译字节码不受 MTR 类访问限制约束。
+- **验证**：`build` 的 6 个 MC 版本 × fabric/forge 全部 success；`CompileJsClass` 工具与 `.class` 加载路径随同编译。
+
 ## 2.3.1-1.0.8-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.8）
 
 - **【上游 2.3.1 同步】**：本线合并上游 JCM v2.3.1（MTR 4.0.5）全部源码变更：

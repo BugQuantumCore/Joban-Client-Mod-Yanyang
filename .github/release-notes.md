@@ -1,12 +1,11 @@
-JCM Yanyang **2.3.1-1.0.8**（mtr4.0.x 线）：同步上游 JCM v2.3.1（MTR 4.0.5）的全部源码变更，并完成原生 C++ O3 优化。两个系列版本号对齐，发布于同一 Release。
+JCM Yanyang **2.3.1-1.0.9**（mtr4.0.x 线）：新增 JavaScript Compiler Mode 与离线编译 `.class` 直接加载。两个系列版本号对齐，发布于同一 Release。
 
 ## 更新内容
 
-- **脚本 API（上游 2.3.1）**：`QuadDrawCall.light(int)` / `alpha(float)`，`Text.alpha(float)`、`Texture.alpha(float)`；`Text`/`Texture` 的 `italic`、`bold`、`shadowed`、`naturalLight` 支持布尔参数；修复 `Text.shadowed()` 阴影绘制在文字前面；`EntityWrapper.isNoClip()`、`isDead()`、`ridingEntity()` 与 `PlayerEntityWrapper.health()`、`maxHealth()`、`isInLava()`；`LiftWrapper.getCurrentFloor()`；车辆脚本 `isRendered()`/`isCarRendered()` 乘坐本车时返回 true；`ctx.setDebugInfo` 捕获调用时的字符串；脚本类黑白名单收紧。
-- **通用（上游 2.3.1）**：新增“隐藏正在乘坐车辆的玩家”（Fabric 限定）；JCM 的 Vanilla 字体开关独立化（默认开启）；修复 PIDS Projector 预览/放弃时清空已选平台；修复数字输入框输入字母崩溃；修复畸形 Sound Looper 反复崩服；修复 Fare Saver 的 Prefix/Currency；修复 Forge 版若干行为不一致；Misc 性能改进。
-- **原生 C++**：未指定构建类型时默认 `Release`，所有非 Debug 配置启用 `-O3`（GCC/Clang）/`/O2`（MSVC，无 `/O3`）+ `-DNDEBUG`；新增 `-fno-semantic-interposition`、`-fno-math-errno` 与 MSVC `/Gy /Gw`。
-- **说明**：本线未包含 1.0.8 的 PIDS 放置/光照修复——那两个问题只存在于 mtr4.1.x 线。
-- **验证**：`build` 的 6 个 MC 版本 × fabric/forge 全部 success；原生 `natives` 在 `-O3 -DNDEBUG` 下通过。本机无法实机启动游戏，脚本 API 行为以编译 + 上游 2.3.1 源码对照为准。
+- **Compiler Mode**：JCM 设置 → 脚本中新增 **Compiler Mode** 开关（默认开启）。开启时，脚本在游戏启动或资源包重载的 `parse` 阶段即由 Rhino 编译为 JVM 字节码；JVM JIT 再把字节码编译为本地机器码。关闭时使用解释模式；Android 等无字节码生成的平台会自动回退。修改后重载资源包或重进世界生效。
+- **离线编译 `.class`**：`vehicleScripts`（以及 lift / eyecandy / PSD / PIDS 脚本）的 `scriptLocations` 支持直接写 `.class` 相对路径，例如 `"scriptLocations": ["demo:js/sp1900_lcd.class"]`。加载时实例化其 Rhino `Script` 并在脚本作用域执行，照常收集 `create` / `render` / `dispose`。主类及全部辅助类需一起放入资源包，`scriptLocations` 只指向主类。
+- **离线编译工具**：`java -cp JCM-Yanyang-fabric-<version>.jar com.lx862.jcm.tools.CompileJsClass js/sp1900_lcd.js out/`，生成主类与所有辅助类。必须使用与游戏内相同 JCM 版本的 jar（class 引用 JCM 内置的 shaded Rhino 包）。**只加载可信资源包的 .class**：预编译字节码不受 MTR 类访问限制约束。
+- **验证**：`build` 的 6 个 MC 版本 × fabric/forge 全部 success。
 
 ## 下载与兼容
 
