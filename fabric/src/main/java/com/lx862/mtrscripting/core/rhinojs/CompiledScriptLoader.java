@@ -4,7 +4,7 @@ import com.lx862.mtrscripting.core.annotation.ApiInternal;
 import com.lx862.mtrscripting.lib.org.mozilla.javascript.Script;
 import com.lx862.mtrscripting.mod.MTRScriptingMod;
 import org.mtr.mapping.holder.Identifier;
-import org.mtr.resource.ResourceManagerHelper;
+import org.mtr.mapping.mapper.ResourceManagerHelper;
 
 import java.io.IOException;
 import java.io.InputStream;

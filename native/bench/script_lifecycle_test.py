@@ -109,6 +109,7 @@ public class Context {
     }
     public static Context getCurrentContext() { return STACK.get().peek(); }
     public void setLanguageVersion(int value) { }
+    public void setInterpretedMode(boolean interpreted) { }
     public void setClassShutter(ClassShutter shutter) { }
     public Script compileString(String source, String name, int line, Object securityDomain) {
         return (context, scope) -> null;
@@ -132,6 +133,13 @@ public class NativeJavaMethod { public NativeJavaMethod(java.lang.reflect.Method
 public class NativeJavaClass { public NativeJavaClass(Scriptable scope, Class<?> type) { } }''',
     'com/lx862/mtrscripting/lib/org/mozilla/javascript/NativeJavaObject.java': '''package com.lx862.mtrscripting.lib.org.mozilla.javascript;
 public class NativeJavaObject { public NativeJavaObject(Scriptable scope, Object value, Object type) { } }''',
+    'com/lx862/jcm/mod/config/JCMClientConfig.java': '''package com.lx862.jcm.mod.config;
+public class JCMClientConfig { public static final JCMClientConfig INSTANCE = new JCMClientConfig();
+  public final Scripting scripting = new Scripting();
+  public static class Scripting { public final ConfigValue compilerMode = new ConfigValue(true); public final ConfigValue scriptDebugMode = new ConfigValue(false); }
+  public static class ConfigValue { private final boolean v; public ConfigValue(boolean v) { this.v = v; } public boolean value() { return v; } } }''',
+    'com/lx862/mtrscripting/core/rhinojs/CompiledScriptLoader.java': '''package com.lx862.mtrscripting.core.rhinojs;
+public final class CompiledScriptLoader { public static com.lx862.mtrscripting.lib.org.mozilla.javascript.Script load(org.mtr.mapping.holder.Identifier location, byte[] classBytes) { throw new UnsupportedOperationException("compiled class loading is not exercised by the lifecycle test"); } }''',
     'com/lx862/mtrscripting/lib/org/mozilla/javascript/lc/type/TypeInfo.java': '''package com.lx862.mtrscripting.lib.org.mozilla.javascript.lc.type;
 public class TypeInfo { public static final Object OBJECT = new Object(); }''',
 }
