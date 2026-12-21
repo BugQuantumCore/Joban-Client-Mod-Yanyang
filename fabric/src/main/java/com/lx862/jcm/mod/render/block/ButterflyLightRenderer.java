@@ -50,7 +50,11 @@ public class ButterflyLightRenderer extends JCMBlockEntityRenderer<ButterflyLigh
 
         if(secondsLeft <= startBlinkingSeconds && MTRClient.getGameTick() % 40 > 20) {
             graphicsHolder.push();
-            graphicsHolder.translate(0.5, 0.5, 0.5);
+            /* MTR 4.1 already pre-translates the stack to (0.5, 0, 0.5); the
+               old 4.0 corner-origin (0.5, 0.5, 0.5) translate added here
+               shifted the blinking quad half a block out. Preserve the same
+               block-centre position with only the vertical centring. */
+            graphicsHolder.translate(0, 0.5, 0);
             graphicsHolder.scale(1/16F, 1/16F, 1/16F);
             rotateToBlockDirection(graphicsHolder, blockEntity);
             graphicsHolder.rotateZDegrees(180);

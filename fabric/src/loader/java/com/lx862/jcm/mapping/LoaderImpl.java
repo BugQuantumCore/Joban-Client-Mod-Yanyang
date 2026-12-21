@@ -1,7 +1,12 @@
 package com.lx862.jcm.mapping;
 
 import com.lx862.jcm.mod.compat.SoundHelper;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -86,5 +91,24 @@ public class LoaderImpl {
     private static String getNameFromProperty(BlockState blockState, Property property) {
         final Comparable<?> value = blockState.getValue(property);
         return property.getName(value);
+    }
+
+    /* Server event bridge: JCM registers its own listeners instead of going
+       through MTR's EventRegistryServer, whose NeoForge twin keeps only a
+       single callback per event (overwritten by MTR's own registration). */
+    public static void registerStartServerTick(Runnable runnable) {
+        ServerTickEvents.START_SERVER_TICK.register(server -> runnable.run());
+    }
+
+    public static void registerServerStarted(Consumer<MinecraftServer> consumer) {
+        ServerLifecycleEvents.SERVER_STARTED.register(consumer::accept);
+    }
+
+    public static void registerServerStopping(Consumer<MinecraftServer> consumer) {
+        ServerLifecycleEvents.SERVER_STOPPING.register(consumer::accept);
+    }
+
+    public static void registerEndWorldTick(Consumer<ServerLevel> consumer) {
+        ServerTickEvents.END_WORLD_TICK.register(consumer::accept);
     }
 }

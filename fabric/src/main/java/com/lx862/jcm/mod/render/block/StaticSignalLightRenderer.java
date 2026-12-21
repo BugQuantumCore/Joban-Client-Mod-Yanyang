@@ -36,7 +36,9 @@ public class StaticSignalLightRenderer<T extends BlockEntityExtension> extends J
             final float angle = facing.toYRot() + (IBlock.getStatePropertySafe(state, BlockSignalBase.IS_22_5) == BlockSignalBase.EnumBooleanInverted.TRUE ? 22.5F : 0.0F) + (IBlock.getStatePropertySafe(state, BlockSignalBase.IS_45) == BlockSignalBase.EnumBooleanInverted.TRUE ? 45.0F : 0.0F);
 
             graphicsHolder.push();
-            graphicsHolder.translate(0.5, 0, 0.5);
+            /* MTR 4.1's BlockEntityRendererExtension already centres the
+               stack at (0.5, 0, 0.5); the legacy 4.0 translate here doubled
+               the x/z offset and shifted the light quad half a block. */
 
             graphicsHolder.push();
             graphicsHolder.rotateYDegrees(-angle);

@@ -2,9 +2,19 @@ package com.lx862.jcm.mapping;
 
 import com.lx862.jcm.mixin.mtrscripting.NativeImageAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.GuiGraphics;
+import java.util.function.Consumer;
+#if MC_VERSION > "12101"
+import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
+#else
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+#endif
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -50,5 +60,31 @@ public class LoaderImplClient {
     public static boolean isFrustumVisible(AABB box) {
         final net.minecraft.client.renderer.culling.Frustum frustum = ((com.lx862.jcm.mixin.mtrpatch.WorldRendererAccessor) Minecraft.getInstance().levelRenderer).jsblock$getFrustum();
         return frustum == null || frustum.isVisible(box);
+    }
+
+    /* Client event bridge — see Events.registerClient(). MTR's
+       EventRegistryClient on NeoForge stores a single callback per event, so
+       JCM must not register its tick/join/HUD handlers through it. */
+    public static void registerClientTickStart(Runnable runnable) {
+        ClientTickEvents.START_CLIENT_TICK.register(client -> runnable.run());
+    }
+
+    public static void registerClientTickEnd(Runnable runnable) {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> runnable.run());
+    }
+
+    public static void registerClientJoin(Runnable runnable) {
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> runnable.run());
+    }
+
+    public static void registerClientHudRender(Consumer<GuiGraphics> consumer) {
+#if MC_VERSION > "12101"
+        HudLayerRegistrationCallback.EVENT.register(layeredDrawerWrapper -> layeredDrawerWrapper.attachLayerBefore(
+                IdentifiedLayer.CHAT,
+                ResourceLocation.fromNamespaceAndPath(com.lx862.jcm.mod.Constants.MOD_ID, "jcm_hud"),
+                (guiGraphics, delta) -> consumer.accept(guiGraphics)));
+#else
+        HudRenderCallback.EVENT.register((guiGraphics, delta) -> consumer.accept(guiGraphics));
+#endif
     }
 }

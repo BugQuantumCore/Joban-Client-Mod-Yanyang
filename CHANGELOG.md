@@ -1,5 +1,20 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.11-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.11）
+
+- **【致命修复 / NeoForge 下客户端与服务端事件回调被 MTR 覆盖】**：MTR 4.1 的 `EventRegistryClient` / `EventRegistryServer` 在 NeoForge 上每个事件只保存一个静态回调（如 `MainEventBusClient.startClientTickRunnable = runnable`），而 MTR 自己的 `MTRClient.init()` 也通过它们注册 tick / join / HUD / 服务端生命周期回调；NeoForge 并行构造模组时后注册者会直接覆盖先注册者。实机日志（1.21.1 NeoForge）中 JCM 整个客户端 tick 回调被覆盖，导致延迟脚本管线永不执行（日志没有任何 `[JCM] Resource reload finished` / `[MTR Scripting via JCM] Loading MTR scripts...`）：内置 `pids_1a` 脚本预设无法加载、所有 vehicle / lift / eyecandy / PSD 的 JS 与 C++ 脚本都不解析不显示；同时 `JCMScripting.tick()`、脚本实例清理、`.cpp` 后台编译挂载、无编译器提示与 `clientJoin` 提示全部失效，服务端门方向记忆与 PSD 绑定事件也受影响。现 JCM 改用自有事件桥：Fabric 直接注册 Fabric API（`ClientTickEvents`、`ClientPlayConnectionEvents`、`HudRenderCallback` / 1.21.4 `HudLayerRegistrationCallback`、`ServerTickEvents`、`ServerLifecycleEvents`）；NeoForge 新增 `JCMNeoForgeClientEvents` / `JCMNeoForgeServerEvents` 游戏总线订阅者按列表分发，既不再依赖 MTR 的单槽位字段，也不会反过来覆盖 MTR 自己的回调。
+- **【修复 / APG DRL 矮屏蔽门渲染】**：
+  - `RenderDRLAPGDoor.render` 补回 `entity.tick(tickDelta)`：此前 `APGDoorDRLBlockEntity` 的 `doorValue` 恒为 0，门板永不滑动、关门指示灯 `open > 0` 永不触发；随后加入 `BlockEntityRenderCulling.isVisible(world, blockPos, 2)` 视锥剔除（先 tick 再剔除，与 MTR 4.1 `RenderPSDAPGDoor` 一致，离屏门不再逐帧入队）。
+  - 移除 `MODEL_APG_BOTTOM` 的 45° 底部裙板 `part2`：其 16×2×1 盒体贴在只有 1.5 格高的贴图条上，会露出透明缺口并形成悬出的错贴图灰色楔形板（MTR 4.1 `RenderPSDAPGDoor` 已因同样问题删除该裙板）。
+  - 关门指示灯 `MODEL_APG_LIGHT` 的 Y 坐标由 MTR 全高门的 `-9 / -9.05` 改回 JCM 半高/自有 8× 贴图布局的 `-2 / -2.05`，指示灯不再下移 7/16 格。
+  - `APG_DOOR_DRL` / `APG_GLASS_DRL` / `APG_GLASS_END_DRL` 的注册改用 `JCMRegistry.createDefaultBlockSettings(false).strength(4.0f).noOcclusion()`：MTR 4.1 的 `RegistryServer.registerBlock` 只传入裸 `BlockBehaviour.Properties.of()`，此前三个方块缺少 `noOcclusion`（玻璃剔除相邻面）与硬度/活塞属性。
+- **【修复 / MTR 4.1 预居中叠加导致的贴图半格错位】**：MTR 4.1 的 `BlockEntityRendererExtension.render` 会在调用专用渲染方法前把 PoseStack 平移到方块中心 `(0.5, 0, 0.5)`，而 4.0 时代迁移过来的 `renderCurated` 仍保留自己的 `(0.5, …)` 平移，总偏移变成相对方块角 `(1.0, 0.5, 1.0)`：
+  - 关门指示器（蝴蝶灯 `ButterflyLightRenderer`）：`translate(0.5, 0.5, 0.5)` → `translate(0, 0.5, 0)`，闪烁贴图不再向 +X/+Z 偏半格并被抬高半格。
+  - 信号灯白色灯片（`StaticSignalLightRenderer`）：删除重复的 `translate(0.5, 0, 0.5)`。
+  - 同根因一并修复：`FareSaverRenderer`、`DepartureTimerRenderer`、`KCRStationNameSignRenderer` 同样改为 `translate(0, 0.5, 0)`（八达通查阅机折扣文字、发车计时器、九铁站名牌不再半格错位）。
+- **【核查后未改动】**：反相静态信号灯 `SignalBlockInvertedRenderer` 的 `occupiedAspect > 0` 判据与上游 main 线一致，在两档信号（0/1）下与 MTR 的 `== 1` 等价；`apg_door_drl` 方块状态兜底模型（上一版已替换 `block/stone`）与后台 `.cpp` 队列/状态清理（上一版已修复）复查无回归。
+- **【验证】**：`MTR 4.1 Port Build`（1.21.1 / 1.21.4 × fabric / neoforge）与 `build`、natives 编译通过；修复点逐项对照 MTR-Yanyang 4.1 源码（`EventRegistryClient`、`BlockEntityRendererExtension`、`RenderPSDAPGDoor`、`BlockEntityRenderCulling`）与实机日志确认。
+
 ## 2.3.1-1.0.10-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.10）
 
 - **【新功能 / 直接导入 .cpp 脚本】资源包的 `scriptLocations` 现可直接写 C++ 源文件（`.cpp` / `.cc` / `.cxx` / `.c++`），无需自行预编译 `.so` / `.dll` / `.dylib`**：解析阶段（无论 Compiler Mode 开启还是关闭）JCM 调用系统 C++ 编译器把源码编译为本地动态库，再经既有 native 模块路径（同一 ABI、同一桥、同一生命周期）加载。jar 内打包了与当前 ABI 一致的 SDK 头文件（`assets/jcm/native_include/`，构建时取自 `native/include`），首次使用时解压到 `<config>/jcm/native_cpp/include/` 并作为 `-I` 传入。可与 `.js` / `.class` / 预编译库在同一脚本条目混用。

@@ -22,7 +22,7 @@ public class KCRStationNameSignRenderer extends JCMBlockEntityRenderer<KCRStatio
 
     @Override
     public void renderCurated(KCRStationNameSignBlockEntity blockEntity, GraphicsHolder graphicsHolder, Level world, BlockState state, BlockPos pos, float tickDelta, int light, int i1) {
-        graphicsHolder.translate(0.5, 0.5, 0.5);
+        graphicsHolder.translate(0, 0.5, 0); /* stack already centred in x/z by MTR 4.1 */
         rotateToBlockDirection(graphicsHolder, blockEntity);
         graphicsHolder.rotateZDegrees(180);
         graphicsHolder.rotateYDegrees(180);

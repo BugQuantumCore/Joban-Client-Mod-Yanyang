@@ -46,7 +46,7 @@ public class DepartureTimerRenderer extends JCMBlockEntityRenderer<DepartureTime
         long mins = seconds / 60;
 
         graphicsHolder.push();
-        graphicsHolder.translate(0.5, 0.5, 0.5);
+        graphicsHolder.translate(0, 0.5, 0); /* stack already centred in x/z by MTR 4.1 */
         graphicsHolder.scale(0.018F, 0.018F, 0.018F);
         rotateToBlockDirection(graphicsHolder, blockEntity);
         graphicsHolder.rotateZDegrees(180);

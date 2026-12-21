@@ -89,4 +89,23 @@ public class LoaderImplClient {
         final net.minecraft.client.renderer.culling.Frustum frustum = ((com.lx862.jcm.mixin.mtrpatch.WorldRendererAccessor) Minecraft.getInstance().levelRenderer).jsblock$getFrustum();
         return frustum == null || frustum.isVisible(box);
     }
+
+    /* Client event bridge — see Events.registerClient(). MTR's
+       EventRegistryClient is single-slot on NeoForge, so JCM uses its own
+       game-bus subscriber instead. */
+    public static void registerClientTickStart(Runnable runnable) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeClientEvents.CLIENT_TICK_START.add(runnable);
+    }
+
+    public static void registerClientTickEnd(Runnable runnable) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeClientEvents.CLIENT_TICK_END.add(runnable);
+    }
+
+    public static void registerClientJoin(Runnable runnable) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeClientEvents.CLIENT_JOIN.add(runnable);
+    }
+
+    public static void registerClientHudRender(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> consumer) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeClientEvents.CLIENT_HUD_RENDER.add(consumer);
+    }
 }

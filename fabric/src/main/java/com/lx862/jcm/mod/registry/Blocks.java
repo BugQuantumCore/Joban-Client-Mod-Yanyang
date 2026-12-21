@@ -10,9 +10,13 @@ import net.minecraft.world.level.block.Block;
 import org.mtr.registry.ObjectHolder;
 
 public final class Blocks {
-    public static final ObjectHolder<Block> APG_DOOR_DRL = JCMRegistry.registerBlock("apg_door_drl", settings -> new APGDoorDRL(settings));
-    public static final ObjectHolder<Block> APG_GLASS_DRL = JCMRegistry.registerBlock("apg_glass_drl", settings -> new APGGlassDRL(settings));
-    public static final ObjectHolder<Block> APG_GLASS_END_DRL = JCMRegistry.registerBlock("apg_glass_end_drl", settings -> new APGGlassEndDRL(settings));
+    /* Explicit properties: MTR 4.1's RegistryServer.registerBlock hands the
+       factory a bare BlockBehaviour.Properties.of(), so these three used to be
+       missing noOcclusion/strength like every other JCM block has (glass culled
+       neighbouring faces; breaking times were off). */
+    public static final ObjectHolder<Block> APG_DOOR_DRL = JCMRegistry.registerBlock("apg_door_drl", settings -> new APGDoorDRL(JCMRegistry.createDefaultBlockSettings(false).strength(4.0f).noOcclusion()));
+    public static final ObjectHolder<Block> APG_GLASS_DRL = JCMRegistry.registerBlock("apg_glass_drl", settings -> new APGGlassDRL(JCMRegistry.createDefaultBlockSettings(false).strength(4.0f).noOcclusion()));
+    public static final ObjectHolder<Block> APG_GLASS_END_DRL = JCMRegistry.registerBlock("apg_glass_end_drl", settings -> new APGGlassEndDRL(JCMRegistry.createDefaultBlockSettings(false).strength(4.0f).noOcclusion()));
     public static final ObjectHolder<Block> AUTO_IRON_DOOR = JCMRegistry.registerBlockItem("auto_iron_door", settings -> new AutoIronDoorBlock((blockSettings) -> blockSettings.strength(4.0f).noOcclusion()), ItemGroups.MAIN);
     public static final ObjectHolder<Block> BUTTERFLY_LIGHT = JCMRegistry.registerBlockItem("butterfly_light", settings -> new ButterflyLightBlock(JCMRegistry.createDefaultBlockSettings(false).strength(3.0f).noOcclusion()), ItemGroups.MAIN);
     public static final ObjectHolder<Block> BUFFER_STOP = JCMRegistry.registerBlockItem("buffer_stop", settings -> new BufferStopBlock(JCMRegistry.createDefaultBlockSettings(false, state -> 8).strength(4.0f).noOcclusion()), ItemGroups.MAIN);

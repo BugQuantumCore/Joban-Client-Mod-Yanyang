@@ -15,8 +15,8 @@ import com.lx862.mtrscripting.mod.impl.mtr.server.PSDServerBindings;
 import com.lx862.mtrscripting.mod.impl.mtr.vehicle.ServerDoorDirections;
 import com.lx862.mtrscripting.mod.impl.mtr.vehicle.VehicleDataCache;
 import com.lx862.jcm.mod.util.TextUtil;
-import org.mtr.registry.EventRegistryServer;
-import org.mtr.registry.EventRegistryClient;
+import com.lx862.jcm.mapping.LoaderImpl;
+import com.lx862.jcm.mapping.LoaderImplClient;
 import com.lx862.jcm.mod.compat.TextHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -25,8 +25,15 @@ import net.minecraft.network.chat.MutableComponent;
 
 public class Events {
     public static void register() {
-        // Start Tick Event for counting tick
-        EventRegistryServer.registerStartServerTick(JCMServerStats::incrementGameTick);
+        /* Yanyang: register through JCM's own loader bridge instead of MTR's
+           EventRegistryServer/EventRegistryClient. On NeoForge both of MTR's
+           facades are SINGLE-SLOT static fields; MTR's own MTRClient.init()
+           (which registers its tick/join/server callbacks) simply overwrote
+           JCM's callbacks whenever MTR constructed after JCM — a race that
+           left the entire client tick (script reload pipeline, script upkeep,
+           C++ attach, notice) and the server hooks silently dead. The bridge
+           uses Fabric API / NeoForge's event bus directly (multi-listener). */
+        LoaderImpl.registerStartServerTick(JCMServerStats::incrementGameTick);
 
         /* Yanyang: server-side door-opening-direction memory (the migrated
            self-learning). First start with this version scans every
@@ -35,14 +42,14 @@ public class Events {
            scan so later boots never rescan, re-scans incrementally when
            platform blocks change (batch-tool safe), and answers client
            queries from the stored data. */
-        EventRegistryServer.registerServerStarted(DoorDirectionManager::onServerStarted);
-        EventRegistryServer.registerServerStopping(DoorDirectionManager::onServerStopping);
-        EventRegistryServer.registerEndWorldTick(DoorDirectionManager::onWorldTick);
+        LoaderImpl.registerServerStarted(DoorDirectionManager::onServerStarted);
+        LoaderImpl.registerServerStopping(DoorDirectionManager::onServerStopping);
+        LoaderImpl.registerEndWorldTick(DoorDirectionManager::onWorldTick);
 
         /* Yanyang/PSD: server-side PSD script binding storage — loads per
            dimension on first use, batches changes per tick and saves at shutdown. */
-        EventRegistryServer.registerStartServerTick(PSDServerBindings::onServerTick);
-        EventRegistryServer.registerServerStopping(PSDServerBindings::onServerStopping);
+        LoaderImpl.registerStartServerTick(PSDServerBindings::onServerTick);
+        LoaderImpl.registerServerStopping(PSDServerBindings::onServerStopping);
     }
 
     public static void registerClient() {
@@ -70,7 +77,7 @@ public class Events {
             }
         }));
 
-        EventRegistryClient.registerStartClientTick(() -> {
+        LoaderImplClient.registerClientTickStart(() -> {
           try {
             /* Yanyang: consume the deferred post-reload script pipeline (set by
                onClientReloadResource below) as soon as the resource reload is
@@ -116,7 +123,7 @@ public class Events {
           }
         });
 
-        EventRegistryClient.registerClientJoin(() -> {
+        LoaderImplClient.registerClientJoin(() -> {
             /* On behalf of MTR Scripting */
             MTRContentScripting.getScriptManager().scriptErrorNotifier.flush();
             JCMScripting.getScriptManager().scriptErrorNotifier.flush();
@@ -124,7 +131,7 @@ public class Events {
             com.lx862.jcm.mod.registry.SafeRegistration.run("C++ compiler notice join", com.lx862.jcm.nativeapi.CppCompilerNotice::onJoin);
         });
 
-        EventRegistryClient.registerEndClientTick(() -> {
+        LoaderImplClient.registerClientTickEnd(() -> {
             /* consumeClick() (edge-triggered) instead of isDown() (level): a
                held key used to re-trigger 20 times per second — holding the
                debug reload key re-parsed every JS script and re-dlopen'd every
@@ -173,7 +180,7 @@ public class Events {
             }
         });
 
-        EventRegistryClient.registerHudLayerRenderEvent(guiGraphics -> {
+        LoaderImplClient.registerClientHudRender(guiGraphics -> {
             MTRScriptDebugOverlay.render(new com.lx862.jcm.mod.render.GraphicsHolder(guiGraphics));
         });
     }

@@ -69,11 +69,19 @@ public class RenderDRLAPGDoor<T extends APGDoorDRLBlockEntity> extends BlockEnti
     private static final ModelPart MODEL_APG_BOTTOM = createModelPart(parent -> {
         createModelPartData(parent, "part0", 0, 0, -8, -16, -7, 16, 16, 1, 0, 0, 0, 0, 0, 0, 0);
         createModelPartData(parent, "part1", 0, 17, -8, -6, -8, 16, 6, 1, 0, 0, 0, 0, 0, 0, 0);
-        createModelPartData(parent, "part2", 0, 24, -8, -2, 0, 16, 2, 1, 0, 0, -6, -8, -0.7854F, 0, 0);
+        /* The former part2 was a 45-degree bottom skirt (UV 0,24): its 16x2
+           box maps onto a 1.5-unit strip in the DRL texture, leaving a
+           transparent quarter of an out-of-place grey wedge hanging off the
+           door. MTR 4.1's own RenderPSDAPGDoor removed the same skirt for the
+           same reason; the door body (part0) and mid panel (part1) suffice. */
     }, 34, 27);
     private static final ModelPart MODEL_APG_LIGHT = createModelPart(parent -> {
-        createModelPartData(parent, "part0", 0, 4, -0.5F, -9, -7, 1, 1, 3, 0.05F, 0, 0, 0, 0, 0, 0);
-        createModelPartData(parent, "part1", 0, 0, -0.5F, 0.05F, -3.05F, 1, 1, 3, 0.05F, 0, -9.05F, -4.95F, 0.3927F, 0, 0);
+        /* JCM's DRL APG door is a half-height door with its own 8x texture
+           layout (upstream JCM 4.0 ModelAPGDoorLight lights sit at y=-2 /
+           -2.05). The previous numbers (-9 / -9.05) were copied from MTR's
+           full-height APG door and hung the indicator 7/16 of a block too low. */
+        createModelPartData(parent, "part0", 0, 4, -0.5F, -2, -7, 1, 1, 3, 0.05F, 0, 0, 0, 0, 0, 0);
+        createModelPartData(parent, "part1", 0, 0, -0.5F, 0.05F, -3.05F, 1, 1, 3, 0.05F, 0, -2.05F, -4.95F, 0.3927F, 0, 0);
     }, 8, 8);
     private static final ModelPart MODEL_APG_DOOR_LOCKED = createSingleCube(6, 6, 5, 17, 1, 6, 6, 0);
 
@@ -87,8 +95,18 @@ public class RenderDRLAPGDoor<T extends APGDoorDRLBlockEntity> extends BlockEnti
         if (world == null) {
             return;
         }
+        /* The door value/tick state only advances here (MTR's own
+           RenderPSDAPGDoor ticks first as well): without it getDoorValue()
+           stayed 0 — panels never slid and the close-door indicator (open > 0)
+           never lit up. */
+        entity.tick(tickDelta);
 
         final BlockPos blockPos = entity.getBlockPos();
+        /* Ticked above so the animation keeps running while culled; fails
+           open when no culling frame is active. */
+        if (!org.mtr.render.BlockEntityRenderCulling.isVisible(clientWorld, blockPos, 2)) {
+            return;
+        }
         final Direction facing = IBlock.getStatePropertySafe(world, blockPos, com.lx862.jcm.mod.data.BlockProperties.FACING);
         final boolean side = IBlock.getStatePropertySafe(world, blockPos, IBlock.SIDE) == IBlock.EnumSide.RIGHT;
         final boolean half = IBlock.getStatePropertySafe(world, blockPos, IBlock.HALF) == IBlock.DoubleBlockHalf.UPPER;

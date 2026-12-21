@@ -31,7 +31,7 @@ public class FareSaverRenderer extends JCMBlockEntityRenderer<FareSaverBlockEnti
         MutableComponent discountText = TextUtil.literal(be.getPrefix() + be.getDiscount());
 
         graphicsHolder.push();
-        graphicsHolder.translate(0.5, 0.5, 0.5);
+        graphicsHolder.translate(0, 0.5, 0); /* stack already centred in x/z by MTR 4.1 */
         graphicsHolder.scale(0.011F, 0.011F, 0.011F);
         rotateToBlockDirection(graphicsHolder, be);
         graphicsHolder.rotateZDegrees(180);

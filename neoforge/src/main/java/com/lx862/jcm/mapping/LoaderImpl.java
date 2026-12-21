@@ -87,4 +87,24 @@ public class LoaderImpl {
         final Comparable<?> value = blockState.getValue(property);
         return property.getName(value);
     }
+
+    /* Server event bridge: JCM registers its own listeners instead of going
+       through MTR's EventRegistryServer, whose NeoForge implementation keeps
+       only one static callback per event and is overwritten by MTR's own
+       registration. */
+    public static void registerStartServerTick(Runnable runnable) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeServerEvents.START_SERVER_TICK.add(runnable);
+    }
+
+    public static void registerServerStarted(java.util.function.Consumer<net.minecraft.server.MinecraftServer> consumer) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeServerEvents.SERVER_STARTED.add(consumer);
+    }
+
+    public static void registerServerStopping(java.util.function.Consumer<net.minecraft.server.MinecraftServer> consumer) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeServerEvents.SERVER_STOPPING.add(consumer);
+    }
+
+    public static void registerEndWorldTick(java.util.function.Consumer<net.minecraft.server.level.ServerLevel> consumer) {
+        com.lx862.jcm.entrypoint.JCMNeoForgeServerEvents.END_WORLD_TICK.add(consumer);
+    }
 }
