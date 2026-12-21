@@ -1,5 +1,10 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.11-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.11）
+
+- **本系列（mtr4.0.x / MTR 4.0.5 / 1.17.1–1.20.4）无代码变更**，仅版本号对齐重新构建。本次修复全部属于 MTR 4.1 移植线（mtr4.1.x）：NeoForge 事件回调被 MTR 单槽位覆盖、MTR 4.1 预居中与 4.0 平移叠加造成的半格错位、APG DRL 矮屏蔽门 tick/裙板/指示灯/方块属性问题；详见 1.0.11-mtr4.1.x 条目。
+- **验证**：`build` 的 6 个 MC 版本 × fabric / forge 编译通过。
+
 ## 2.3.1-1.0.10-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.10）
 
 - **【新功能 / 直接导入 .cpp 脚本】资源包的 `scriptLocations` 现可直接写 C++ 源文件（`.cpp` / `.cc` / `.cxx` / `.c++`），无需自行预编译 `.so` / `.dll` / `.dylib`**：解析阶段（无论 Compiler Mode 开启还是关闭）JCM 调用系统 C++ 编译器把源码编译为本地动态库，再经既有 native 模块路径（同一 ABI、同一桥、同一生命周期）加载。jar 内打包了与当前 ABI 一致的 SDK 头文件（`assets/jcm/native_include/`，构建时取自 `native/include`），首次使用时解压到 `<config>/jcm/native_cpp/include/` 并作为 `-I` 传入。调用方式、编译产物与 `.so` 完全等价，可与 `.js` / `.class` / 预编译库在同一脚本条目混用。
