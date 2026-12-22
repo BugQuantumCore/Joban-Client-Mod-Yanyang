@@ -8,6 +8,7 @@ JCM Yanyang **2.3.1-1.0.12**：修复 MTR 4.1 线类白名单拒绝 `ResourceLoc
 - **1.21.1 界面文字**：`TitledScreen` 等界面抑制自动二次 `renderBackground`，提示页正文改为自动换行不再缩小模糊
 - **内置 GCC 回退**：系统编译器仍优先；未找到系统编译器时自动解压并调用 jar 内 Windows / Linux / macOS 的 GCC（首次解压设置可执行权限），内置 GCC 解压或启动失败时显示提示页并在加入游戏后聊天提示
 - **提示条件**：仅在资源包实际声明 `.cpp` 脚本时提示编译器缺失
+- **无内置编译器版**：另提供文件名带 `-no-compiler` 后缀的 jar（如 `JCM-Yanyang-fabric-2.3.1-1.0.12-mtr4.1.x+1.21.1-no-compiler.jar`），不包含随包内置的 GCC 归档、体积更小；仍优先使用系统编译器，未找到时按原逻辑提示
 
 详细改动、原因与验证记录见 [CHANGELOG](https://github.com/BugQuantumCore/Joban-Client-Mod-Yanyang/blob/port/mtr-4.1.0/CHANGELOG.md)。
 

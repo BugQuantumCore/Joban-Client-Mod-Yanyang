@@ -16,6 +16,16 @@ on:
         required: false
         default: true
         description: Publish a GitHub Release with the built jars (false = build the jars and the SDK as artifacts only)
+      bundle-toolchains:
+        type: boolean
+        required: false
+        default: true
+        description: Bundle the per-platform GCC toolchains into the jars (false = build jars without a bundled C++ compiler)
+      jar-suffix:
+        type: string
+        required: false
+        default: ''
+        description: Optional suffix inserted before .jar in the produced jar filenames (e.g. -no-compiler)
 permissions:
   contents: read
 env:
@@ -203,10 +213,13 @@ jobs:
           path: native-dist
           merge-multiple: true
       - uses: actions/download-artifact@v4
+        if: inputs.bundle-toolchains
         with:
           name: bundled-toolchains
           path: bundled-toolchains
       - name: Build both loaders with all eight native bridges
+        env:
+          BUNDLE_TOOLCHAINS: ${{ inputs.bundle-toolchains }}
         run: |
           chmod +x ./gradlew
           # Forge/Maven read-timeouts are transient — retry before failing the matrix leg.
@@ -219,10 +232,12 @@ jobs:
               sleep 30
             done
           }
+          EXTRA=()
+          if [ "$BUNDLE_TOOLCHAINS" = "true" ]; then EXTRA+=("-Pbundled_toolchain_dir=bundled-toolchains"); fi
           try ./gradlew setupFiles -Pminecraft_version="${{ matrix.minecraft }}" --console=plain
           # Yanyang: build the jars with a JDK 25 toolchain (daemon stays on
           # Java 21 — Gradle 8.14 / ForgeGradle 6; see build.gradle).
-          try ./gradlew build -Pminecraft_version="${{ matrix.minecraft }}" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges -Pbundled_toolchain_dir=bundled-toolchains -Pjcm_build_jdk=25 --console=plain
+          try ./gradlew build -Pminecraft_version="${{ matrix.minecraft }}" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges "${EXTRA[@]}" -Pjcm_build_jdk=25 --console=plain
       - name: Audit documented Java API declarations
         run: |
           find .gradle ~/.gradle -name '*4.0.5*.jar' -type f > native/build-api-jars.txt
@@ -237,7 +252,23 @@ jobs:
               audit(Path(loader+'/build/classes/java/main'),jars,manifest)
           PY
       - name: Verify jar contents and absence of user resource packs
-        run: python3 native/bench/verify_jar.py --version "$RELEASE_VERSION" --expect-bundled-toolchains build/*.jar
+        env:
+          BUNDLE_TOOLCHAINS: ${{ inputs.bundle-toolchains }}
+        run: |
+          set -euo pipefail
+          ARGS=(--version "$RELEASE_VERSION")
+          if [ "$BUNDLE_TOOLCHAINS" = "true" ]; then ARGS+=(--expect-bundled-toolchains); fi
+          python3 native/bench/verify_jar.py "${ARGS[@]}" build/*.jar
+      - name: Apply jar filename suffix
+        if: inputs.jar-suffix != ''
+        env:
+          SUFFIX: ${{ inputs.jar-suffix }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for f in build/*.jar; do
+            mv -- "$f" "${f%.jar}${SUFFIX}.jar"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.minecraft }}
