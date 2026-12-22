@@ -136,14 +136,12 @@ public class RVEnquiryScreen extends AnimatedScreen {
         return false;
     }
 
-#if MC_VERSION > "12101"
     @Override
     public void renderBackground(net.minecraft.client.gui.GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta) {
-        /* 1.21.2+ auto renderBackground from Screen.render would re-draw the
-           vanilla gradient over the content drawn in render(); the manual call
-           there (super.renderBackground) bypasses this override, so any
-           invocation reaching this method IS the automatic call. See
-           TitledScreen. */
+        /* Screen.render's automatic renderBackground (1.21.1 as well as
+           1.21.2+) would re-draw the vanilla gradient over the content drawn
+           in render(); the manual call there (super.renderBackground)
+           bypasses this override, so any invocation reaching this method IS
+           the automatic call. See TitledScreen. */
     }
-#endif
 }

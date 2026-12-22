@@ -2,16 +2,27 @@ package com.lx862.jcm.nativeapi;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.lx862.jcm.mapping.LoaderImpl;
 import com.lx862.jcm.mod.util.JCMLogger;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.CodeSource;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -32,6 +43,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
 
 /**
  * Compiles {@code .cpp} scripts declared in a resource pack's
@@ -119,6 +131,10 @@ public final class CppScriptCompiler {
     private static final int MAX_LOG_CHARS = 3000;
 
     private static final String INCLUDE_PREFIX = "assets/jcm/native_include/";
+    /** Bundled fallback toolchains: one GCC per platform, packaged by the
+     *  release pipeline as {@code <platform>.zip} plus a small manifest. */
+    private static final String BUNDLED_TOOLCHAIN_PREFIX = "assets/jcm/native_toolchain/";
+    private static final String BUNDLED_MANIFEST = BUNDLED_TOOLCHAIN_PREFIX + "manifest.json";
     private static final String CLANG_RAW_PROFILE = "default.profraw";
     private static final String CLANG_PROFILE_DATA = "default.profdata";
 
@@ -126,7 +142,7 @@ public final class CppScriptCompiler {
      *  changes: old cached modules must never be reused after such a change.
      *  Fixes the "same source/options/toolchain but different JCM compiler
      *  code" case in the cache key (review #8). */
-    private static final String COMPILER_IMPL_VERSION = "cpp-compiler-3";
+    private static final String COMPILER_IMPL_VERSION = "cpp-compiler-4";
 
     private static final String PLAN_FILE = "build.plan";
     private static final String KIND_FILE = "build.kind";
@@ -273,18 +289,28 @@ public final class CppScriptCompiler {
         final int major;
         /** MSVC only: environment produced by vcvars64.bat (PATH/INCLUDE/LIB…). */
         final Map<String, String> environment;
+        /** True when this is the GCC bundled with JCM (no system compiler). */
+        final boolean bundled;
 
-        Toolchain(Family family, String executable, String versionText, int major, Map<String, String> environment) {
+        Toolchain(Family family, String executable, String versionText, int major, Map<String, String> environment, boolean bundled) {
             this.family = family;
             this.executable = executable;
             this.versionText = versionText;
             this.major = major;
             this.environment = environment;
+            this.bundled = bundled;
         }
     }
 
     private static volatile boolean toolchainProbed;
     private static volatile Toolchain toolchain;
+    /** Set when the bundled GCC could not be extracted/started, or its driver
+     *  failed to launch; the notice screen keys off this. */
+    private static volatile boolean bundledCompilerFailed;
+    /** Set as soon as any resource pack declares a .cpp script (review E:
+     *  the missing-compiler notice must not appear for players who use no
+     *  C++ scripts at all). */
+    private static volatile boolean cppScriptSeen;
 
     private static Toolchain detectToolchain() {
         if (toolchainProbed) return toolchain;
@@ -328,6 +354,34 @@ public final class CppScriptCompiler {
         return !toolchainProbed;
     }
 
+    /** Record that a resource pack declared at least one .cpp script, so the
+     *  startup/join notice is only shown when it is actually relevant. */
+    public static void noteCppScriptSeen() {
+        cppScriptSeen = true;
+    }
+
+    /** True once any .cpp script declaration has been seen in this process. */
+    public static boolean hasCppScripts() {
+        return cppScriptSeen;
+    }
+
+    /** True when no usable compiler is available: neither a system compiler
+     *  nor a working bundled GCC, or the bundled GCC failed while running. */
+    public static boolean compilerUnavailable() {
+        return compilerMissing() || bundledCompilerFailed;
+    }
+
+    /** True when the bundled GCC was found in the jar but failed to extract
+     *  or launch (as opposed to simply not being usable by the host). */
+    public static boolean bundledCompilerFailed() {
+        return bundledCompilerFailed;
+    }
+
+    /** Current platform directory key used for bundled toolchains / natives. */
+    public static String platformKey() {
+        return nativeOs() + "-" + (isArm() ? "arm64" : "x64");
+    }
+
     private static Toolchain probeToolchains() {
         final List<String> candidates = new ArrayList<>();
         final String override = System.getProperty("jcm.cppCompiler");
@@ -359,6 +413,11 @@ public final class CppScriptCompiler {
                 return msvc;
             }
         }
+
+        /* No usable system compiler: fall back to the GCC bundled for this
+           platform. System compilers always win when present. */
+        final Toolchain bundled = probeBundledGcc();
+        if (bundled != null) return bundled;
         return null;
     }
 
@@ -380,7 +439,465 @@ public final class CppScriptCompiler {
             if (m.find()) major = Integer.parseInt(m.group(1));
         }
         if (family == null) return null;
-        return new Toolchain(family, exe, firstLine, major, null);
+        return new Toolchain(family, exe, firstLine, major, null, false);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Bundled GCC fallback (per-platform archive in assets/)              */
+    /* ------------------------------------------------------------------ */
+
+    private static final class BundleEntry {
+        final String archive;
+        final String compiler;
+        final String stamp;
+        final boolean required;
+
+        BundleEntry(String archive, String compiler, String stamp, boolean required) {
+            this.archive = archive;
+            this.compiler = compiler;
+            this.stamp = stamp;
+            this.required = required;
+        }
+    }
+
+    private static volatile Map<String, BundleEntry> bundleManifest;
+    private static volatile boolean bundleManifestRead;
+
+    /**
+     * Look up the bundled toolchain for this OS/arch. The manifest shipped in
+     * {@code assets/jcm/native_toolchain/manifest.json} names the archive,
+     * the g++ path inside it and a content stamp; a plain
+     * {@code <platform-key>.zip} (or {@code <os>.zip}) without a manifest is
+     * accepted as a convention fallback for source builds.
+     */
+    private static BundleEntry resolveBundleEntry(String key) {
+        final Map<String, BundleEntry> manifest = readBundleManifest();
+        if (manifest != null) {
+            final BundleEntry hit = manifest.get(key);
+            if (hit != null) return hit;
+        }
+        /* Convention fallback (source/dev builds without a manifest): try
+           <platform-key>.zip, then <os>.zip. Extraction reports a missing
+           archive gracefully because required=false. */
+        for (String candidate : new String[]{key, nativeOs()}) {
+            final String archive = candidate + ".zip";
+            if (manifest != null && !manifest.isEmpty()) {
+                /* A manifest is authoritative for the platforms it lists; do
+                   not probe unrelated archives for keys it omits. */
+                break;
+            }
+            return new BundleEntry(archive, "", "conv-" + COMPILER_IMPL_VERSION, false);
+        }
+        return null;
+    }
+
+    private static Map<String, BundleEntry> readBundleManifest() {
+        if (bundleManifestRead) return bundleManifest;
+        synchronized (CppScriptCompiler.class) {
+            if (bundleManifestRead) return bundleManifest;
+            bundleManifestRead = true;
+            try {
+                final Map<String, BundleEntry> out = new LinkedHashMap<>();
+                try (InputStream in = openAssetStream(BUNDLED_MANIFEST)) {
+                    if (in == null) {
+                        bundleManifest = null;
+                        return null;
+                    }
+                    final JsonObject root = new JsonParser().parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                    final JsonElement bundlesElement = root.get("bundles");
+                    if (bundlesElement != null && bundlesElement.isJsonObject()) {
+                        for (Map.Entry<String, JsonElement> entry : bundlesElement.getAsJsonObject().entrySet()) {
+                            if (!entry.getValue().isJsonObject()) continue;
+                            final JsonObject obj = entry.getValue().getAsJsonObject();
+                            final String archive = stringField(obj, "archive", entry.getKey() + ".zip");
+                            final String compiler = stringField(obj, "compiler", "");
+                            final String stamp = stringField(obj, "stamp", "b1");
+                            out.put(entry.getKey(), new BundleEntry(archive, compiler, sanitizeStamp(stamp), true));
+                        }
+                    }
+                }
+                bundleManifest = out.isEmpty() ? null : out;
+                if (bundleManifest != null) {
+                    JCMLogger.info("[JCM][cpp] Bundled GCC manifest: {}", bundleManifest.keySet());
+                }
+            } catch (Throwable t) {
+                JCMLogger.warn("[JCM][cpp] Could not read bundled GCC manifest: {}", t.toString());
+                bundleManifest = null;
+            }
+            return bundleManifest;
+        }
+    }
+
+    private static String stringField(JsonObject object, String key, String fallback) {
+        final JsonElement element = object.get(key);
+        if (element == null || element.isJsonNull() || !element.isJsonPrimitive()) return fallback;
+        final String value = element.getAsString();
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private static String sanitizeStamp(String stamp) {
+        final String cleaned = stamp.replaceAll("[^A-Za-z0-9_.-]", "_");
+        return cleaned.isEmpty() ? "b1" : cleaned;
+    }
+
+    /** Open a resource stream from the mod jar (or a classes directory in dev
+     *  runs) without relying on a single classloader URL scheme. */
+    private static InputStream openAssetStream(String assetPath) {
+        try {
+            final Enumeration<URL> urls = CppScriptCompiler.class.getClassLoader().getResources(assetPath);
+            while (urls != null && urls.hasMoreElements()) {
+                final URL url = urls.nextElement();
+                InputStream in = null;
+                try {
+                    if ("file".equalsIgnoreCase(url.getProtocol())) {
+                        final Path path = Paths.get(url.toURI());
+                        if (Files.isRegularFile(path)) in = Files.newInputStream(path);
+                    } else {
+                        try {
+                            final URLConnection connection = url.openConnection();
+                            connection.setUseCaches(false);
+                            in = connection.getInputStream();
+                        } catch (Throwable t) {
+                            in = openFromUrlText(url.toString(), assetPath);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (in != null) return in;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            final CodeSource cs = CppScriptCompiler.class.getProtectionDomain().getCodeSource();
+            if (cs != null && cs.getLocation() != null) {
+                final InputStream in = openAssetFromRoot(Paths.get(cs.getLocation().toURI()), assetPath);
+                if (in != null) return in;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            final String cp = System.getProperty("java.class.path", "");
+            for (String entry : cp.split(File.pathSeparator)) {
+                if (entry.isEmpty()) continue;
+                try {
+                    final Path path = Paths.get(entry);
+                    if (!Files.exists(path)) continue;
+                    final InputStream in = openAssetFromRoot(path, assetPath);
+                    if (in != null) return in;
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static InputStream openAssetFromRoot(Path root, String assetPath) {
+        try {
+            if (Files.isDirectory(root)) {
+                final Path file = root.resolve(assetPath);
+                if (Files.isRegularFile(file)) return Files.newInputStream(file);
+                return null;
+            }
+            if (!Files.isRegularFile(root)) return null;
+            final String lower = root.toString().toLowerCase(Locale.ROOT);
+            if (!lower.endsWith(".jar") && !lower.endsWith(".zip")) return null;
+            final ZipFile zip = new ZipFile(root.toFile());
+            final ZipEntry entry = zip.getEntry(assetPath);
+            if (entry == null || entry.isDirectory()) {
+                zip.close();
+                return null;
+            }
+            final InputStream in = zip.getInputStream(entry);
+            return new FilterInputStream(in) {
+                @Override
+                public void close() throws IOException {
+                    try {
+                        super.close();
+                    } finally {
+                        zip.close();
+                    }
+                }
+            };
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static InputStream openFromUrlText(String text, String assetPath) {
+        try {
+            final int bang = text.indexOf('!');
+            if (bang <= 0) return null;
+            String jarPart = text.substring(0, bang);
+            boolean stripped = true;
+            while (stripped) {
+                stripped = false;
+                for (String prefix : new String[]{"jar:", "union:", "file:", "zip:", "wsjar:"}) {
+                    if (jarPart.startsWith(prefix)) {
+                        jarPart = jarPart.substring(prefix.length());
+                        stripped = true;
+                    }
+                }
+            }
+            final Path jarPath = Paths.get(java.net.URLDecoder.decode(jarPart.replace("+", "%2B"), "UTF-8"));
+            return openAssetFromRoot(jarPath, assetPath);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Path ensureExtractedBundle(String key, BundleEntry entry) throws IOException {
+        final Path base = cacheRoot().resolve("toolchain");
+        final String stamp = sanitizeStamp(entry.stamp);
+        final Path dest = base.resolve(key + "-" + stamp);
+        final Path complete = dest.resolve(".complete");
+        if (Files.isRegularFile(complete)) return dest;
+
+        synchronized (BUNDLE_LOCK) {
+            if (Files.isRegularFile(complete)) return dest;
+            final String assetPath = entry.archive.startsWith(BUNDLED_TOOLCHAIN_PREFIX)
+                    ? entry.archive : BUNDLED_TOOLCHAIN_PREFIX + entry.archive;
+            try (InputStream raw = openAssetStream(assetPath)) {
+                if (raw == null) return null;
+                Files.createDirectories(base);
+                final Path tmp = base.resolve(key + "-" + stamp + ".tmp-" + Long.toHexString(System.nanoTime()));
+                deleteTree(tmp);
+                Files.createDirectories(tmp);
+                try {
+                    try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(raw))) {
+                        ZipEntry ze;
+                        while ((ze = zip.getNextEntry()) != null) {
+                            String name = ze.getName().replace('\\', '/');
+                            if (name.isEmpty() || name.startsWith("/") || name.startsWith("__MACOSX/")) continue;
+                            if (name.contains("..")) {
+                                final String[] parts = name.split("/");
+                                boolean unsafe = false;
+                                for (String part : parts) {
+                                    if ("..".equals(part)) {
+                                        unsafe = true;
+                                        break;
+                                    }
+                                }
+                                if (unsafe) throw new IOException("Unsafe path in bundled toolchain archive: " + name);
+                            }
+                            final Path target = tmp.resolve(name).normalize();
+                            if (!target.startsWith(tmp)) throw new IOException("Unsafe path in bundled toolchain archive: " + name);
+                            if (ze.isDirectory()) {
+                                Files.createDirectories(target);
+                            } else {
+                                Files.createDirectories(target.getParent());
+                                try (OutputStream out = Files.newOutputStream(target, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+                                    final byte[] buffer = new byte[64 * 1024];
+                                    int read;
+                                    while ((read = zip.read(buffer)) != -1) out.write(buffer, 0, read);
+                                }
+                            }
+                        }
+                    }
+                    if (!Files.isDirectory(tmp.resolve("bin")) && findCompilerInBundle(tmp, entry) == null) {
+                        throw new IOException("Archive contains no toolchain files");
+                    }
+                    applyBundlePermissions(tmp);
+                    /* Another game instance sharing this config directory may
+                       have finished extracting while we were writing; prefer
+                       its completed copy instead of replacing a directory
+                       whose binaries may already be mapped/executing. */
+                    if (Files.isRegularFile(dest.resolve(".complete"))) {
+                        deleteTree(tmp);
+                        return dest;
+                    }
+                    Files.write(tmp.resolve(".complete"), stamp.getBytes(StandardCharsets.UTF_8));
+                    if (Files.exists(dest)) {
+                        try {
+                            deleteTree(dest);
+                        } catch (IOException raced) {
+                            if (Files.isRegularFile(dest.resolve(".complete"))) {
+                                deleteTree(tmp);
+                                return dest;
+                            }
+                        }
+                    }
+                    try {
+                        Files.move(tmp, dest, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException | java.nio.file.FileAlreadyExistsException | java.nio.file.DirectoryNotEmptyException e) {
+                        if (Files.isRegularFile(dest.resolve(".complete"))) {
+                            deleteTree(tmp);
+                            return dest;
+                        }
+                        Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch (Throwable t) {
+                    try {
+                        deleteTree(tmp);
+                    } catch (Throwable ignored) {
+                    }
+                    if (t instanceof IOException io) throw io;
+                    throw new IOException(t.toString(), t);
+                }
+            }
+            pruneBundles(base, key, dest.getFileName().toString());
+            return dest;
+        }
+    }
+
+    private static final Object BUNDLE_LOCK = new Object();
+
+    private static void pruneBundles(Path base, String key, String keepName) {
+        try (Stream<Path> children = Files.list(base)) {
+            children.filter(Files::isDirectory).forEach(p -> {
+                final String name = p.getFileName().toString();
+                if (name.equals(keepName)) return;
+                if (name.startsWith(key + "-")) {
+                    try {
+                        deleteTree(p);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyBundlePermissions(Path root) {
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.filter(Files::isRegularFile).forEach(p -> {
+                final String rel = root.relativize(p).toString().replace(File.separatorChar, '/');
+                final boolean executable = rel.startsWith("bin/") || rel.startsWith("libexec/") || rel.endsWith(".sh");
+                makeAccessible(p, executable);
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void ensureExecutable(Path file) {
+        if (nativeOs().equals("windows")) return;
+        try {
+            makeAccessible(file, true);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void makeAccessible(Path file, boolean executable) {
+        try {
+            final Set<PosixFilePermission> permissions = PosixFilePermissions.fromString(
+                    executable ? "rwxr-xr-x" : "rw-r--r--");
+            Files.setPosixFilePermissions(file, permissions);
+        } catch (Throwable t) {
+            try {
+                final File f = file.toFile();
+                f.setReadable(true, false);
+                if (executable) f.setExecutable(true, false);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static Path findCompilerInBundle(Path root, BundleEntry entry) {
+        if (entry.compiler != null && !entry.compiler.isEmpty()) {
+            final Path target = root.resolve(entry.compiler.replace('\\', '/')).normalize();
+            if (target.startsWith(root) && Files.isRegularFile(target)) return target;
+            JCMLogger.warn("[JCM][cpp] Bundled compiler {} missing from extracted toolchain {}", entry.compiler, root);
+            return null;
+        }
+        final boolean windows = nativeOs().equals("windows");
+        final List<Path> found = new ArrayList<>();
+        try {
+            for (String binName : new String[]{"bin", "usr/bin"}) {
+                final Path bin = root.resolve(binName);
+                if (!Files.isDirectory(bin)) continue;
+                try (Stream<Path> list = Files.list(bin)) {
+                    list.filter(Files::isRegularFile).forEach(p -> {
+                        String name = p.getFileName().toString();
+                        if (windows) {
+                            if (!name.toLowerCase(Locale.ROOT).endsWith(".exe")) return;
+                            name = name.substring(0, name.length() - 4);
+                        }
+                        final String lower = name.toLowerCase(Locale.ROOT);
+                        if (lower.equals("g++") || lower.startsWith("g++-") || lower.endsWith("-g++") || lower.contains("-g++-")) {
+                            found.add(p);
+                        }
+                    });
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (found.isEmpty()) return null;
+        found.sort((a, b) -> {
+            final String an = a.getFileName().toString().toLowerCase(Locale.ROOT);
+            final String bn = b.getFileName().toString().toLowerCase(Locale.ROOT);
+            final boolean aExact = an.equals("g++") || an.equals("g++.exe");
+            final boolean bExact = bn.equals("g++") || bn.equals("g++.exe");
+            if (aExact != bExact) return aExact ? -1 : 1;
+            final int len = Integer.compare(an.length(), bn.length());
+            return len != 0 ? len : an.compareTo(bn);
+        });
+        return found.get(0);
+    }
+
+    private static int parseGccMajor(String output) {
+        final Matcher m = Pattern.compile("(\\d+)\\.(\\d+)").matcher(output == null ? "" : output);
+        if (m.find()) {
+            try {
+                return Integer.parseInt(m.group(1));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 99;
+    }
+
+    private static Toolchain probeBundledGcc() {
+        final String key = platformKey();
+        try {
+            final BundleEntry entry = resolveBundleEntry(key);
+            if (entry == null) {
+                JCMLogger.info("[JCM][cpp] No bundled GCC archive for {} in this jar", key);
+                return null;
+            }
+            final Path dir;
+            try {
+                dir = ensureExtractedBundle(key, entry);
+            } catch (Throwable t) {
+                bundledCompilerFailed = true;
+                JCMLogger.error("[JCM][cpp] Failed to extract bundled GCC for {}: {}", key, t.toString());
+                return null;
+            }
+            if (dir == null) {
+                if (entry.required) {
+                    bundledCompilerFailed = true;
+                    JCMLogger.error("[JCM][cpp] Bundled GCC archive {} for {} is listed in the manifest but missing from the jar", entry.archive, key);
+                } else {
+                    JCMLogger.info("[JCM][cpp] No bundled GCC archive for {} in this jar", key);
+                }
+                return null;
+            }
+            final Path compiler = findCompilerInBundle(dir, entry);
+            if (compiler == null) {
+                bundledCompilerFailed = true;
+                JCMLogger.error("[JCM][cpp] Bundled GCC for {} has no g++ executable under {}", key, dir);
+                return null;
+            }
+            ensureExecutable(compiler);
+            final ProcResult result = runQuiet(Arrays.asList(compiler.toAbsolutePath().toString(), "--version"), dir, null, PROBE_TIMEOUT_SECONDS);
+            final String lower = result.output.toLowerCase(Locale.ROOT);
+            if (result.exit != 0 || !(lower.contains("gcc") || lower.contains("g++") || lower.contains("free software foundation"))) {
+                bundledCompilerFailed = true;
+                JCMLogger.error("[JCM][cpp] Bundled GCC for {} failed to run ({}): {}", key, compiler, firstLineOf(result.output));
+                return null;
+            }
+            final int major = parseGccMajor(result.output);
+            if (major < MIN_GCC_MAJOR) {
+                bundledCompilerFailed = true;
+                JCMLogger.error("[JCM][cpp] Bundled GCC for {} is too old (need >= {}): {}", key, MIN_GCC_MAJOR, firstNonEmptyLine(result.output));
+                return null;
+            }
+            final String firstLine = firstNonEmptyLine(result.output);
+            JCMLogger.info("[JCM][cpp] Using bundled C++ compiler: {} — {}", compiler, firstLine);
+            return new Toolchain(Family.GCC, compiler.toAbsolutePath().toString(), firstLine, major, null, true);
+        } catch (Throwable t) {
+            bundledCompilerFailed = true;
+            JCMLogger.error("[JCM][cpp] Failed to probe bundled GCC for {}: {}", key, t.toString());
+            return null;
+        }
     }
 
     /** Windows fallback: locate VS's MSVC through vswhere and load vcvars' environment. */
@@ -432,7 +949,7 @@ public final class CppScriptCompiler {
                     break;
                 }
             }
-            return new Toolchain(Family.MSVC, clPath, version.isEmpty() ? "cl.exe" : version, 99, env);
+            return new Toolchain(Family.MSVC, clPath, version.isEmpty() ? "cl.exe" : version, 99, env, false);
         } catch (Throwable t) {
             JCMLogger.warn("[JCM][cpp] Could not probe MSVC: {}", t.toString());
             return null;
@@ -635,6 +1152,7 @@ public final class CppScriptCompiler {
     }
 
     private static void deleteTree(Path path) throws IOException {
+        if (!Files.exists(path)) return;
         try (Stream<Path> walk = Files.walk(path)) {
             walk.sorted(Collections.reverseOrder()).forEach(p -> {
                 try {
@@ -654,6 +1172,7 @@ public final class CppScriptCompiler {
      * or null when it could not be built (reason already logged).
      */
     public static Path compile(String scriptId, String resourcePath, byte[] source, Options options) {
+        cppScriptSeen = true;
         if (source == null || source.length == 0) {
             JCMLogger.warn("[JCM][cpp] C++ script {}:{} is empty — nothing to compile", scriptId, resourcePath);
             return null;
@@ -671,11 +1190,12 @@ public final class CppScriptCompiler {
         }
         if (tc == null) {
             JCMLogger.error("[JCM][cpp] Cannot compile {} ({}): no usable C++ compiler found "
-                            + "(need GCC >= {} / Clang >= {} on PATH, or MSVC on Windows)",
+                            + "(need GCC >= {} / Clang >= {} on PATH, MSVC on Windows, or a working bundled GCC)",
                     scriptId, resourcePath, MIN_GCC_MAJOR, MIN_CLANG_MAJOR);
             return null;
         }
 
+        if (tc.bundled) ensureExecutable(Paths.get(tc.executable));
         final boolean cpuProbe = opt.nativeOptimization() && tc.family != Family.MSVC;
         final String cpuSignature = cpuProbe ? cpuSignature(tc) : "generic";
         final String key = buildKey(tc, opt, includeStamp, cpuSignature, resourcePath, source);
@@ -773,6 +1293,25 @@ public final class CppScriptCompiler {
                 }
 
                 final ProcResult result = runQuiet(command, buildDir, env, COMPILE_TIMEOUT_SECONDS, logFile);
+                if (firstFailure == null && result.exit != 0) firstFailure = truncate(result.output);
+                if (result.exit == -1 && tc.bundled) {
+                    final String outLower = result.output.toLowerCase(Locale.ROOT);
+                    final boolean launchFailure = outLower.contains("cannot run program")
+                            || outLower.contains("permission denied")
+                            || outLower.contains("exec format error")
+                            || outLower.contains("no such file or directory")
+                            || outLower.contains("error=13") || outLower.contains("error=8") || outLower.contains("error=2");
+                    if (launchFailure) {
+                        bundledCompilerFailed = true;
+                        JCMLogger.error("[JCM][cpp] Bundled GCC could not be launched — {}: {}", scriptId, firstLineOf(result.output));
+                        break;
+                    }
+                }
+                if (result.exit != 0 && tc.bundled && looksLikeBrokenBundledToolchain(result.output)) {
+                    bundledCompilerFailed = true;
+                    JCMLogger.error("[JCM][cpp] Bundled GCC failed to execute its toolchain components — {}: {}", scriptId, firstLineOf(result.output));
+                    break;
+                }
                 final boolean produced = Files.isRegularFile(module) && result.exit == 0;
                 if (produced) {
                     Files.write(kindFile, plan.pgoMode().getBytes(StandardCharsets.UTF_8));
@@ -808,6 +1347,30 @@ public final class CppScriptCompiler {
             JCMLogger.error("[JCM][cpp] {} failed to compile: {}", scriptId, t.toString());
             return null;
         }
+    }
+
+    /** Driver-level failures that mean the bundled toolchain itself cannot
+     *  run (missing cc1plus/as/ld, wrong architecture, missing shared
+     *  library), as opposed to an error in the user's C++ source. */
+    private static boolean looksLikeBrokenBundledToolchain(String output) {
+        if (output == null) return false;
+        final String lower = output.toLowerCase(Locale.ROOT);
+        if (lower.contains("cannot execute") || lower.contains("failed to execute")
+                || lower.contains("error trying to exec") || lower.contains("execvp")
+                || lower.contains("error while loading shared libraries")
+                || lower.contains("cannot open shared object file")
+                || lower.contains("bad cpu type") || lower.contains("exec format")) {
+            return true;
+        }
+        if (lower.contains("cannot find -l") || lower.contains("cannot find crt") || lower.contains("cannot find -lgcc")) {
+            return true;
+        }
+        if (lower.contains("no such file or directory") || lower.contains("not found")) {
+            return lower.contains("cc1plus") || lower.contains("collect2") || lower.contains("ld.exe")
+                    || lower.contains("g++.exe") || lower.contains("libstdc++") || lower.contains("libgcc")
+                    || lower.contains("cannot run program");
+        }
+        return false;
     }
 
     private static List<String> gccCommand(Toolchain tc, Options opt, String pgoMode, boolean lto, boolean march,

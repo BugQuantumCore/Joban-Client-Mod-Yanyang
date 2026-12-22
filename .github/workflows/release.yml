@@ -164,8 +164,29 @@ jobs:
           path: dist/
           retention-days: 1
           if-no-files-found: error
+  toolchains:
+    # Downloads, verifies and normalises the per-platform GCC archives pinned
+    # in gradle/bundled-gcc.json. Build jobs bundle them into the jars as a
+    # fallback when the player has no usable system C++ compiler.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare bundled GCC toolchains
+        run: python3 scripts/prepare_toolchains.py --out build/bundled_toolchains
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundled-toolchains
+          path: build/bundled_toolchains/
+          retention-days: 1
+          if-no-files-found: error
   build:
-    needs: natives
+    needs: [natives, toolchains]
     strategy:
       fail-fast: false
       matrix:
@@ -191,6 +212,10 @@ jobs:
           pattern: native-*
           path: native-dist
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundled-toolchains
+          path: bundled-toolchains
       - name: Download pinned MTR with its matching TSC
         env:
           MC: ${{ matrix.minecraft }}
@@ -221,7 +246,7 @@ jobs:
               sleep 30
             done
           }
-          try ./gradlew ":$LOADER:build" -Pminecraft_version="$MC" -Ptarget_loader="$LOADER" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges --console=plain --max-workers=2
+          try ./gradlew ":$LOADER:build" -Pminecraft_version="$MC" -Ptarget_loader="$LOADER" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges -Pbundled_toolchain_dir=bundled-toolchains --console=plain --max-workers=2
       - name: Audit documented Java API declarations
         # The audited script-facing types all live in the loader-neutral shared
         # sources, so the NeoForge legs (which consume the pinned MTR jar
@@ -240,7 +265,7 @@ jobs:
           audit(Path('neoforge/build/classes/java/main'), jars, manifest)
           PY
       - name: Verify jar contents and absence of user resource packs
-        run: python3 native/bench/verify_jar.py --version "$RELEASE_VERSION" build/*.jar
+        run: python3 native/bench/verify_jar.py --version "$RELEASE_VERSION" --expect-bundled-toolchains build/*.jar
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.minecraft }}-${{ matrix.loader }}

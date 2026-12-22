@@ -837,6 +837,7 @@ public final class NativeScriptManager {
         if (declared.isJsonPrimitive()) {
             final String value = declared.getAsString();
             if (CppScriptCompiler.isCppSource(value)) {
+                CppScriptCompiler.noteCppScriptSeen();
                 return value;
             }
             final String extPlatform = platformOfExtension(value);
@@ -866,6 +867,7 @@ public final class NativeScriptManager {
             }
             final String value = hit.getAsString();
             if (CppScriptCompiler.isCppSource(value)) {
+                CppScriptCompiler.noteCppScriptSeen();
                 return value;
             }
             if (platformOfExtension(value) != null) {
@@ -901,6 +903,7 @@ public final class NativeScriptManager {
         if (CppScriptCompiler.isCppSource(declared)) {
             /* Direct C++ source — never expanded into a natives/{platform}
                library stem; the caller compiles it instead. */
+            CppScriptCompiler.noteCppScriptSeen();
             return declared;
         }
         final String lower = declared.toLowerCase();

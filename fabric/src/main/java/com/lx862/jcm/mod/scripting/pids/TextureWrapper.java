@@ -146,9 +146,14 @@ public class TextureWrapper extends PIDSDrawCall<TextureWrapper> {
         MainRenderer.scheduleRender(this.textureId, false, this.renderType, (poseStack, vertexConsumer, offset) -> {
             storedMatrixTransformations.transform(poseStack, offset);
             try {
+                /* Vertex order rotated by one from the 4.0 (bottom-left,
+                   bottom-right, top-right, top-left) call so MTR 4.1's
+                   V1=(u1,v1) V2=(u1,v2) V3=(u2,v2) V4=(u2,v1) assignment
+                   lands on the same corners instead of transposing the UVs
+                   (review B). */
                 org.mtr.client.IDrawing.drawTexture(poseStack, vertexConsumer,
-                        0, (float)this.h, 0, (float)this.w, (float)this.h, 0,
-                        (float)this.w, 0, 0, 0, 0, 0,
+                        0, 0, 0, 0, (float)this.h, 0,
+                        (float)this.w, (float)this.h, 0, (float)this.w, 0, 0,
                         this.u1, this.v1, this.u2, this.v2,
                         facing, this.color, this.naturalLight ? light : MAX_RENDER_LIGHT);
             } finally {

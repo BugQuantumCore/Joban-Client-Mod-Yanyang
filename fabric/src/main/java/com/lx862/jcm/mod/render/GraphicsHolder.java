@@ -289,7 +289,18 @@ public final class GraphicsHolder {
 
         public void drawTextureInWorld(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float u1, float v1, float u2, float v2, Direction direction, int color, int light) {
                 if (vertexConsumer != null) {
-                        IDrawing.drawTexture(poseStack, vertexConsumer, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, u1, v1, u2, v2, direction, color, light);
+                        /* MTR 4.1's IDrawing.drawTexture assigns UVs as
+                           V1=(u1,v1) V2=(u1,v2) V3=(u2,v2) V4=(u2,v1),
+                           while the 4.0-era GraphicsHolder contract this shim
+                           preserves was V1=(u1,v2) V2=(u2,v2) V3=(u2,v1)
+                           V4=(u1,v1). Rotating the vertex order by one keeps
+                           the same winding and maps each corner to the same
+                           UV as before; passing them straight through
+                           transposed u/v and rotated every world texture by
+                           90 degrees (review B). */
+                        IDrawing.drawTexture(poseStack, vertexConsumer,
+                                x4, y4, z4, x1, y1, z1, x2, y2, z2, x3, y3, z3,
+                                u1, v1, u2, v2, direction, color, light);
                 }
         }
 

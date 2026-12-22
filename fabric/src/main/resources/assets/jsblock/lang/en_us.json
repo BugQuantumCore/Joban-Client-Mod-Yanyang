@@ -358,6 +358,6 @@
 	"itemGroup.mtr.pids": "Joban Client Mod Blocks - PIDS",
 	"gui.jsblock.config.listview.title.compiler_mode": "Compiler Mode (compile JavaScript to bytecode on startup / reload)",
 	"notice.jsblock.no_cpp_compiler.title": "No C++ Compiler Found",
-	"notice.jsblock.no_cpp_compiler.message": "JCM could not find a usable C++ compiler (GCC, Clang or MSVC).|Direct .cpp scripts in resource packs cannot be compiled or run.|Install GCC 8+ or Clang 8+ (or Visual Studio with the C++ tools on Windows), then restart the game.",
+	"notice.jsblock.no_cpp_compiler.message": "JCM could not find a usable C++ compiler, and its bundled GCC could not be started.|Direct .cpp scripts in resource packs cannot be compiled or run.|Install GCC 8+ or Clang 8+ (or Visual Studio with the C++ tools on Windows), then restart the game.",
 	"notice.jsblock.no_cpp_compiler.button": "OK"
 }

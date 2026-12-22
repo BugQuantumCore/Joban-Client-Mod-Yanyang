@@ -8,6 +8,10 @@ import com.lx862.jcm.mod.render.RenderHelper;
 import com.lx862.jcm.mod.util.TextUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * One-shot "no C++ compiler" notice shown after startup, in the same style
@@ -48,15 +52,21 @@ public class NoCppCompilerScreen extends TitledScreen implements RenderHelper, G
     @Override
     public void drawBackground(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float tickDelta) {
         super.drawBackground(graphicsHolder, mouseX, mouseY, tickDelta);
+        /* Wrap long lines to the screen width at the normal font size instead
+           of shrinking them with scaleToFit: shrunk text turned unreadable
+           and differed in sharpness from the widgets (review D). */
+        final int maxWidth = Math.max(80, width - 40);
+        final List<FormattedCharSequence> wrapped = new ArrayList<>();
+        for (String line : lines) {
+            wrapped.addAll(GraphicsHolder.wrapLines(TextUtil.literal(line), maxWidth));
+        }
+        final int step = lineHeight + 2;
         graphicsHolder.push();
         graphicsHolder.translate(width / 2.0, height / 2.0, 0);
-        graphicsHolder.translate(0, -(lines.length * lineHeight) / 2.0, 0);
-        for (int i = 0; i < lines.length; i++) {
-            final MutableComponent text = TextUtil.literal(lines[i]);
-            graphicsHolder.push();
-            RenderHelper.scaleToFit(graphicsHolder, GraphicsHolder.getTextWidth(text), width - 40, true);
-            RenderHelper.drawCenteredText(graphicsHolder, text, 0, i * (lineHeight + 2), ARGB_WHITE);
-            graphicsHolder.pop();
+        graphicsHolder.translate(0, -(wrapped.size() * step) / 2.0, 0);
+        for (int i = 0; i < wrapped.size(); i++) {
+            final FormattedCharSequence text = wrapped.get(i);
+            graphicsHolder.drawText(text, -(GraphicsHolder.getTextWidth(text) / 2), i * step, ARGB_WHITE, false, MAX_RENDER_LIGHT);
         }
         graphicsHolder.pop();
     }

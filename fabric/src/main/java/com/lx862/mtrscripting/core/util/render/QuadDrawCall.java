@@ -153,12 +153,17 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
             try {
                 poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-180));
 
+                /* MTR 4.1's IDrawing.drawTexture maps V1=(u1,v1)
+                   V2=(u1,v2) V3=(u2,v2) V4=(u2,v1); the 4.0 method this
+                   migrated from mapped the vertices to (u1,v2)..(u1,v1), so
+                   starting the cyclic vertex order at corner 1 keeps the
+                   original UV orientation (review B). */
                 org.mtr.client.IDrawing.drawTexture(
                         poseStack, vertexConsumer,
+                        quadDefinition.x1, quadDefinition.y1, quadDefinition.z1,
                         quadDefinition.x2, quadDefinition.y2, quadDefinition.z2,
                         quadDefinition.x3, quadDefinition.y3, quadDefinition.z3,
                         quadDefinition.x4, quadDefinition.y4, quadDefinition.z4,
-                        quadDefinition.x1, quadDefinition.y1, quadDefinition.z1,
                         u1, v1, u2, v2,
                         direction,
                         color,

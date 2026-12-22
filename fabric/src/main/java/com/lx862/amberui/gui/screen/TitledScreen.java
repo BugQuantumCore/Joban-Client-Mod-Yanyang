@@ -28,19 +28,18 @@ public abstract class TitledScreen extends AnimatedScreen {
         super.renderBackground(graphicsHolder.getGuiGraphics(), mouseX, mouseY, tickDelta);
     }
 
-#if MC_VERSION > "12101"
     @Override
     public void renderBackground(net.minecraft.client.gui.GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta) {
-        /* 1.21.2+ Screen.render auto-invokes renderBackground BEFORE the
-           renderables — i.e. AFTER this class has already drawn the background
-           (manually, before the title) through super.renderBackground. The
-           automatic second pass would slap the vanilla gradient/blur on top of
-           the title and subtitle. Suppress it: the manual pass in
-           drawBackground calls super.renderBackground directly and therefore
+        /* Screen.render auto-invokes renderBackground AFTER this class has
+           already drawn the background (and the body text) manually through
+           super.renderBackground in drawBackground(). That applies on 1.21.1
+           as well as 1.21.2+, so this override must not be gated by a version
+           check: without it the second blur/gradient pass painted over the
+           title and body and left only the widgets sharp (review D). The
+           manual pass calls super.renderBackground directly and therefore
            bypasses this override, so any invocation reaching this method IS
-           the automatic call. On 1.21.1 this override compiles away. */
+           the automatic call — suppress it. */
     }
-#endif
 
     private void drawTitle(GraphicsHolder graphicsHolder) {
         int titleHeight = (RenderHelper.lineHeight * TITLE_SCALE);

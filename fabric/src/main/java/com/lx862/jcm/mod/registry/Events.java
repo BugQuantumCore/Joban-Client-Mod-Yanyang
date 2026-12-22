@@ -61,7 +61,10 @@ public class Events {
             @Override
             public boolean showStartupScreen(String title, String[] lines, String button) {
                 if (Minecraft.getInstance().getOverlay() != null) return false; /* still loading */
-                if (Minecraft.getInstance().player != null) return true; /* chat hint covers it */
+                /* The chat hint covers a missing system compiler after join,
+                   but a bundled-GCC failure must surface the notice page even
+                   if it happens once the player is already in a world. */
+                if (Minecraft.getInstance().player != null && !com.lx862.jcm.nativeapi.CppScriptCompiler.bundledCompilerFailed()) return true;
                 Minecraft.getInstance().setScreen(
                         new com.lx862.mtrscripting.mod.gui.screen.NoCppCompilerScreen(title, lines, button));
                 return true;

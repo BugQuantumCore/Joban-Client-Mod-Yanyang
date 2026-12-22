@@ -46,7 +46,23 @@ public class MTRClassShutter {
             ClassRule.parse("jdk.*"),
             // Scripting Core
             ClassRule.parse("com.lx862.mtrscripting.core.util.*"),
-            ClassRule.parse("com.lx862.mtrscripting.core.integration.*")
+            ClassRule.parse("com.lx862.mtrscripting.core.integration.*"),
+            /* Vanilla Minecraft value types returned by script-facing helpers
+               (e.g. Resources.id() returns ResourceLocation in the 1.21 port,
+               toBlockPos() returns BlockPos, Component/Text wrappers). Rhino
+               class-checks wrapped return values during parsing, so without
+               these rules any script calling include(Resources.id(...)) fails
+               with "Access to Java class ... is prohibited" (review A). Only
+               immutable/value classes are listed — never the whole
+               net.minecraft package. */
+            ClassRule.parse("net.minecraft.resources.ResourceLocation"),
+            ClassRule.parse("net.minecraft.core.BlockPos"),
+            ClassRule.parse("net.minecraft.core.Vec3i"),
+            ClassRule.parse("net.minecraft.core.Direction"),
+            ClassRule.parse("net.minecraft.network.chat.Component"),
+            ClassRule.parse("net.minecraft.network.chat.MutableComponent"),
+            ClassRule.parse("net.minecraft.world.phys.Vec3"),
+            ClassRule.parse("net.minecraft.world.phys.AABB")
         );
         denyClass(
             ClassRule.parse("java.lang.invoke.*"),

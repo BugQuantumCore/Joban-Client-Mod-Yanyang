@@ -76,7 +76,12 @@ public final class CppCompilerNotice {
                 }
             }
         }
-        if (!CppScriptCompiler.compilerMissing()) return;
+        /* Only notify when a .cpp script actually exists (review E); no
+           C++ scripts means the compiler is irrelevant. Both "no system
+           compiler and no bundled GCC" and "bundled GCC failed to extract or
+           launch" count as unavailable. */
+        if (!CppScriptCompiler.hasCppScripts()) return;
+        if (!CppScriptCompiler.compilerUnavailable()) return;
         final Notifier sink = notifier;
         if (sink == null) return;
         ticksSinceStart++;
@@ -84,7 +89,7 @@ public final class CppCompilerNotice {
             final String[] lines = text(KEY_MESSAGE).split("\\|");
             if (sink.showStartupScreen(text(KEY_TITLE), lines, text(KEY_BUTTON))) {
                 startupShown = true;
-                JCMLogger.warn("[JCM][cpp] No C++ compiler found on this system — direct .cpp scripts cannot be compiled");
+                JCMLogger.warn("[JCM][cpp] No usable C++ compiler (system or bundled GCC) — direct .cpp scripts cannot be compiled");
             }
         }
         if (joinPending && !chatSent) {

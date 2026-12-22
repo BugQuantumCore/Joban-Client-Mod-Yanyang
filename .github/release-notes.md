@@ -1,11 +1,13 @@
-JCM Yanyang **2.3.1-1.0.11**：修复 1.21.1 NeoForge 下 MTR 覆盖 JCM 事件回调导致脚本管线不运行（`pids_1a` 不可用、vehicle 等脚本全部不显示），以及矮屏蔽门、关门指示器、信号灯等渲染错位。mtr4.0.x 线仅版本号对齐。
+JCM Yanyang **2.3.1-1.0.12**：修复 MTR 4.1 线类白名单拒绝 `ResourceLocation` 导致 `pids_1a` 与车辆脚本全部失效、世界贴图旋转 90°、APG 矮屏蔽门显示灰色方块、1.21.1 提示页文字模糊；新增 Windows / Linux / macOS 内置 GCC 编译器回退，并修正无 `.cpp` 脚本时误弹提示的问题。
 
-## 本次修复（简略）
+## 本次修改（简略）
 
-- **NeoForge 事件覆盖**：JCM 改用自有事件桥（Fabric API / NeoForge 事件总线），不再写入 MTR 的单槽位 `EventRegistryClient/Server`；脚本重载管线、脚本维护、C++ 编译挂载、无编译器提示与服务端门方向/PSD 事件恢复
-- **APG DRL 矮屏蔽门**：补回门开合 tick、增加视锥剔除、移除错贴图 45° 底裙板、关门指示灯回到原高度、补齐 `noOcclusion` 等方块属性
-- **贴图半格错位**：蝴蝶灯（关门指示器）、静态信号灯、八达通查阅机、发车计时器、KCR 站名牌去除 MTR 4.1 预居中后的重复平移
-- **mtr4.0.x**：无代码变更，仅版本对齐
+- **脚本解析（mtr4.1.x）**：脚本类白名单放行 `ResourceLocation` 等 MC 值类型，`Resources.id(...)` 不再解析失败
+- **贴图旋转（mtr4.1.x）**：按 MTR 4.1 的 UV 约定修正 `drawTextureInWorld`、脚本贴图与四边形绘制，PIDS/蝴蝶灯/脚本贴图不再旋转 90°
+- **APG 矮屏蔽门（mtr4.1.x）**：`apg_door_drl` 改为实体渲染形态 + 空模型，门板/贴图不再被 `cube_all` 方块遮挡
+- **1.21.1 界面文字**：`TitledScreen` 等界面抑制自动二次 `renderBackground`，提示页正文改为自动换行不再缩小模糊
+- **内置 GCC 回退**：系统编译器仍优先；未找到系统编译器时自动解压并调用 jar 内 Windows / Linux / macOS 的 GCC（首次解压设置可执行权限），内置 GCC 解压或启动失败时显示提示页并在加入游戏后聊天提示
+- **提示条件**：仅在资源包实际声明 `.cpp` 脚本时提示编译器缺失
 
 详细改动、原因与验证记录见 [CHANGELOG](https://github.com/BugQuantumCore/Joban-Client-Mod-Yanyang/blob/port/mtr-4.1.0/CHANGELOG.md)。
 
