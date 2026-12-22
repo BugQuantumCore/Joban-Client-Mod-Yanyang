@@ -120,14 +120,13 @@ jobs:
             release-mtr41/*.jar
             release-mtr40/*.jar
             release-sdk/*.zip
-      - uses: softprops/action-gh-release@v2
+      # Variant builds only add jar assets to the existing release; they must
+      # not replace the release object/body or remove the existing SDK zips.
+      - name: Upload variant jars to the existing release
         if: inputs.variant-suffix != ''
-        with:
-          tag_name: v${{ inputs.publish-tag }}
-          target_commitish: ${{ inputs.target-commitish }}
-          name: JCM v${{ inputs.publish-tag }}
-          body_path: .github/release-notes.md
-          fail_on_unmatched_files: true
-          files: |
-            release-mtr41/*.jar
-            release-mtr40/*.jar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.publish-tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "v$TAG" release-mtr41/*.jar release-mtr40/*.jar --repo "$GITHUB_REPOSITORY" --clobber
