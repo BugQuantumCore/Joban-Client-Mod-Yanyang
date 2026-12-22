@@ -50,7 +50,8 @@ public class Events {
             public boolean showStartupScreen(String title, String[] lines, String button) {
                 /* Still loading, or already in a world (the chat hint covers
                    that case): do not steal the screen. */
-                if (MinecraftClient.getInstance().getPlayerMapped() != null) return true;
+                if (MinecraftClient.getInstance().getPlayerMapped() != null
+                        && !com.lx862.jcm.nativeapi.CppScriptCompiler.bundledCompilerFailed()) return true;
                 MinecraftClient.getInstance().openScreen(new Screen(
                         new com.lx862.mtrscripting.mod.gui.screen.NoCppCompilerScreen(title, lines, button)));
                 return true;

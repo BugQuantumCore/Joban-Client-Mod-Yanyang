@@ -1,5 +1,13 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.12-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.12）
+
+- **【新功能 / 内置 GCC 编译器回退（Windows / Linux / macOS）】**：与 mtr4.1.x 线共享的 `CppScriptCompiler` 更新：保留系统编译器优先检测（`-Djcm.cppCompiler` → `g++` → `clang++` → Windows MSVC），仅在未检测到可用系统编译器时自动解压并使用 jar 内当前平台内置的 GCC（`assets/jcm/native_toolchain/<platform>.zip` + `manifest.json`，解压至 `<config>/jcm/native_cpp/toolchain/`，Unix 设置可执行权限、清理旧版本）。归档由 `scripts/prepare_toolchains.py` 按 `gradle/bundled-gcc.json` 固定 URL + SHA-256 生成（Windows x64 / Linux x64 / macOS x64+arm64），`Release Build` 与 `Complete Build` 经 `-Pbundled_toolchain_dir=` 打入 jar；未提供该属性的本地构建维持仅系统编译器行为。
+- **【修复 / 内置编译器失败处理与提示触发条件（review E）】**：内置包缺失、解压失败、无法启动或工具链组件缺失时记录日志并触发提示页（`NoCppCompilerScreen`），提示页与聊天提示仅在资源包实际声明了 `.cpp` 脚本时出现；无 `.cpp` 脚本的玩家不再被提示；提示文案更新为系统编译器与内置 GCC 均不可用。
+- **【修复 / 脚本类白名单放行 MC 值类型（review A 相关）】**：与 mtr4.1.x 线同步，`MTRClassShutter` 默认放行 `ResourceLocation`、`BlockPos`、`Vec3i`、`Direction`、`Component`、`MutableComponent`、`Vec3`、`AABB` 等脚本包装返回值会用到的不可变类型（本线 4.0 的 `Resources.id` 返回 `Identifier` 不受影响，属预防性同步）。
+- **【mtr4.1.x 专属修复】**：review A 的解析失败、B 的世界贴图 UV 转置（PIDS 动态贴图/蝴蝶灯/脚本贴图 90° 旋转）、C 的 APG 矮屏蔽门被 `cube_all` 方块模型遮挡、D 的 1.21.1 `TitledScreen` 二次 `renderBackground` 导致文字模糊，均只存在于 MTR 4.1 移植线，详见 1.0.12-mtr4.1.x 条目；本线（1.17.1–1.20.4）沿用 4.0 的 `Identifier` 与 `drawTextureInWorld` 约定，无对应渲染问题。
+- **【验证】**：`build`（6 个 MC 版本 × fabric / forge）编译通过；内置 GCC 提取/权限/探测/失败/提示逻辑与 mtr4.1.x 线相同，使用同一套 harness 验证。
+
 ## 2.3.1-1.0.11-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.11）
 
 - **本系列（mtr4.0.x / MTR 4.0.5 / 1.17.1–1.20.4）无代码变更**，仅版本号对齐重新构建。本次修复全部属于 MTR 4.1 移植线（mtr4.1.x）：NeoForge 事件回调被 MTR 单槽位覆盖、MTR 4.1 预居中与 4.0 平移叠加造成的半格错位、APG DRL 矮屏蔽门 tick/裙板/指示灯/方块属性问题；详见 1.0.11-mtr4.1.x 条目。

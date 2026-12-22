@@ -198,6 +198,21 @@ configure(subprojects.findAll {it.name != 'rhino'}) {
                         into "assets/jcm/native_include"
                 }
 
+                // Bundled fallback GCC toolchains (one zip per desktop platform
+                // plus manifest.json), produced by scripts/prepare_toolchains.py.
+                // Optional so a plain source build stays small; release/complete
+                // builds pass -Pbundled_toolchain_dir=....
+                if (rootProject.hasProperty("bundled_toolchain_dir")) {
+                        def bundledToolchains = rootProject.file(rootProject.property("bundled_toolchain_dir"))
+                        if (!bundledToolchains.exists()) {
+                                throw new GradleException("bundled_toolchain_dir not found: ${bundledToolchains}")
+                        }
+                        from(bundledToolchains) {
+                                include "*.zip", "manifest.json"
+                                into "assets/jcm/native_toolchain"
+                        }
+                }
+
                 filesMatching('META-INF/mods.toml') {
                         expand (
                                 "minecraft_version": minecraft_version,

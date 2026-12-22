@@ -154,8 +154,29 @@ jobs:
           path: dist/
           retention-days: 1
           if-no-files-found: error
+  toolchains:
+    # Downloads, verifies and normalises the per-platform GCC archives pinned
+    # in gradle/bundled-gcc.json. Build jobs bundle them into the jars as a
+    # fallback when the player has no usable system C++ compiler.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare bundled GCC toolchains
+        run: python3 scripts/prepare_toolchains.py --out build/bundled_toolchains
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundled-toolchains
+          path: build/bundled_toolchains/
+          retention-days: 1
+          if-no-files-found: error
   build:
-    needs: natives
+    needs: [natives, toolchains]
     strategy:
       fail-fast: false
       matrix:
@@ -181,6 +202,10 @@ jobs:
           pattern: native-*
           path: native-dist
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundled-toolchains
+          path: bundled-toolchains
       - name: Build both loaders with all eight native bridges
         run: |
           chmod +x ./gradlew
@@ -197,7 +222,7 @@ jobs:
           try ./gradlew setupFiles -Pminecraft_version="${{ matrix.minecraft }}" --console=plain
           # Yanyang: build the jars with a JDK 25 toolchain (daemon stays on
           # Java 21 — Gradle 8.14 / ForgeGradle 6; see build.gradle).
-          try ./gradlew build -Pminecraft_version="${{ matrix.minecraft }}" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges -Pjcm_build_jdk=25 --console=plain
+          try ./gradlew build -Pminecraft_version="${{ matrix.minecraft }}" -Pmod_version="$RELEASE_VERSION" -Pnative_bridge_dir=native-dist/bridges -Pbundled_toolchain_dir=bundled-toolchains -Pjcm_build_jdk=25 --console=plain
       - name: Audit documented Java API declarations
         run: |
           find .gradle ~/.gradle -name '*4.0.5*.jar' -type f > native/build-api-jars.txt
@@ -212,7 +237,7 @@ jobs:
               audit(Path(loader+'/build/classes/java/main'),jars,manifest)
           PY
       - name: Verify jar contents and absence of user resource packs
-        run: python3 native/bench/verify_jar.py --version "$RELEASE_VERSION" build/*.jar
+        run: python3 native/bench/verify_jar.py --version "$RELEASE_VERSION" --expect-bundled-toolchains build/*.jar
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.minecraft }}

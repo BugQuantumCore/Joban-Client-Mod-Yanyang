@@ -81,9 +81,23 @@ interpreted mode).
 }]
 ```
 
-- Compiler order: GCC (`g++`), then Clang (`clang++`); on Windows MSVC (found
-  through `vswhere` + `vcvars`) when neither is present or the one found is
-  older than C++17 (GCC < 8 / Clang < 8). The compiler must be on `PATH`.
+- Compiler order: system GCC (`g++`), then Clang (`clang++`); on Windows MSVC
+  (found through `vswhere` + `vcvars`) when neither is present or the one
+  found is older than C++17 (GCC < 8 / Clang < 8). System compilers are
+  always preferred and must be on `PATH`.
+- Bundled GCC fallback: release jars also carry a prebuilt GCC per desktop
+  platform under `assets/jcm/native_toolchain/` (Windows x64, Linux x64 and
+  macOS x64/arm64, pinned in `gradle/bundled-gcc.json` and repackaged by
+  `scripts/prepare_toolchains.py`). When no usable system compiler is found,
+  JCM extracts the archive for the current OS/arch into
+  `<config>/jcm/native_cpp/toolchain/`, applies executable permissions on
+  Unix and runs it automatically (the extracted toolchain occupies several
+  hundred MB under `<config>`). A plain `<platform-key>.zip` archive
+  without a manifest is accepted for local builds. If the bundled GCC cannot
+  be extracted or launched, the startup notice screen (and chat hint after
+  joining) is shown — but only when a resource pack actually declares a
+  `.cpp` script. A plain source build without `-Pbundled_toolchain_dir=...`
+  has no bundled archive and simply keeps the system-compiler behaviour.
 - `compilerOptimization`: `O0` / `O1` / `O2` / `O3` / `Os`, default `O2`.
   On MSVC: `O0/O1 -> /Od`, `O2/O3 -> /O2`, `Os -> /O1`.
 - Default codegen: `-march=native`, PGO and LTO on GCC/Clang; `/GL /LTCG` and
