@@ -27,6 +27,11 @@ on:
         type: string
         required: false
         description: Commit the release tag points at (defaults to this branch's head)
+      variant-suffix:
+        type: string
+        required: false
+        default: ''
+        description: Optional jar filename suffix of a variant build (e.g. -no-compiler); uploads jars only to the existing release and skips SDK assets
 permissions:
   contents: write
   actions: read
@@ -54,6 +59,7 @@ jobs:
           path: release-mtr40
           merge-multiple: true
       - name: Download both native SDKs
+        if: inputs.variant-suffix == ''
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.port-run-id }}
@@ -62,6 +68,7 @@ jobs:
           path: release-sdk
           merge-multiple: true
       - name: Download the mtr4.0.x native SDK
+        if: inputs.variant-suffix == ''
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.main-run-id }}
@@ -72,25 +79,37 @@ jobs:
       - name: Verify the sixteen jars and both SDKs
         env:
           TAG: ${{ inputs.publish-tag }}
+          VARIANT_SUFFIX: ${{ inputs.variant-suffix }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import os, re, sys
           ver = os.environ["TAG"]
-          pat41 = re.compile(r"^JCM-Yanyang-(fabric|neoforge)-" + re.escape(ver) + r"-mtr4\.1\.x\+1\.21\.[14]\.jar$")
-          pat40 = re.compile(r"^JCM-Yanyang-(fabric|forge)-" + re.escape(ver) + r"-mtr4\.0\.x\+1\.(17\.1|18\.2|19\.2|19\.4|20\.1|20\.4)\.jar$")
+          suffix = os.environ.get("VARIANT_SUFFIX", "")
           j41 = sorted(os.listdir("release-mtr41"))
           j40 = sorted(os.listdir("release-mtr40"))
-          sdks = sorted(os.listdir("release-sdk"))
-          assert len(j41) == 4 and all(pat41.match(n) for n in j41), j41
-          assert len(j40) == 12 and all(pat40.match(n) for n in j40), j40
-          expected_sdks = sorted(["jcm-native-sdk-" + ver + "-mtr4.0.x.zip", "jcm-native-sdk-" + ver + "-mtr4.1.x.zip"])
-          assert sdks == expected_sdks, (sdks, expected_sdks)
-          print("verified 4 mtr4.1.x jars + 12 mtr4.0.x jars + 2 SDK zips:")
-          for n in j41 + j40 + sdks:
-              print("  ", n)
+          if suffix:
+              pat41 = re.compile(r"^JCM-Yanyang-(fabric|neoforge)-" + re.escape(ver) + r"-mtr4\.1\.x\+1\.21\.[14]" + re.escape(suffix) + r"\.jar$")
+              pat40 = re.compile(r"^JCM-Yanyang-(fabric|forge)-" + re.escape(ver) + r"-mtr4\.0\.x\+1\.(17\.1|18\.2|19\.2|19\.4|20\.1|20\.4)" + re.escape(suffix) + r"\.jar$")
+              assert len(j41) == 4 and all(pat41.match(n) for n in j41), j41
+              assert len(j40) == 12 and all(pat40.match(n) for n in j40), j40
+              print("verified variant jars (" + suffix + "):")
+              for n in j41 + j40:
+                  print("  ", n)
+          else:
+              pat41 = re.compile(r"^JCM-Yanyang-(fabric|neoforge)-" + re.escape(ver) + r"-mtr4\.1\.x\+1\.21\.[14]\.jar$")
+              pat40 = re.compile(r"^JCM-Yanyang-(fabric|forge)-" + re.escape(ver) + r"-mtr4\.0\.x\+1\.(17\.1|18\.2|19\.2|19\.4|20\.1|20\.4)\.jar$")
+              sdks = sorted(os.listdir("release-sdk"))
+              assert len(j41) == 4 and all(pat41.match(n) for n in j41), j41
+              assert len(j40) == 12 and all(pat40.match(n) for n in j40), j40
+              expected_sdks = sorted(["jcm-native-sdk-" + ver + "-mtr4.0.x.zip", "jcm-native-sdk-" + ver + "-mtr4.1.x.zip"])
+              assert sdks == expected_sdks, (sdks, expected_sdks)
+              print("verified 4 mtr4.1.x jars + 12 mtr4.0.x jars + 2 SDK zips:")
+              for n in j41 + j40 + sdks:
+                  print("  ", n)
           PY
       - uses: softprops/action-gh-release@v2
+        if: inputs.variant-suffix == ''
         with:
           tag_name: v${{ inputs.publish-tag }}
           target_commitish: ${{ inputs.target-commitish }}
@@ -101,3 +120,14 @@ jobs:
             release-mtr41/*.jar
             release-mtr40/*.jar
             release-sdk/*.zip
+      - uses: softprops/action-gh-release@v2
+        if: inputs.variant-suffix != ''
+        with:
+          tag_name: v${{ inputs.publish-tag }}
+          target_commitish: ${{ inputs.target-commitish }}
+          name: JCM v${{ inputs.publish-tag }}
+          body_path: .github/release-notes.md
+          fail_on_unmatched_files: true
+          files: |
+            release-mtr41/*.jar
+            release-mtr40/*.jar
