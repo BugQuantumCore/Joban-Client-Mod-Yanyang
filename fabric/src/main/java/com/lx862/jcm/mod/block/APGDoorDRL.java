@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -26,16 +25,6 @@ public class APGDoorDRL extends BlockPSDAPGDoorBase implements EntityBlock {
     @Override
     public Item asItem() {
         return Items.APG_DOOR_DRL.get();
-    }
-
-    @Override
-    public RenderShape getRenderShape(BlockState state) {
-        /* MTR 4.1's BlockPSDAPGDoorBase returns RenderShape.MODEL; the old
-           4.0 MTR rendered these doors with ENTITYBLOCK_ANIMATED, i.e. the
-           block model was never drawn and only RenderDRLAPGDoor drew the
-           16x16x1 door panel. Keeping MODEL drew the cube_all box over the
-           panel (review C). Render nothing from the block model. */
-        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
