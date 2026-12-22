@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17 (mtr4.0.x) · 13 (mtr4.1.x)<br>
-    JCM 2.3.1-1.0.11<br>
+    JCM 2.3.1-1.0.12<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -96,7 +96,7 @@
 
     <h2 id="sdk">Récupérer le SDK</h2>
     <p>Le SDK est publié à chaque Release en deux variantes par ligne MTR — <code>jcm-native-sdk-&lt;version&gt;-mtr4.0.x.zip</code> (ABI 17) et <code>jcm-native-sdk-&lt;version&gt;-mtr4.1.x.zip</code> (ABI 13) ; choisissez celle qui correspond à la version de MTR en jeu. Son contenu correspond aux sources du répertoire <code>native/</code> du dépôt :</p>
-    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.11-mtr4.0.x/
+    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.12-mtr4.0.x/
 ├── include/mtr/          # tous les en-têtes du SDK (script.hpp est le point d'entrée principal)
 │   ├── mtr_native.h      # ABI C : fonctions exportées, instantanés, enregistrements de dessin, services de l'hôte
 │   ├── script.hpp        # classes de base de script + macros d'enregistrement (un seul #include suffit)
@@ -270,7 +270,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # facultatif : ex
   }]
 }</code></pre>
     <ul>
-      <li><strong>Choix du compilateur</strong> : GCC (<code>g++</code>) d'abord, puis Clang (<code>clang++</code>) ; sous Windows, si aucun n'est disponible ou si l'un est trop ancien pour C++17 (GCC &lt; 8 / Clang &lt; 8), JCM se rabat sur MSVC (localisé via vswhere + vcvars). Le compilateur doit être dans le PATH.</li>
+      <li><strong>Choix du compilateur</strong> : GCC système (<code>g++</code>) d'abord, puis Clang (<code>clang++</code>) ; sous Windows, si aucun n'est disponible ou si l'un est trop ancien pour C++17 (GCC &lt; 8 / Clang &lt; 8), JCM se rabat sur MSVC (localisé via vswhere + vcvars). Si aucun compilateur système utilisable n'existe, JCM utilise automatiquement le GCC intégré au jar pour Windows / Linux / macOS (extrait à la première utilisation dans <code>&lt;config&gt;/jcm/native_cpp/toolchain/</code>, droits d'exécution appliqués). Si ce GCC intégré échoue à s'extraire ou à démarrer, un écran d'avis et un message dans le chat n'apparaissent que si un pack de ressources déclare réellement un script <code>.cpp</code>.</li>
       <li><strong>Niveau d'optimisation</strong> : <code>compilerOptimization</code> accepte <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>, par défaut <code>O2</code>. MSVC correspond à <code>O0/O1 → /Od</code>, <code>O2/O3 → /O2</code>, <code>Os → /O1</code> (les noms propres à MSVC ne sont pas acceptés dans la configuration).</li>
       <li><strong>Génération par défaut</strong> : GCC/Clang reçoivent <code>-march=native</code>, PGO et LTO (<code>-flto</code>) ; MSVC reçoit <code>/GL</code> + <code>/LTCG</code> et ajoute <code>/arch:AVX2</code> ou <code>/arch:AVX</code> selon une sonde CPU exécutée sur la machine.</li>
       <li><strong>Interrupteurs</strong> : <code>unableNativeOptimization</code>, <code>unablePGO</code> et <code>unableLTO</code> sont activés par défaut (absents ou <code>true</code>) ; les mettre à <code>false</code> désactive respectivement <code>-march=native</code> (MSVC <code>/arch</code>), PGO et LTO.</li>
@@ -301,7 +301,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # facultatif : ex
       <a href="getting-started.html">Démarrage rapide</a>
       <a href="performance.html">Performance et débogage</a>
     </div>
-    Documentation JCM Yanyang Scripting · correspond au JCM 2.3.1-1.0.11 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
+    Documentation JCM Yanyang Scripting · correspond au JCM 2.3.1-1.0.12 (SDK ABI 17 · mtr4.0.x; ABI 13 · mtr4.1.x) · maintenue en synchronisation avec le <code>native/README.md</code> du dépôt  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

@@ -48,7 +48,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
-    JCM 2.3.1-1.0.11<br>
+    JCM 2.3.1-1.0.12<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -96,7 +96,7 @@
 
     <h2 id="sdk">获取 SDK</h2>
     <p>SDK 随每个 Release 发布，文件名注明 MTR 系列：<code>jcm-native-sdk-&lt;版本&gt;-mtr4.0.x.zip</code>（ABI 17）与 <code>jcm-native-sdk-&lt;版本&gt;-mtr4.1.x.zip</code>（ABI 13）——按游戏内 MTR 版本选择，内容即仓库 <code>native/</code> 目录源码：</p>
-    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.11-mtr4.0.x/
+    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.12-mtr4.0.x/
 ├── include/mtr/          # 全部 SDK 头文件（script.hpp 是总入口）
 │   ├── mtr_native.h      # C ABI：导出函数、快照、绘制记录、宿主服务
 │   ├── script.hpp        # 脚本基类 + 注册宏（#include 这一个就够）
@@ -270,7 +270,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可选：跑 SD
   }]
 }</code></pre>
     <ul>
-      <li><strong>编译器选择</strong>：优先 GCC（<code>g++</code>），其次 Clang（<code>clang++</code>），Windows 上二者都不可用或版本过老（GCC &lt; 8 / Clang &lt; 8）时回退 MSVC（经 vswhere 与 vcvars 自动定位）。编译器需在 PATH 中。</li>
+      <li><strong>编译器选择</strong>：优先检测系统 GCC（<code>g++</code>），其次 Clang（<code>clang++</code>），Windows 上二者都不可用或版本过老（GCC &lt; 8 / Clang &lt; 8）时回退 MSVC（经 vswhere 与 vcvars 自动定位）。若未找到任何可用的系统编译器，自动改用 jar 内为 Windows / Linux / macOS 各自内置的 GCC（首次使用时解压至 <code>&lt;config&gt;/jcm/native_cpp/toolchain/</code> 并设置可执行权限）；若内置 GCC 解压或启动失败，会在资源包确实声明了 <code>.cpp</code> 脚本时于启动后显示提示页，并在加入游戏后于聊天框提示。</li>
       <li><strong>优化等级</strong>：<code>compilerOptimization</code> 接受 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，默认 <code>O2</code>；MSVC 下按 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code> 映射（配置不接受 MSVC 专有等级名）。</li>
       <li><strong>默认代码生成</strong>：GCC/Clang 默认加 <code>-march=native</code>、PGO 与 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 与 <code>/LTCG</code>，并按本机 CPU 探测结果添加 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
       <li><strong>优化开关</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 默认开启（缺省或 <code>true</code>）；设为 <code>false</code> 分别禁用 <code>-march=native</code>（MSVC 的 <code>/arch</code>）、PGO、LTO。</li>
@@ -301,7 +301,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可选：跑 SD
       <a href="getting-started.html">快速上手</a>
       <a href="performance.html">性能与调试</a>
     </div>
-    JCM Yanyang 脚本文档 · 对应 JCM 2.3.1-1.0.11（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
+    JCM Yanyang 脚本文档 · 对应 JCM 2.3.1-1.0.12（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）· 与仓库 <code>native/README.md</code> 同步维护  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>

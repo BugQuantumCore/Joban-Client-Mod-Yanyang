@@ -50,7 +50,7 @@
   </div>
   <div class="sidebar-footer">
     SDK ABI 17（mtr4.0.x）· 13（mtr4.1.x）<br>
-    JCM 2.3.1-1.0.11<br>
+    JCM 2.3.1-1.0.12<br>
     MTR 4.0.5+ / 4.1.x · MC 1.17.1–1.21.4
   </div>
 </aside>
@@ -98,7 +98,7 @@
 
     <h2 id="sdk">取 SDK</h2>
     <p>每有 Release，SDK 必刊之，檔名皆注 MTR 之系：<code>jcm-native-sdk-&lt;版本&gt;-mtr4.0.x.zip</code>（ABI 17）與 <code>jcm-native-sdk-&lt;版本&gt;-mtr4.1.x.zip</code>（ABI 13）——視遊戲內 MTR 之版而擇；啟之，即倉庫 <code>native/</code> 目錄之源碼：</p>
-    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.11-mtr4.0.x/
+    <pre><code class="lang-bash">jcm-native-sdk-2.3.1-1.0.12-mtr4.0.x/
 ├── include/mtr/          # SDK 諸頭文件盡在（script.hpp 為總門）
 │   ├── mtr_native.h      # C ABI：導出函數、快照、繪製記錄、宿主服務
 │   ├── script.hpp        # 腳本基類＋註冊宏（惟 #include 此一足矣）
@@ -272,7 +272,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可省：行 SD
   }]
 }</code></pre>
     <ul>
-      <li><strong>編譯器之擇</strong>：先取 GCC（<code>g++</code>），次取 Clang（<code>clang++</code>）；Windows 上二者皆無或版本過舊（GCC &lt; 8 / Clang &lt; 8）則退用 MSVC（以 vswhere 與 vcvars 自尋之）。編譯器須在 PATH 中。</li>
+      <li><strong>編譯器之擇</strong>：先探本機之 GCC（<code>g++</code>），次取 Clang（<code>clang++</code>）；Windows 上二者皆無或版本過舊（GCC &lt; 8 / Clang &lt; 8）則退用 MSVC（以 vswhere 與 vcvars 自尋之）。若本機無可用編譯器，則自動取 jar 中為 Windows / Linux / macOS 各內置之 GCC（初用時解於 <code>&lt;config&gt;/jcm/native_cpp/toolchain/</code>，並賦可執行之權）；若內置 GCC 解壓或啟動屢敗，則唯於資源包實有 <code>.cpp</code> 腳本時，方於啟動後現提示之頁，並於入遊戲後以聊天框示之。</li>
       <li><strong>優化之等</strong>：<code>compilerOptimization</code> 可為 <code>O0</code> / <code>O1</code> / <code>O2</code> / <code>O3</code> / <code>Os</code>，預設 <code>O2</code>；於 MSVC 則 <code>O0/O1 → /Od</code>、<code>O2/O3 → /O2</code>、<code>Os → /O1</code>（配置不收 MSVC 專有之名）。</li>
       <li><strong>預設之生成</strong>：GCC/Clang 預設加 <code>-march=native</code>、PGO 與 LTO（<code>-flto</code>）；MSVC 加 <code>/GL</code> 與 <code>/LTCG</code>，並依本機 CPU 之探測，加 <code>/arch:AVX2</code> 或 <code>/arch:AVX</code>。</li>
       <li><strong>優化之開關</strong>：<code>unableNativeOptimization</code>、<code>unablePGO</code>、<code>unableLTO</code> 預設啟（缺省或 <code>true</code>）；設為 <code>false</code>，則各停 <code>-march=native</code>（MSVC 之 <code>/arch</code>）、PGO、LTO。</li>
@@ -303,7 +303,7 @@ ctest --test-dir native/build -C Release --output-on-failure   # 可省：行 SD
       <a href="getting-started.html">入門</a>
       <a href="performance.html">疾徐與除錯</a>
     </div>
-    JCM Yanyang 腳本文檔 · 對 JCM 2.3.1-1.0.11（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）而作 · 與倉庫 <code>native/README.md</code> 同其修訂  </footer>
+    JCM Yanyang 腳本文檔 · 對 JCM 2.3.1-1.0.12（SDK ABI 17 · mtr4.0.x；ABI 13 · mtr4.1.x）而作 · 與倉庫 <code>native/README.md</code> 同其修訂  </footer>
 </main>
 </div>
 <script src="../assets/app.js"></script>
