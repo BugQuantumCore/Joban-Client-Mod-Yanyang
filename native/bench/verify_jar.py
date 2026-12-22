@@ -46,7 +46,7 @@ def verify(path, version=None, platforms=None, expect_bundled=False):
                 assert archive in names,(path,key,archive)
                 assert jar.getinfo(archive).file_size>1000000,(path,key,'suspiciously small toolchain archive')
             bundled=len(bundles)
-            assert not any(name.startswith(TC_PREFIX) and name!=TC_PREFIX+'manifest.json' and not name.endswith('.zip') for name in names),(path,'unexpected raw file under bundled toolchain dir')
+            assert not any(name.startswith(TC_PREFIX) and not name.endswith('/') and name!=TC_PREFIX+'manifest.json' and not name.endswith('.zip') for name in names),(path,'unexpected raw file under bundled toolchain dir')
         metadata=json.loads(jar.read('build_metadata.json'))
         if version: assert metadata['version']==version,(path,metadata)
         assert re.fullmatch(r'1\.(17\.1|18\.2|19\.2|19\.4|20\.1|20\.4)',metadata['minecraftVersion']),metadata
