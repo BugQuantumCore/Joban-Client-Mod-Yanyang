@@ -132,6 +132,19 @@ public class ModelJS {
 public class DynamicModelHolderJS {
     public ModelJS getUploadedModel() { return null; }
 }''',
+    # ScriptRenderManager batches consecutive QuadDrawCall entries; this stub
+    # keeps the isolated harness compiling while never matching the test's
+    # custom RenderDrawCall subclasses.
+    'com/lx862/mtrscripting/core/util/render/QuadDrawCall.java': '''package com.lx862.mtrscripting.core.util.render;
+import java.util.List;
+import org.mtr.mapping.holder.Direction;
+import org.mtr.mapping.holder.World;
+import org.mtr.mod.render.StoredMatrixTransformations;
+public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
+    public boolean sameBatchTarget(RenderDrawCall<?> other) { return false; }
+    public static void runBatch(List<RenderDrawCall<?>> calls, int start, int end, World world,
+                                StoredMatrixTransformations base, Direction facing, int light) { }
+}''',
 }
 
 
