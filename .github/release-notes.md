@@ -1,14 +1,12 @@
-JCM Yanyang **2.3.1-1.0.12**：修复 MTR 4.1 线类白名单拒绝 `ResourceLocation` 导致 `pids_1a` 与车辆脚本全部失效、世界贴图旋转 90°、APG 矮屏蔽门显示灰色方块、1.21.1 提示页文字模糊；新增 Windows / Linux / macOS 内置 GCC 编译器回退，并修正无 `.cpp` 脚本时误弹提示的问题。
+JCM Yanyang **2.3.1-1.0.13**（MTR 4.1 线）：C++ 脚本内存/GC 专项修复（纹理画布移出 Java 堆、直接写原生纹理、池化纹理/模型、字体/字符串按最终显示内容缓存去重、invoke_api 无 String 快速路径）与 JS `RawMesh` 白名单修复；MTR 4.0 线同步白名单与版本。
 
-## 本次修改（简略）
+## 本次修复（简略）
 
-- **脚本解析（mtr4.1.x）**：脚本类白名单放行 `ResourceLocation` 等 MC 值类型，`Resources.id(...)` 不再解析失败
-- **贴图旋转（mtr4.1.x）**：按 MTR 4.1 的 UV 约定修正 `drawTextureInWorld`、脚本贴图与四边形绘制，PIDS/蝴蝶灯/脚本贴图不再旋转 90°
-- **APG 矮屏蔽门（mtr4.1.x）**：`apg_door_drl` 改为实体渲染形态 + 空模型，门板/贴图不再被 `cube_all` 方块遮挡
-- **1.21.1 界面文字**：`TitledScreen` 等界面抑制自动二次 `renderBackground`，提示页正文改为自动换行不再缩小模糊
-- **内置 GCC 回退**：系统编译器仍优先；未找到系统编译器时自动解压并调用 jar 内 Windows / Linux / macOS 的 GCC（首次解压设置可执行权限），内置 GCC 解压或启动失败时显示提示页并在加入游戏后聊天提示
-- **提示条件**：仅在资源包实际声明 `.cpp` 脚本时提示编译器缺失
-- **无内置编译器版**：另提供文件名带 `-no-compiler` 后缀的 jar（如 `JCM-Yanyang-fabric-2.3.1-1.0.12-mtr4.1.x+1.21.1-no-compiler.jar`），不包含随包内置的 GCC 归档、体积更小；仍优先使用系统编译器，未找到时按原逻辑提示
+- **纹理画布**：C++ 纹理不再各占 Java 堆 `BufferedImage`（单实例约 157 MiB），直接写入 NativeImage 并复用纹理池
+- **GC 分配**：复用车辆 wrapper/帧列表/内容快照/字体缓存，invoke_api 按内容字节查会话并复用输出缓冲
+- **内容缓存去重**：字体掩码、文本、帧字符串以最终显示内容为键共享；不同脚本同显示内容复用，同一脚本不同内容不合并
+- **RawMesh 白名单**：恢复 JS `DisplayHelper` 脚本解析
+- **C++ 示例脚本**：缓存 API/RenderManager 对象，避免每帧 JSON 通道垃圾
 
 详细改动、原因与验证记录见 [CHANGELOG](https://github.com/BugQuantumCore/Joban-Client-Mod-Yanyang/blob/port/mtr-4.1.0/CHANGELOG.md)。
 

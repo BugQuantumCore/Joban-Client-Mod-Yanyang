@@ -1,5 +1,11 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.13-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.13）
+
+- **【修复 / RawMesh 类白名单（review-5 H，同步）】**：`MTRClassShutter` 默认放行 `com.lx862.jcm.mod.render.mesh.*`，`jsblock:display_helper` 等 JS 脚本访问 `RawMesh` 不再被类守卫拒绝。
+- **【mtr4.1.x 专属修复】**：review-5 的 C++ 内存/GC 专项修复（native-only `GraphicsTexture` 直写原生内存与纹理池、复用车辆 wrapper/帧列表/快照/字体内容缓存、invoke_api 内容快速路径、C++ FrameRecorder 内容 interning、示例脚本缓存 API 对象）均在 MTR 4.1 移植线实现，详见 1.0.13-mtr4.1.x 条目；mtr4.0.x 线未改动渲染/GC 代码，仅版本对齐与共享白名单同步。
+- **【验证】**：`build`（6 MC × fabric/forge）与 `natives` 编译测试通过。
+
 ## 2.3.1-1.0.12-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.12）
 
 - **【新功能 / 内置 GCC 编译器回退（Windows / Linux / macOS）】**：与 mtr4.1.x 线共享的 `CppScriptCompiler` 更新：保留系统编译器优先检测（`-Djcm.cppCompiler` → `g++` → `clang++` → Windows MSVC），仅在未检测到可用系统编译器时自动解压并使用 jar 内当前平台内置的 GCC（`assets/jcm/native_toolchain/<platform>.zip` + `manifest.json`，解压至 `<config>/jcm/native_cpp/toolchain/`，Unix 设置可执行权限、清理旧版本）。归档由 `scripts/prepare_toolchains.py` 按 `gradle/bundled-gcc.json` 固定 URL + SHA-256 生成（Windows x64 / Linux x64 / macOS x64+arm64），`Release Build` 与 `Complete Build` 经 `-Pbundled_toolchain_dir=` 打入 jar；未提供该属性的本地构建维持仅系统编译器行为。
