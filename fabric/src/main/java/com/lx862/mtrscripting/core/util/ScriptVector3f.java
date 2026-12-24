@@ -45,6 +45,13 @@ public class ScriptVector3f {
     public float y() { return impl.y; }
     public float z() { return impl.z; }
 
+    /** Internal mutable update used by pooled wrappers (native cache refresh). */
+    @ApiInternal
+    public ScriptVector3f set(float x, float y, float z) {
+        this.impl.set(x, y, z);
+        return this;
+    }
+
     public ScriptVector3f copy() {
         Vec3 newImpl = new Vec3(x(), y(), z());
         return new ScriptVector3f(newImpl);

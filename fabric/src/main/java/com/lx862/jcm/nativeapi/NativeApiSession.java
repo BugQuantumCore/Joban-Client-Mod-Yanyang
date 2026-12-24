@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.io.Reader;
+import java.nio.ByteBuffer;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import com.lx862.jcm.mod.render.mesh.RawModel;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,13 @@ import org.joml.Vector3f;
 public final class NativeApiSession {
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
     private static final Map<String, NativeApiSession> SESSIONS = new ConcurrentHashMap<>();
+    /** Byte-content lookup for the upcall path: avoids new String(key) on
+     *  every API call while still matching the exact session key bytes. */
+    private static final Map<ByteKey, NativeApiSession> SESSIONS_BY_KEY = new ConcurrentHashMap<>();
+    private static final ThreadLocal<ByteKey> KEY_PROBE = ThreadLocal.withInitial(ByteKey::new);
+    private static final ThreadLocal<ArrayDeque<JsonOutput>> OUTPUT_POOL = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocal<FastReply> FAST_REPLY = ThreadLocal.withInitial(FastReply::new);
+    private static final ThreadLocal<Utf8Reader> REQUEST_READER = ThreadLocal.withInitial(Utf8Reader::new);
     private static final ThreadLocal<NativeApiSession> ACTIVE = new ThreadLocal<>();
     private static final AtomicLong NEXT_HANDLE = new AtomicLong(1);
     private static final ExecutorService BACKGROUND = Executors.newSingleThreadExecutor(r -> {
@@ -102,6 +111,7 @@ public final class NativeApiSession {
     }
 
     private final String key;
+    private final ByteKey byteKey;
     private final Map<Long, Object> objects = new ConcurrentHashMap<>();
     private final IdentityHashMap<Object, Long> identities = new IdentityHashMap<>();
     private final Map<Long, Integer> references = new HashMap<>();
@@ -122,12 +132,14 @@ public final class NativeApiSession {
 
     private NativeApiSession(String key) {
         this.key = key;
+        this.byteKey = ByteKey.of(key);
         try { console = Class.forName("com.lx862.mtrscripting.core.util.ConsoleJS").getConstructor().newInstance(); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
     public static NativeApiSession bind(String key, Object context, Object wrapper, JsonElement input, String resourceBase) {
         NativeApiSession session = SESSIONS.computeIfAbsent(key, NativeApiSession::new);
+        if (SESSIONS_BY_KEY.get(session.byteKey) == null) SESSIONS_BY_KEY.putIfAbsent(session.byteKey, session);
         session.context = context;
         session.wrapper = wrapper;
         session.scriptInput = input == null ? JsonNull.INSTANCE : input;
@@ -137,9 +149,79 @@ public final class NativeApiSession {
     }
 
     public static byte[] invoke(byte[] key, byte[] request) {
-        NativeApiSession session = SESSIONS.get(new String(key, StandardCharsets.UTF_8));
-        if (session == null) return "{\"error\":\"native API session is disposed\"}".getBytes(StandardCharsets.UTF_8);
-        return session.invoke(new String(request, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+        final FastReply reply = invokeFast(key, 0, key.length, request, 0, request.length);
+        return Arrays.copyOf(reply.data, reply.length);
+    }
+
+    /**
+     * Allocation-light invoke_api entry used by the FFM/poller upcalls.
+     * Key and request are matched/parsed by bytes (no new String, no Gson
+     * reply String and no reply byte[] per call); the returned FastReply is a
+     * per-thread reusable buffer valid until the next invokeFast call on this
+     * thread — the bridge copies it out synchronously.
+     */
+    public static FastReply invokeFast(byte[] key, int keyOffset, int keyLength,
+                                       byte[] request, int requestOffset, int requestLength) {
+        final FastReply reply = FAST_REPLY.get();
+        final ByteKey probe = KEY_PROBE.get().set(key, keyOffset, keyLength);
+        final NativeApiSession session = SESSIONS_BY_KEY.get(probe);
+        if (session == null) {
+            reply.set("{\"error\":\"native API session is disposed\"}", StandardCharsets.UTF_8);
+            return reply;
+        }
+        final ArrayDeque<JsonOutput> pool = OUTPUT_POOL.get();
+        JsonOutput out = pool.pollFirst();
+        if (out == null) out = new JsonOutput(1024);
+        try {
+            session.invokeToFast(request, requestOffset, requestLength, out);
+            reply.set(out.buffer(), out.length());
+            return reply;
+        } finally {
+            out.reset();
+            if (pool.size() < 8) pool.offerFirst(out);
+        }
+    }
+
+    /** Reusable per-thread reply buffer holder. */
+    public static final class FastReply {
+        public byte[] data = new byte[256];
+        public int length;
+
+        void set(byte[] src, int len) {
+            if (data.length < len) data = new byte[Math.max(len, data.length * 2)];
+            System.arraycopy(src, 0, data, 0, len);
+            length = len;
+        }
+        void set(String text, java.nio.charset.Charset charset) {
+            final byte[] bytes = text.getBytes(charset);
+            set(bytes, bytes.length);
+        }
+    }
+
+    private void invokeToFast(byte[] request, int requestOffset, int requestLength, JsonOutput out) {
+        lifetime.readLock().lock();
+        NativeApiSession previous = ACTIVE.get();
+        ACTIVE.set(this);
+        try {
+            if (closed) throw new IllegalStateException("native API session is disposed");
+            final Reader reader = REQUEST_READER.get().reset(request, requestOffset, requestLength);
+            final JsonElement requestElement;
+            #if MC_VERSION <= "11701"
+            requestElement = new JsonParser().parse(reader);
+            #else
+            requestElement = JsonParser.parseReader(reader);
+            #endif
+            final JsonElement value = dispatch(requestElement.getAsJsonObject());
+            out.beginObjectValue();
+            out.writeJson(value);
+            out.endObjectValue();
+        } catch (Throwable e) {
+            Throwable cause = e instanceof InvocationTargetException ? ((InvocationTargetException)e).getTargetException() : e;
+            out.beginError(cause.toString());
+        } finally {
+            if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous);
+            lifetime.readLock().unlock();
+        }
     }
 
     public String invoke(String request) {
@@ -486,6 +568,7 @@ public final class NativeApiSession {
             }
             session.objects.clear(); session.identities.clear(); session.references.clear();
             SESSIONS.remove(key, session);
+            SESSIONS_BY_KEY.remove(session.byteKey, session);
         } finally { session.lifetime.writeLock().unlock(); }
     }
 
@@ -510,5 +593,224 @@ public final class NativeApiSession {
         public double delta() { return delta; }
         public long currentTimeMillis() { return System.currentTimeMillis(); }
         public long nanoTime() { return System.nanoTime(); }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Byte-keyed session lookup + allocation-light JSON I/O (review E)    */
+    /* ------------------------------------------------------------------ */
+
+    /** Immutable byte-content key; a separate mutable probe is reused for
+     *  lookups so no String/ByteKey object is allocated per invoke_api. */
+    static final class ByteKey {
+        byte[] bytes;
+        int length;
+        int hash;
+
+        ByteKey() { this.bytes = new byte[0]; }
+
+        private ByteKey(byte[] bytes, int length) {
+            this.bytes = bytes;
+            this.length = length;
+            this.hash = computeHash(bytes, 0, length);
+        }
+
+        static ByteKey of(String text) {
+            final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            return new ByteKey(bytes, bytes.length);
+        }
+
+        ByteKey set(byte[] source, int offset, int length) {
+            if (this.bytes.length < length) this.bytes = new byte[Math.max(length, 64)];
+            System.arraycopy(source, offset, this.bytes, 0, length);
+            this.length = length;
+            this.hash = computeHash(this.bytes, 0, length);
+            return this;
+        }
+
+        private static int computeHash(byte[] data, int offset, int length) {
+            int h = 0x811C9DC5;
+            for (int i = 0; i < length; i++) h = (h ^ (data[offset + i] & 0xFF)) * 0x01000193;
+            return h;
+        }
+
+        @Override public int hashCode() { return hash; }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof ByteKey key) || key.length != length || key.hash != hash) return false;
+            for (int i = 0; i < length; i++) if (bytes[i] != key.bytes[i]) return false;
+            return true;
+        }
+    }
+
+    /** Growable UTF-8 JSON output buffer; reused per thread. */
+    static final class JsonOutput {
+        private byte[] buf;
+        private int count;
+
+        JsonOutput(int capacity) { buf = new byte[Math.max(64, capacity)]; }
+
+        void reset() { count = 0; }
+        byte[] buffer() { return buf; }
+        int length() { return count; }
+
+        private void ensure(int extra) {
+            if (count + extra <= buf.length) return;
+            int capacity = buf.length;
+            while (capacity < count + extra) capacity = Math.max(capacity * 2, count + extra + 64);
+            buf = Arrays.copyOf(buf, capacity);
+        }
+
+        void writeByte(int b) {
+            ensure(1);
+            buf[count++] = (byte) b;
+        }
+
+        void writeAscii(String s) {
+            final int n = s.length();
+            ensure(n);
+            for (int i = 0; i < n; i++) buf[count++] = (byte) s.charAt(i);
+        }
+
+        void beginObjectValue() { writeAscii("{\"value\":"); }
+        void endObjectValue() { writeByte('}'); }
+        void beginError(String message) {
+            writeAscii("{\"error\":");
+            writeString(message);
+            writeByte('}');
+        }
+
+        void writeString(String s) {
+            writeByte('"');
+            for (int i = 0, n = s.length(); i < n; i++) {
+                final char c = s.charAt(i);
+                switch (c) {
+                    case '"': writeAscii("\\\""); break;
+                    case '\\': writeAscii("\\\\"); break;
+                    case '\b': writeAscii("\\b"); break;
+                    case '\f': writeAscii("\\f"); break;
+                    case '\n': writeAscii("\\n"); break;
+                    case '\r': writeAscii("\\r"); break;
+                    case '\t': writeAscii("\\t"); break;
+                    default:
+                        if (c < 0x20) {
+                            writeAscii("\\u00");
+                            buf[count++] = HEX[(c >> 4) & 0xF];
+                            buf[count++] = HEX[c & 0xF];
+                        } else if (c < 0x80) {
+                            ensure(1);
+                            buf[count++] = (byte) c;
+                        } else if (c < 0x800) {
+                            ensure(2);
+                            buf[count++] = (byte) (0xC0 | (c >> 6));
+                            buf[count++] = (byte) (0x80 | (c & 0x3F));
+                        } else if (Character.isHighSurrogate(c) && i + 1 < n
+                                && Character.isLowSurrogate(s.charAt(i + 1))) {
+                            final int cp = Character.toCodePoint(c, s.charAt(++i));
+                            ensure(4);
+                            buf[count++] = (byte) (0xF0 | (cp >> 18));
+                            buf[count++] = (byte) (0x80 | ((cp >> 12) & 0x3F));
+                            buf[count++] = (byte) (0x80 | ((cp >> 6) & 0x3F));
+                            buf[count++] = (byte) (0x80 | (cp & 0x3F));
+                        } else {
+                            ensure(3);
+                            buf[count++] = (byte) (0xE0 | (c >> 12));
+                            buf[count++] = (byte) (0x80 | ((c >> 6) & 0x3F));
+                            buf[count++] = (byte) (0x80 | (c & 0x3F));
+                        }
+                }
+            }
+            writeByte('"');
+        }
+
+        private static final byte[] HEX = "0123456789abcdef".getBytes(StandardCharsets.US_ASCII);
+
+        void writeJson(JsonElement element) {
+            if (element == null || element.isJsonNull()) { writeAscii("null"); return; }
+            if (element.isJsonPrimitive()) {
+                final JsonPrimitive primitive = element.getAsJsonPrimitive();
+                if (primitive.isBoolean()) writeAscii(primitive.getAsBoolean() ? "true" : "false");
+                else if (primitive.isNumber()) writeAscii(primitive.getAsNumber().toString());
+                else writeString(primitive.getAsString());
+                return;
+            }
+            if (element.isJsonArray()) {
+                writeByte('[');
+                boolean first = true;
+                for (JsonElement child : element.getAsJsonArray()) {
+                    if (!first) writeByte(',');
+                    first = false;
+                    writeJson(child);
+                }
+                writeByte(']');
+                return;
+            }
+            writeByte('{');
+            boolean first = true;
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                if (!first) writeByte(',');
+                first = false;
+                writeString(entry.getKey());
+                writeByte(':');
+                writeJson(entry.getValue());
+            }
+            writeByte('}');
+        }
+    }
+
+    /** UTF-8 byte[] -> char Reader without materialising an intermediate String. */
+    static final class Utf8Reader extends Reader {
+        private byte[] data;
+        private int end;
+        private int pos;
+        private int pending = -1;
+
+        Utf8Reader reset(byte[] data, int offset, int length) {
+            this.data = data;
+            this.pos = offset;
+            this.end = Math.min(data.length, offset + Math.max(0, length));
+            this.pending = -1;
+            return this;
+        }
+
+        @Override
+        public void close() { }
+
+        @Override
+        public int read(char[] target, int offset, int length) {
+            if (length == 0) return 0;
+            int written = 0;
+            if (pending >= 0) {
+                target[offset + written++] = (char) pending;
+                pending = -1;
+            }
+            while (written < length && pos < end) {
+                final int b0 = data[pos++] & 0xFF;
+                int cp;
+                if (b0 < 0x80) {
+                    cp = b0;
+                } else if ((b0 & 0xE0) == 0xC0 && pos < end) {
+                    cp = ((b0 & 0x1F) << 6) | (data[pos++] & 0x3F);
+                } else if ((b0 & 0xF0) == 0xE0 && pos + 1 < end) {
+                    cp = ((b0 & 0x0F) << 12) | ((data[pos++] & 0x3F) << 6) | (data[pos++] & 0x3F);
+                } else if ((b0 & 0xF8) == 0xF0 && pos + 2 < end) {
+                    cp = ((b0 & 0x07) << 18) | ((data[pos++] & 0x3F) << 12)
+                            | ((data[pos++] & 0x3F) << 6) | (data[pos++] & 0x3F);
+                    if (cp >= 0x10000) {
+                        cp -= 0x10000;
+                        target[offset + written++] = (char) (0xD800 + (cp >>> 10));
+                        if (written >= length) {
+                            pending = 0xDC00 + (cp & 0x3FF);
+                            break;
+                        }
+                        cp = 0xDC00 + (cp & 0x3FF);
+                    }
+                } else {
+                    cp = 0xFFFD;
+                }
+                target[offset + written++] = (char) cp;
+            }
+            return written == 0 && pos >= end ? -1 : written;
+        }
     }
 }

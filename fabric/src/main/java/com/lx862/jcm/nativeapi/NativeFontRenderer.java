@@ -8,7 +8,6 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
@@ -17,39 +16,113 @@ import java.awt.image.DataBufferInt;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Resource-pack fonts for native canvases, with the same baseline and metrics
- * as JavaScript Graphics2D. Cached masks retain bearings, advance and descenders;
- * no individual glyph is resized to fill a cell. */
+/**
+ * Resource-pack fonts for native canvases, with the same baseline and metrics
+ * as JavaScript Graphics2D.
+ *
+ * <p><b>Content-addressed display cache (review B/C):</b> metrics and glyph
+ * masks are looked up by the final displayed content — font resource bytes,
+ * rendered text bytes, size, scale, compression and sub-pixel phase — never by
+ * the calling script, call statement or call site. Any two call points whose
+ * rendered text is identical share the same cached coverage mask, even when
+ * they come from different scripts/modules; the same script drawing different
+ * text produces a different key and is never merged. Lookup hashes the UTF-8
+ * bytes directly (no String / key String per call) and cached masks store only
+ * one coverage byte per pixel in direct memory instead of a 32-bit
+ * BufferedImage/int[] on the Java heap (review C).
+ */
 final class NativeFontRenderer {
     private static final long MASK_BUDGET = 32L * 1024 * 1024;
+    private static final AffineTransform IDENTITY = new AffineTransform();
+    private static final ThreadLocal<int[]> BOUNDS = ThreadLocal.withInitial(() -> new int[4]);
+
     private final Map<String, Font> baseFonts = new HashMap<>();
     private final Map<String, Font> fonts = new HashMap<>();
-    private final Map<String, double[]> metrics = new HashMap<>();
-    private final LinkedHashMap<String, Mask> masks = new LinkedHashMap<>(64, 0.75f, true);
+    /** Hash bucket -> metrics entry chain (insertion/access order for reset cap). */
+    private final LinkedHashMap<Long, MetricsEntry> metricBuckets = new LinkedHashMap<>(64, 0.75f, true);
+    private int metricCount;
+    /** Hash bucket -> mask entry chain, access-ordered for LRU eviction. */
+    private final LinkedHashMap<Long, Mask> maskBuckets = new LinkedHashMap<>(64, 0.75f, true);
     private long maskBytes;
-    /** Reused key builder — this class serves the render thread and the api
-     *  worker threads alike, so one builder per thread; every measure/draw
-     *  call builds its cache key through it (per glyph, per frame). The
-     *  materialized String is independent, so nested reuse (font() inside
-     *  draw()) cannot clobber a key still in use. */
-    private static final ThreadLocal<StringBuilder> KEY_BUILDER =
-            ThreadLocal.withInitial(() -> new StringBuilder(64));
+
+    /** Scratch 1x1 Graphics2D for metrics probes; never retained per call. */
+    private BufferedImage probeImage;
+    private Graphics2D probeGraphics;
+
+    private static final class MetricsEntry {
+        final byte[] font;
+        final byte[] text;
+        final double size, sx, sy;
+        final double[] result;
+        MetricsEntry next;
+        MetricsEntry(byte[] font, byte[] text, double size, double sx, double sy, double[] result) {
+            this.font = font; this.text = text; this.size = size; this.sx = sx; this.sy = sy; this.result = result;
+        }
+    }
 
     private static final class Mask {
         final int x, y, width, height;
-        final int[] pixels;
-        Mask(int x, int y, BufferedImage image) {
-            this.x = x;
-            this.y = y;
-            width = image.getWidth();
-            height = image.getHeight();
-            pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        /** Direct-memory alpha coverage, one byte per pixel (width*height). */
+        final ByteBuffer alpha;
+        final byte[] font;
+        final byte[] text;
+        final double size, sx, sy, textSx, phaseX, phaseY;
+        Mask next;
+        Mask(int x, int y, int width, int height, ByteBuffer alpha,
+             byte[] font, byte[] text, double size, double sx, double sy,
+             double textSx, double phaseX, double phaseY) {
+            this.x = x; this.y = y; this.width = width; this.height = height;
+            this.alpha = alpha;
+            this.font = font; this.text = text;
+            this.size = size; this.sx = sx; this.sy = sy;
+            this.textSx = textSx; this.phaseX = phaseX; this.phaseY = phaseY;
         }
-        long bytes() { return (long) pixels.length * 4; }
+        long bytes() { return (long) width * height; }
+    }
+
+    private static long mixByte(long hash, int value) {
+        return (hash ^ (value & 0xFF)) * 1099511628211L;
+    }
+
+    private static long mixBytes(long hash, byte[] data, int length) {
+        for (int i = 0; i < length; i++) hash = mixByte(hash, data[i]);
+        return hash;
+    }
+
+    private static long mixDouble(long hash, double value) {
+        final long bits = Double.doubleToLongBits(value);
+        hash ^= bits;
+        return hash * 1099511628211L;
+    }
+
+    private static long mixLong(long hash, long value) {
+        hash ^= value;
+        return hash * 1099511628211L;
+    }
+
+    private static boolean sameBytes(byte[] a, byte[] b, int bLength) {
+        return a.length == bLength && Arrays.equals(a, 0, bLength, b, 0, bLength);
+    }
+
+    private Graphics2D probeGraphics() {
+        if (probeGraphics == null) {
+            probeImage = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            probeGraphics = probeImage.createGraphics();
+        }
+        return probeGraphics;
+    }
+
+    private void releaseProbe() {
+        if (probeGraphics != null) {
+            probeGraphics.dispose();
+            probeGraphics = null;
+        }
+        probeImage = null;
     }
 
     private Font font(String path, double size) {
@@ -64,9 +137,7 @@ final class NativeFontRenderer {
             if (baseFonts.size() >= 64) baseFonts.clear();
             baseFonts.put(path, base);
         }
-        final StringBuilder keyBuilder = KEY_BUILDER.get();
-        keyBuilder.setLength(0);
-        final String key = keyBuilder.append(path).append('/').append(size).toString();
+        final String key = path + '/' + size;
         Font derived = fonts.get(key);
         if (derived == null) {
             derived = base.deriveFont(Font.PLAIN, (float) size);
@@ -81,71 +152,129 @@ final class NativeFontRenderer {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     }
 
-    synchronized double[] measure(byte[] resource, byte[] utf8, double size, double sx, double sy) {
-        if (resource == null || utf8 == null || !valid(size, sx, sy)) return null;
-        final String path = new String(resource, StandardCharsets.UTF_8);
-        final String text = new String(utf8, StandardCharsets.UTF_8);
-        final StringBuilder keyBuilder = KEY_BUILDER.get();
-        keyBuilder.setLength(0);
-        final String key = keyBuilder.append(path).append('/').append(size).append('/')
-                .append(sx).append('/').append(sy).append('/').append(text).toString();
-        double[] result = metrics.get(key);
-        if (result != null) return result;
+    double[] measure(byte[] resource, byte[] utf8, double size, double sx, double sy) {
+        return measure(resource, resource == null ? 0 : resource.length,
+                utf8, utf8 == null ? 0 : utf8.length, size, sx, sy);
+    }
+
+    synchronized double[] measure(byte[] resource, int resourceLength, byte[] utf8, int utf8Length,
+                                  double size, double sx, double sy) {
+        if (resource == null || utf8 == null || resourceLength <= 0 || utf8Length < 0 || !valid(size, sx, sy)) return null;
+        long hash = 0xcbf29ce484222325L;
+        hash = mixBytes(hash, resource, resourceLength);
+        hash = mixByte(hash, '/');
+        hash = mixBytes(hash, utf8, utf8Length);
+        hash = mixDouble(hash, size);
+        hash = mixDouble(hash, sx);
+        hash = mixDouble(hash, sy);
+        final Long bucketKey = hash;
+        MetricsEntry head = metricBuckets.get(bucketKey);
+        for (MetricsEntry e = head; e != null; e = e.next) {
+            if (e.size == size && e.sx == sx && e.sy == sy
+                    && sameBytes(e.font, resource, resourceLength)
+                    && sameBytes(e.text, utf8, utf8Length)) {
+                return e.result;
+            }
+        }
+        final String path = new String(resource, 0, resourceLength, StandardCharsets.UTF_8);
+        final String text = new String(utf8, 0, utf8Length, StandardCharsets.UTF_8);
         final Font font = font(path, size);
         if (font == null) return null;
-        final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+        final double[] result;
+        final Graphics2D g = probeGraphics();
         try {
+            g.setTransform(IDENTITY);
             hints(g);
             g.scale(sx, sy);
             final FontMetrics fm = g.getFontMetrics(font);
             result = new double[]{fm.stringWidth(text), fm.getAscent(), fm.getDescent(), fm.getHeight()};
         } finally {
-            g.dispose();
+            g.setTransform(IDENTITY);
         }
-        if (metrics.size() >= 4096) metrics.clear();
-        metrics.put(key, result);
+        final MetricsEntry entry = new MetricsEntry(
+                Arrays.copyOf(resource, resourceLength), Arrays.copyOf(utf8, utf8Length),
+                size, sx, sy, result);
+        entry.next = head;
+        metricBuckets.put(bucketKey, entry);
+        if (++metricCount > 4096) {
+            final Long oldest = metricBuckets.isEmpty() ? null : metricBuckets.keySet().iterator().next();
+            if (oldest != null) {
+                MetricsEntry evicted = metricBuckets.remove(oldest);
+                while (evicted != null) { metricCount--; evicted = evicted.next; }
+            }
+        }
         return result;
     }
 
-    synchronized int[] draw(byte[] resource, byte[] utf8, double size, double x, double baseline,
+    int[] draw(byte[] resource, byte[] utf8, double size, double x, double baseline,
+               double sx, double sy, double compression, int color,
+               int clipX0, int clipY0, int clipX1, int clipY1,
+               ByteBuffer target, int width, int height) {
+        return draw(resource, resource == null ? 0 : resource.length,
+                utf8, utf8 == null ? 0 : utf8.length, size, x, baseline, sx, sy,
+                compression, color, clipX0, clipY0, clipX1, clipY1, target, width, height);
+    }
+
+    synchronized int[] draw(byte[] resource, int resourceLength, byte[] utf8, int utf8Length,
+                            double size, double x, double baseline,
                             double sx, double sy, double compression, int color,
                             int clipX0, int clipY0, int clipX1, int clipY1,
                             ByteBuffer target, int width, int height) {
-        if (resource == null || utf8 == null || target == null || !valid(size, sx, sy)
+        final int[] boundsOut = BOUNDS.get();
+        boundsOut[0] = boundsOut[1] = boundsOut[2] = boundsOut[3] = 0;
+        if (resource == null || utf8 == null || resourceLength <= 0 || utf8Length < 0
+                || target == null || !valid(size, sx, sy)
                 || !Double.isFinite(x) || !Double.isFinite(baseline)
                 || !Double.isFinite(compression) || compression <= 0 || width <= 0 || height <= 0
                 || (long) width * height * 4 > target.capacity()) return null;
-        if (utf8.length == 0 || (color >>> 24) == 0) return new int[]{0, 0, 0, 0};
-        final String path = new String(resource, StandardCharsets.UTF_8);
-        final String text = new String(utf8, StandardCharsets.UTF_8);
-        final Font font = font(path, size);
-        if (font == null) return null;
+        if (utf8Length == 0 || (color >>> 24) == 0) return boundsOut;
         final double dx = x * sx, dy = baseline * sy, textSx = sx * compression;
         final int ix = (int) Math.floor(dx), iy = (int) Math.floor(dy);
         final double phaseX = dx - ix, phaseY = dy - iy;
-        // Integer translations share a mask; fractional translations affect
-        // anti-aliasing and must remain part of its cache key.
-        final StringBuilder keyBuilder = KEY_BUILDER.get();
-        keyBuilder.setLength(0);
-        final String key = keyBuilder.append(path).append('/').append(size).append('/')
-                .append(textSx).append('/').append(sy).append('/')
-                .append(phaseX).append('/').append(phaseY).append('/').append(text).toString();
-        Mask mask = masks.get(key);
+
+        /* Content key = the final displayed text appearance; independent of
+           the script / call site that requested it. */
+        long hash = 0xcbf29ce484222325L;
+        hash = mixBytes(hash, resource, resourceLength);
+        hash = mixByte(hash, '/');
+        hash = mixBytes(hash, utf8, utf8Length);
+        hash = mixDouble(hash, size);
+        hash = mixDouble(hash, textSx);
+        hash = mixDouble(hash, sy);
+        hash = mixDouble(hash, phaseX);
+        hash = mixDouble(hash, phaseY);
+        final Long bucketKey = hash;
+        Mask head = maskBuckets.get(bucketKey);
+        Mask mask = null;
+        for (Mask e = head; e != null; e = e.next) {
+            if (e.size == size && e.textSx == textSx && e.sy == sy
+                    && e.phaseX == phaseX && e.phaseY == phaseY
+                    && sameBytes(e.font, resource, resourceLength)
+                    && sameBytes(e.text, utf8, utf8Length)) {
+                mask = e;
+                break;
+            }
+        }
         if (mask == null) {
+            final String path = new String(resource, 0, resourceLength, StandardCharsets.UTF_8);
+            final String text = new String(utf8, 0, utf8Length, StandardCharsets.UTF_8);
+            final Font font = font(path, size);
+            if (font == null) return null;
             final AffineTransform transform = new AffineTransform(textSx, 0, 0, sy, phaseX, phaseY);
-            final Graphics2D probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-            final Rectangle bounds;
+            final Graphics2D probe = probeGraphics();
+            final java.awt.Rectangle bounds;
             try {
+                probe.setTransform(IDENTITY);
                 hints(probe);
                 probe.setTransform(transform);
                 final TextLayout layout = new TextLayout(text, font, probe.getFontRenderContext());
                 bounds = transform.createTransformedShape(layout.getBounds()).getBounds();
                 bounds.grow(3, 3);
             } finally {
-                probe.dispose();
+                probe.setTransform(IDENTITY);
             }
             final long count = (long) bounds.width * bounds.height;
-            if (bounds.width <= 0 || bounds.height <= 0 || count > MASK_BUDGET / 4) return null;
+            if (bounds.width <= 0 || bounds.height <= 0 || count > MASK_BUDGET) return null;
             final BufferedImage image = new BufferedImage(bounds.width, bounds.height, BufferedImage.TYPE_INT_ARGB);
             final Graphics2D g = image.createGraphics();
             try {
@@ -158,38 +287,52 @@ final class NativeFontRenderer {
             } finally {
                 g.dispose();
             }
-            mask = new Mask(bounds.x, bounds.y, image);
-            while (!masks.isEmpty() && (masks.size() >= 4096 || maskBytes + mask.bytes() > MASK_BUDGET)) {
-                final Map.Entry<String, Mask> first = masks.entrySet().iterator().next();
-                maskBytes -= first.getValue().bytes();
-                masks.remove(first.getKey());
-            }
-            masks.put(key, mask);
+            final int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            final ByteBuffer alpha = ByteBuffer.allocateDirect(pixels.length);
+            for (int i = 0; i < pixels.length; i++) alpha.put(i, (byte) (pixels[i] >>> 24));
+            mask = new Mask(bounds.x, bounds.y, bounds.width, bounds.height, alpha,
+                    Arrays.copyOf(resource, resourceLength), Arrays.copyOf(utf8, utf8Length),
+                    size, sx, sy, textSx, phaseX, phaseY);
+            mask.next = head;
+            maskBuckets.put(bucketKey, mask);
             maskBytes += mask.bytes();
+            /* LRU eviction by bucket; each bucket is one distinct appearance. */
+            while (maskBytes > MASK_BUDGET && !maskBuckets.isEmpty()) {
+                final Long oldestKey = maskBuckets.keySet().iterator().next();
+                Mask evicted = maskBuckets.remove(oldestKey);
+                while (evicted != null) {
+                    maskBytes -= evicted.bytes();
+                    evicted = evicted.next;
+                }
+            }
         }
         final int originX = ix + mask.x, originY = iy + mask.y;
         final int x0 = Math.max(Math.max(0, clipX0), originX);
         final int y0 = Math.max(Math.max(0, clipY0), originY);
         final int x1 = Math.min(Math.min(width, clipX1), originX + mask.width);
         final int y1 = Math.min(Math.min(height, clipY1), originY + mask.height);
-        if (x1 <= x0 || y1 <= y0) return new int[]{0, 0, 0, 0};
+        if (x1 <= x0 || y1 <= y0) return boundsOut;
         target.order(ByteOrder.nativeOrder());
+        final ByteBuffer alpha = mask.alpha;
+        final int alphaStride = mask.width;
         for (int py = y0; py < y1; py++) {
+            final int rowBase = (py - originY) * alphaStride - originX;
             for (int px = x0; px < x1; px++) {
-                final int coverage = mask.pixels[(py - originY) * mask.width + px - originX] >>> 24;
-                final int alpha = (coverage * (color >>> 24) + 127) / 255;
-                if (alpha == 0) continue;
+                final int coverage = alpha.get(rowBase + px) & 0xFF;
+                final int alphaValue = (coverage * (color >>> 24) + 127) / 255;
+                if (alphaValue == 0) continue;
                 final int offset = (py * width + px) * 4;
                 final int dst = target.getInt(offset);
-                final int remaining = ((dst >>> 24) * (255 - alpha) + 127) / 255;
-                final int outAlpha = alpha + remaining;
-                final int r = blend(color >>> 16 & 255, dst >>> 16 & 255, alpha, remaining, outAlpha);
-                final int g = blend(color >>> 8 & 255, dst >>> 8 & 255, alpha, remaining, outAlpha);
-                final int b = blend(color & 255, dst & 255, alpha, remaining, outAlpha);
+                final int remaining = ((dst >>> 24) * (255 - alphaValue) + 127) / 255;
+                final int outAlpha = alphaValue + remaining;
+                final int r = blend(color >>> 16 & 255, dst >>> 16 & 255, alphaValue, remaining, outAlpha);
+                final int g = blend(color >>> 8 & 255, dst >>> 8 & 255, alphaValue, remaining, outAlpha);
+                final int b = blend(color & 255, dst & 255, alphaValue, remaining, outAlpha);
                 target.putInt(offset, outAlpha << 24 | r << 16 | g << 8 | b);
             }
         }
-        return new int[]{x0, y0, x1, y1};
+        boundsOut[0] = x0; boundsOut[1] = y0; boundsOut[2] = x1; boundsOut[3] = y1;
+        return boundsOut;
     }
 
     private static int blend(int src, int dst, int alpha, int remaining, int outAlpha) {
@@ -204,8 +347,10 @@ final class NativeFontRenderer {
     synchronized void reset() {
         baseFonts.clear();
         fonts.clear();
-        metrics.clear();
-        masks.clear();
+        metricBuckets.clear();
+        metricCount = 0;
+        maskBuckets.clear();
         maskBytes = 0;
+        releaseProbe();
     }
 }

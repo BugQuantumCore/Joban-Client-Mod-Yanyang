@@ -39,6 +39,9 @@ public final class NativeContentDriver {
         long touched=System.nanoTime();
         Object wrapper;
         long errorUntil;
+        /** Reused per-instance frame list and sound-position vector. */
+        final List<NativeScriptManager.NativeFrame> frames = new ArrayList<>(4);
+        com.lx862.mtrscripting.core.util.ScriptVector3f soundPos;
         State(String key,String script) { this.key=key; this.script=script; }
     }
     private static final Map<String,State> STATES=new ConcurrentHashMap<>();
@@ -60,7 +63,7 @@ public final class NativeContentDriver {
                     state.snapshot=NativeChannel.growSnapshotBuffer(state.snapshot);
                 }
             }
-            NativeScriptManager.render(key,script,state.snapshot,kind,
+            NativeScriptManager.renderInto(state.frames,key,script,state.snapshot,kind,
                 module->state.contexts.computeIfAbsent(module.getNativeHandle(),h->context.get()),wrapper,
                 (module,ctx)->{}).forEach(frame->{
                     AbstractScriptContext ctx=state.contexts.get(parseTrailingLong(frame.instanceKey));
@@ -104,8 +107,9 @@ public final class NativeContentDriver {
     public static void pidsReplaySounds(String script, net.minecraft.core.BlockPos blockPos, Level world) {
         State state=STATES.get(key("pids",script,blockPos));
         if(state==null) return;
+        if (state.soundPos == null) state.soundPos = new com.lx862.mtrscripting.core.util.ScriptVector3f(blockPos);
         for(AbstractScriptContext context:state.contexts.values()) {
-            ((PIDSScriptContext)context).getSoundManager().invoke(world,new com.lx862.mtrscripting.core.util.ScriptVector3f(blockPos));
+            ((PIDSScriptContext)context).getSoundManager().invoke(world,state.soundPos);
         }
     }
 
@@ -128,8 +132,9 @@ public final class NativeContentDriver {
     public static void psdPidsReplaySounds(String script, BlockPos blockPos, Level world) {
         State state = STATES.get(key("psd_pids", script, blockPos));
         if (state == null) return;
+        if (state.soundPos == null) state.soundPos = new ScriptVector3f(blockPos);
         for (AbstractScriptContext context : state.contexts.values()) {
-            ((PIDSScriptContext) context).getSoundManager().invoke(world, new ScriptVector3f(blockPos));
+            ((PIDSScriptContext) context).getSoundManager().invoke(world, state.soundPos);
         }
     }
 
@@ -156,8 +161,9 @@ public final class NativeContentDriver {
     public static void psdReplaySounds(String script, net.minecraft.core.BlockPos blockPos, Level world) {
         State state=STATES.get(key("psd",script,blockPos));
         if(state==null) return;
-        for(AbstractScriptContext context:state.contexts.values()) {
-            ((PIDSScriptContext)context).getSoundManager().invoke(world,new com.lx862.mtrscripting.core.util.ScriptVector3f(blockPos));
+        if (state.soundPos == null) state.soundPos = new ScriptVector3f(blockPos);
+        for (AbstractScriptContext context : state.contexts.values()) {
+            ((PIDSScriptContext) context).getSoundManager().invoke(world, state.soundPos);
         }
     }
 
@@ -302,7 +308,7 @@ public final class NativeContentDriver {
             } else if(kind==4||kind==5) {
                 net.minecraft.resources.ResourceLocation id=identifier(frame.stringArena,records.getInt(pos+32),records.getInt(pos+36));
                 if(kind==5) soundManager(context).playLocalSound(id,records.getFloat(pos+24),records.getFloat(pos+28));
-                else soundManager(context).playSound(id,new ScriptVector3f(records.getFloat(pos+12),records.getFloat(pos+16),records.getFloat(pos+20)),records.getFloat(pos+24),records.getFloat(pos+28));
+                else soundManager(context).playSoundAt(id, records.getFloat(pos + 12), records.getFloat(pos + 16), records.getFloat(pos + 20), records.getFloat(pos + 24), records.getFloat(pos + 28));
             } else if(kind==6) {
                 long offset=records.getLong(pos+40),length=records.getLong(pos+48);
                 if(frame.pixelArena==null||offset<0||length<0||length>frame.pixelArena.limit()-offset||length>Integer.MAX_VALUE) throw new IllegalArgumentException("Invalid native pixel arena");

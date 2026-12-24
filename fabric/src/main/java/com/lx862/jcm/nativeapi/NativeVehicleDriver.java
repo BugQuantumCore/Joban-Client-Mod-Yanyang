@@ -62,6 +62,11 @@ public final class NativeVehicleDriver {
         final String scriptId;
         final Map<Long, VehicleScriptContext> contexts = new java.util.LinkedHashMap<>();
         final NativeRenderStats perf = new NativeRenderStats();
+        /** Reused wrapper: refreshed in place when pose/door content did not
+         *  change (no per-frame NTETrainWrapper/stream/AABB garbage). */
+        com.lx862.mtrscripting.mod.impl.mtr.vehicle.NTETrainWrapper wrapper;
+        /** Reused frame list for NativeScriptManager.renderVehicleInto. */
+        final List<NativeScriptManager.NativeFrame> frames = new ArrayList<>(4);
         int[] cars = new int[0];
         /** Reused per-frame car-index buffer; sized on first use, never per frame. */
         int[] carScratch = EMPTY_CARS;
@@ -497,7 +502,12 @@ public final class NativeVehicleDriver {
         }
         final VehicleWrapper wrapper;
         try {
-            wrapper = new com.lx862.mtrscripting.mod.impl.mtr.vehicle.NTETrainWrapper(fetchMode, vehicle);
+            com.lx862.mtrscripting.mod.impl.mtr.vehicle.NTETrainWrapper reusable = state.wrapper;
+            if (reusable == null || !reusable.refresh(fetchMode, vehicle)) {
+                reusable = new com.lx862.mtrscripting.mod.impl.mtr.vehicle.NTETrainWrapper(fetchMode, vehicle);
+                state.wrapper = reusable;
+            }
+            wrapper = reusable;
         } catch (Throwable t) {
             /* Full trace on purpose: t.toString() alone pointed at an inlined
                getter and made the failing line impossible to find. */
@@ -523,7 +533,7 @@ public final class NativeVehicleDriver {
         final List<NativeScriptManager.NativeFrame> frames;
         final long nativeBegin = System.nanoTime();
         try {
-            frames = NativeScriptManager.renderVehicle(state.instanceKey, scriptId, state.snapshots, wrapper,
+            frames = NativeScriptManager.renderVehicleInto(state.frames, state.instanceKey, scriptId, state.snapshots, wrapper,
                     module -> { VehicleScriptContext ctx = state.contexts.computeIfAbsent(module.getNativeHandle(), h -> new VehicleScriptContext(vehicle, scriptId, state.cars)); ctx.resetForNextRun(); return ctx; });
         } catch (Throwable t) {
             JCMLogger.error("Native vehicle script {} threw while rendering: {}", scriptId, t.toString());

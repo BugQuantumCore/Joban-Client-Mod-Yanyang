@@ -69,6 +69,12 @@ public class PIDSWrapper {
         return new ScriptVector3f(this.blockPos);
     }
 
+    /** Internal zero-allocation view of the immutable block position. */
+    @ApiInternal
+    public BlockPos rawBlockPos() {
+        return this.blockPos;
+    }
+
     public boolean isKeyBlock() {
         return this.keyBlock;
     }

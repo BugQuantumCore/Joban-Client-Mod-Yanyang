@@ -79,6 +79,20 @@ final class PanamaFfmUpcalls {
     private static final ThreadLocal<ByteBuffer> REPLY = new ThreadLocal<>();
     /** Reused direct-buffer wrapper for the rasterize/draw pixel window. */
     private static final ThreadLocal<ByteBuffer> PIXEL_VIEW = new ThreadLocal<>();
+    /** Per-thread reusable byte scratch arrays for upcall argument slices
+     *  (font resource, text, glyph text, path). One slot per concurrently
+     *  live argument so nested calls cannot clobber an outer slice. */
+    private static final ThreadLocal<byte[][]> SCRATCH = ThreadLocal.withInitial(() -> new byte[6][]);
+
+    private static byte[] scratch(int slot, int length) {
+        byte[][] slots = SCRATCH.get();
+        byte[] buffer = slots[slot];
+        if (buffer == null || buffer.length < length) {
+            buffer = new byte[Math.max(64, length)];
+            slots[slot] = buffer;
+        }
+        return buffer;
+    }
 
     private static ByteBuffer replyBuffer(int required) {
         ByteBuffer buffer = REPLY.get();
@@ -138,8 +152,9 @@ final class PanamaFfmUpcalls {
     /** acquire_model(path, len) -> host model handle (or -1). */
     public static long cbAcquireModel(long pathAddress, int pathLength) {
         try {
-            final String path = new String(NativeArenaView.readBytes(pathAddress, pathLength),
-                    StandardCharsets.UTF_8);
+            final byte[] pathBytes = scratch(3, pathLength);
+            NativeArenaView.readBytes(pathAddress, pathLength, pathBytes);
+            final String path = new String(pathBytes, 0, pathLength, StandardCharsets.UTF_8);
             final int handle = NativeHost.get().acquireModel(path);
             return handle < 0 ? -1 : handle;
         } catch (Throwable t) {
@@ -169,9 +184,10 @@ final class PanamaFfmUpcalls {
                wrapping to a negative window size. */
             final long byteLength = (long) outWidth * outHeight * 4;
             if (byteLength > Integer.MAX_VALUE) return -1;
-            final byte[] utf8 = NativeArenaView.readBytes(utf8Address, length);
+            final byte[] utf8 = scratch(2, length);
+            NativeArenaView.readBytes(utf8Address, length, utf8);
             final ByteBuffer pixels = pixelView(pixelsAddress, (int) byteLength);
-            return NativeHost.get().rasterizeText(utf8, x, y, maxWidth, red, green, blue,
+            return NativeHost.get().rasterizeText(utf8, length, x, y, maxWidth, red, green, blue,
                     pixels, outWidth, outHeight);
         } catch (Throwable t) {
             degrade("rasterize_text", t);
@@ -186,9 +202,12 @@ final class PanamaFfmUpcalls {
                                         long outMetricsAddress) {
         try {
             if (outMetricsAddress == 0 || length < 0) return -1;
-            final byte[] font = NativeArenaView.readBytes(fontAddress, fontLength);
-            final byte[] utf8 = NativeArenaView.readBytes(utf8Address, length);
-            final double[] metrics = NativeHost.get().measureFontText(font, utf8, size, sx, sy);
+            if (fontLength < 0) return -1;
+            final byte[] font = scratch(0, fontLength);
+            final byte[] utf8 = scratch(1, length);
+            NativeArenaView.readBytes(fontAddress, fontLength, font);
+            NativeArenaView.readBytes(utf8Address, length, utf8);
+            final double[] metrics = NativeHost.get().measureFontText(font, fontLength, utf8, length, size, sx, sy);
             if (metrics == null || metrics.length < 4) return -1;
             for (int i = 0; i < 4; i++) NativeArenaView.putDouble(outMetricsAddress + 8L * i, metrics[i]);
             return 0;
@@ -211,10 +230,13 @@ final class PanamaFfmUpcalls {
             /* Same int-overflow guard as cbRasterizeText for width * height * 4. */
             final long byteLength = (long) width * height * 4;
             if (byteLength > Integer.MAX_VALUE) return -1;
-            final byte[] font = NativeArenaView.readBytes(fontAddress, fontLength);
-            final byte[] utf8 = NativeArenaView.readBytes(utf8Address, length);
+            if (fontLength < 0) return -1;
+            final byte[] font = scratch(0, fontLength);
+            final byte[] utf8 = scratch(1, length);
+            NativeArenaView.readBytes(fontAddress, fontLength, font);
+            NativeArenaView.readBytes(utf8Address, length, utf8);
             final ByteBuffer pixels = pixelView(pixelsAddress, (int) byteLength);
-            final int[] bounds = NativeHost.get().drawFontText(font, utf8, size, x, baseline, sx, sy,
+            final int[] bounds = NativeHost.get().drawFontText(font, fontLength, utf8, length, size, x, baseline, sx, sy,
                     compression, (int) argb, clipX0, clipY0, clipX1, clipY1, pixels, width, height);
             if (bounds == null || bounds.length < 4) return -1;
             for (int i = 0; i < 4; i++) NativeArenaView.putInt(outBoundsAddress + 4L * i, bounds[i]);
@@ -276,12 +298,15 @@ final class PanamaFfmUpcalls {
                                    long outLengthAddress) {
         try {
             if (requestLength < 0 || outLengthAddress == 0) return 0;
-            final byte[] key = NativeArenaView.readBytes(keyAddress, keyLength);
-            final byte[] request = NativeArenaView.readBytes(requestAddress, requestLength);
-            final byte[] reply = NativeApiSession.invoke(key, request);
-            final int length = reply == null ? 0 : reply.length;
+            final byte[] key = scratch(4, keyLength);
+            final byte[] request = scratch(5, requestLength);
+            NativeArenaView.readBytes(keyAddress, keyLength, key);
+            NativeArenaView.readBytes(requestAddress, requestLength, request);
+            final NativeApiSession.FastReply reply = NativeApiSession.invokeFast(
+                    key, 0, keyLength, request, 0, requestLength);
+            final int length = reply.length;
             final ByteBuffer buffer = replyBuffer(length);
-            if (length > 0) NativeArenaView.writeBytes(NativeArenaView.addressOf(buffer), reply);
+            if (length > 0) NativeArenaView.writeBytes(NativeArenaView.addressOf(buffer), reply.data, length);
             /* Volatile form: orders the reply-byte copy above before it, so
                a length observed through RSP always implies its full reply is
                visible (pairs with the ShmPoller's pre-publication full fence). */
@@ -305,12 +330,15 @@ final class PanamaFfmUpcalls {
                                       long outLengthAddress, int ringSlot) {
         try {
             if (requestLength < 0 || outLengthAddress == 0) return 0;
-            final byte[] key = NativeArenaView.readBytes(keyAddress, keyLength);
-            final byte[] request = NativeArenaView.readBytes(requestAddress, requestLength);
-            final byte[] reply = NativeApiSession.invoke(key, request);
-            final int length = reply == null ? 0 : reply.length;
+            final byte[] key = scratch(4, keyLength);
+            final byte[] request = scratch(5, requestLength);
+            NativeArenaView.readBytes(keyAddress, keyLength, key);
+            NativeArenaView.readBytes(requestAddress, requestLength, request);
+            final NativeApiSession.FastReply reply = NativeApiSession.invokeFast(
+                    key, 0, keyLength, request, 0, requestLength);
+            final int length = reply.length;
             final ByteBuffer buffer = ringReplyBuffer(ringSlot, length);
-            if (length > 0) NativeArenaView.writeBytes(NativeArenaView.addressOf(buffer), reply);
+            if (length > 0) NativeArenaView.writeBytes(NativeArenaView.addressOf(buffer), reply.data, length);
             NativeArenaView.putIntVolatile(outLengthAddress, length);
             return NativeArenaView.addressOf(buffer);
         } catch (Throwable t) {

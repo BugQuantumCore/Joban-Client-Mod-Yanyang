@@ -10,6 +10,7 @@ import com.lx862.mtrscripting.core.util.model.RawModelJS;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.ResourceLocation;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -113,30 +114,41 @@ public final class NativeHost {
     private final java.util.concurrent.atomic.AtomicInteger nextHandle =
             new java.util.concurrent.atomic.AtomicInteger(1);
     private java.awt.Font nativeFont;
-    /* ConcurrentHashMap: rasterize_text upcalls arrive on whichever JVM thread
-       made the downcall (render thread, background api worker) — the old plain
-       HashMap corrupted its buckets under concurrent misses. */
-    private final java.util.Map<String, java.awt.image.BufferedImage> glyphMasks =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    /* Byte budget for the glyph masks (the entry-count-only bound let a
-       module-driven maxWidth of a few thousand allocate up to maxWidth² × 4
-       bytes PER entry). Counted on insert; on exceed the map clears whole,
-       the same recovery the sibling NativeFontRenderer's LRU uses. */
-    private static final int GLYPH_MASK_BUDGET_BYTES = 32 << 20;
+    /* Content-addressed glyph mask cache for the rasterize_text host service
+       (review C): rasterize_text upcalls arrive from render/background API
+       threads, so buckets are guarded by glyphLock. Masks store one alpha
+       coverage byte per pixel in DIRECT memory (not a Java-heap BufferedImage
+       and not a 4-byte int[]); the cache key is the final displayed glyph
+       content (size + UTF-8 text), copied only on a miss, so identical
+       glyphs requested by different scripts/call sites reuse one mask while
+       different text or sizes never collide. */
+    private static final class GlyphMask {
+        final int size;
+        final byte[] text;
+        final ByteBuffer alpha;
+        GlyphMask next;
+        GlyphMask(int size, byte[] text, ByteBuffer alpha) {
+            this.size = size; this.text = text; this.alpha = alpha;
+        }
+        long bytes() { return (long) size * size; }
+    }
+    private final Object glyphLock = new Object();
+    private final java.util.LinkedHashMap<Long, GlyphMask> glyphBuckets =
+            new java.util.LinkedHashMap<>(64, 0.75f, true);
+    private long glyphMaskBytes;
+    private static final long GLYPH_MASK_BUDGET_BYTES = 32L << 20;
     private static final int GLYPH_MASK_MAX_EDGE = 2048;
-    /* Atomic for the same reason as the map above. */
-    private final java.util.concurrent.atomic.AtomicLong glyphMaskBytes =
-            new java.util.concurrent.atomic.AtomicLong();
-    /** Reused key builder for the glyph-mask cache (per thread: the mask key
-     *  is rebuilt on every rasterize call, i.e. per glyph per frame). */
-    private static final ThreadLocal<StringBuilder> GLYPH_KEY_BUILDER =
-            ThreadLocal.withInitial(() -> new StringBuilder(64));
     private final NativeFontRenderer fontRenderer = new NativeFontRenderer();
 
     /** ABI 7 font callbacks. The invocation planes pass resource IDs and
      *     text as UTF-8 raw addresses. */
     public double[] measureFontText(byte[] font, byte[] text, double size, double sx, double sy) {
         return fontRenderer.measure(font, text, size, sx, sy);
+    }
+
+    public double[] measureFontText(byte[] font, int fontLength, byte[] text, int textLength,
+                                    double size, double sx, double sy) {
+        return fontRenderer.measure(font, fontLength, text, textLength, size, sx, sy);
     }
 
     public int[] drawFontText(byte[] font, byte[] text, double size, double x, double baseline,
@@ -147,71 +159,106 @@ public final class NativeHost {
                 clipX0, clipY0, clipX1, clipY1, pixels, width, height);
     }
 
+    public int[] drawFontText(byte[] font, int fontLength, byte[] text, int textLength,
+                              double size, double x, double baseline,
+                              double sx, double sy, double compression, int color,
+                              int clipX0, int clipY0, int clipX1, int clipY1,
+                              java.nio.ByteBuffer pixels, int width, int height) {
+        return fontRenderer.draw(font, fontLength, text, textLength, size, x, baseline, sx, sy,
+                compression, color, clipX0, clipY0, clipX1, clipY1, pixels, width, height);
+    }
+
     /** Host font upcall (vtable/poller; the bridge's script-facing service).
      * Pixels are packed ARGB ints, stored as BGRA bytes. */
     public int rasterizeText(byte[] utf8, int x, int y, int maxWidth,
                              int red, int green, int blue, java.nio.ByteBuffer pixels,
                              int width, int height) {
-        if (utf8 == null || pixels == null || maxWidth <= 1) return -1;
-        final String text = new String(utf8, java.nio.charset.StandardCharsets.UTF_8);
-        if (nativeFont == null) nativeFont = ScriptResourceUtil.getSystemFont("Noto Sans");
-        if (nativeFont == null || nativeFont.canDisplayUpTo(text) >= 0) return -1;
+        return rasterizeText(utf8, utf8 == null ? 0 : utf8.length, x, y, maxWidth,
+                red, green, blue, pixels, width, height);
+    }
+
+    public int rasterizeText(byte[] utf8, int utf8Length, int x, int y, int maxWidth,
+                             int red, int green, int blue, java.nio.ByteBuffer pixels,
+                             int width, int height) {
+        if (utf8 == null || pixels == null || maxWidth <= 1 || utf8Length <= 0) return -1;
         /* maxWidth is module-controlled; a glyph image larger than the
            target texture (pixels is width × height) is useless anyway, and
            an unbounded one is a memory-exhaustion vector. */
         final int size = Math.min(maxWidth - 1, GLYPH_MASK_MAX_EDGE);
-        final StringBuilder keyBuilder = GLYPH_KEY_BUILDER.get();
-        keyBuilder.setLength(0);
-        final String key = keyBuilder.append(size).append('/').append(text).toString();
-        java.awt.image.BufferedImage mask = glyphMasks.get(key);
-        if (mask == null) {
-            mask = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            final java.awt.Graphics2D graphics = mask.createGraphics();
-            graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-            final java.awt.Shape outline = nativeFont.deriveFont((float) size)
-                    .createGlyphVector(graphics.getFontRenderContext(), text).getOutline();
-            final java.awt.geom.Rectangle2D bounds = outline.getBounds2D();
-            if (bounds.getWidth() > 0 && bounds.getHeight() > 0) {
-                final double scale = Math.min((size - 2.0) / bounds.getWidth(), (size - 2.0) / bounds.getHeight());
-                graphics.translate(1, 1);
-                graphics.scale(scale, scale);
-                graphics.translate(-bounds.getX(), -bounds.getY());
-                graphics.setColor(java.awt.Color.WHITE);
-                graphics.fill(outline);
-            }
-            graphics.dispose();
-            final long maskBytes = (long) size * size * 4;
-            glyphMaskBytes.addAndGet(maskBytes);
-            if (glyphMaskBytes.get() > GLYPH_MASK_BUDGET_BYTES) {
-                glyphMasks.clear();
-                glyphMaskBytes.set(maskBytes);
-            }
-            glyphMasks.put(key, mask);
+        if (size <= 0) return -1;
+        long hash = 0xcbf29ce484222325L;
+        hash = (hash ^ size) * 1099511628211L;
+        for (int i = 0; i < utf8Length; i++) {
+            hash = (hash ^ (utf8[i] & 0xFF)) * 1099511628211L;
         }
+        final Long bucketKey = hash;
+        GlyphMask mask = null;
+        synchronized (glyphLock) {
+            GlyphMask head = glyphBuckets.get(bucketKey);
+            for (GlyphMask e = head; e != null; e = e.next) {
+                if (e.size == size && e.text.length == utf8Length
+                        && java.util.Arrays.equals(e.text, 0, utf8Length, utf8, 0, utf8Length)) {
+                    mask = e;
+                    break;
+                }
+            }
+            if (mask == null) {
+                final String text = new String(utf8, 0, utf8Length, java.nio.charset.StandardCharsets.UTF_8);
+                if (nativeFont == null) nativeFont = ScriptResourceUtil.getSystemFont("Noto Sans");
+                if (nativeFont == null || nativeFont.canDisplayUpTo(text) >= 0) return -1;
+                final java.awt.image.BufferedImage image =
+                        new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                final java.awt.Graphics2D graphics = image.createGraphics();
+                graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                final java.awt.Shape outline = nativeFont.deriveFont((float) size)
+                        .createGlyphVector(graphics.getFontRenderContext(), text).getOutline();
+                final java.awt.geom.Rectangle2D bounds = outline.getBounds2D();
+                if (bounds.getWidth() > 0 && bounds.getHeight() > 0) {
+                    final double scale = Math.min((size - 2.0) / bounds.getWidth(), (size - 2.0) / bounds.getHeight());
+                    graphics.translate(1, 1);
+                    graphics.scale(scale, scale);
+                    graphics.translate(-bounds.getX(), -bounds.getY());
+                    graphics.setColor(java.awt.Color.WHITE);
+                    graphics.fill(outline);
+                }
+                graphics.dispose();
+                final int[] pixelsInt = ((java.awt.image.DataBufferInt) image.getRaster().getDataBuffer()).getData();
+                final java.nio.ByteBuffer alpha = java.nio.ByteBuffer.allocateDirect(size * size);
+                for (int i = 0; i < pixelsInt.length; i++) alpha.put(i, (byte) (pixelsInt[i] >>> 24));
+                mask = new GlyphMask(size, java.util.Arrays.copyOf(utf8, utf8Length), alpha);
+                mask.next = head;
+                glyphBuckets.put(bucketKey, mask);
+                glyphMaskBytes += mask.bytes();
+                while (glyphMaskBytes > GLYPH_MASK_BUDGET_BYTES && !glyphBuckets.isEmpty()) {
+                    final Long oldest = glyphBuckets.keySet().iterator().next();
+                    GlyphMask evicted = glyphBuckets.remove(oldest);
+                    while (evicted != null) {
+                        glyphMaskBytes -= evicted.bytes();
+                        evicted = evicted.next;
+                    }
+                }
+            }
+        }
+        final int maskSize = mask.size;
+        final java.nio.ByteBuffer alpha = mask.alpha;
         pixels.order(java.nio.ByteOrder.nativeOrder());
-        /* Direct int[] view of the mask raster: getRGB(gx,gy) per pixel went
-           through the color-model slow path (allocating a per-call int[1] and
-           a bounds check) for every pixel of every glyph blit, every frame.
-           TYPE_INT_ARGB rasters are backed by a DataBufferInt, so the array
-           read is exact. */
-        final int[] maskPixels = ((java.awt.image.DataBufferInt) mask.getRaster().getDataBuffer()).getData();
-        for (int gy = 0; gy < size; gy++) {
+        for (int gy = 0; gy < maskSize; gy++) {
             if (y + gy < 0 || y + gy >= height) continue;
-            for (int gx = 0; gx < size; gx++) {
+            for (int gx = 0; gx < maskSize; gx++) {
                 if (x + gx < 0 || x + gx >= width) continue;
-                final int alpha = maskPixels[gy * size + gx] >>> 24;
-                if (alpha == 0) continue;
+                final int coverage = alpha.get(gy * maskSize + gx) & 0xFF;
+                if (coverage == 0) continue;
                 final int offset = ((y + gy) * width + x + gx) * 4;
                 final int dst = pixels.getInt(offset);
-                final int remaining = (dst >>> 24) * (255 - alpha) / 255;
-                final int outAlpha = alpha + remaining;
-                final int r = (red * alpha + ((dst >>> 16) & 255) * remaining) / outAlpha;
-                final int g = (green * alpha + ((dst >>> 8) & 255) * remaining) / outAlpha;
-                final int b = (blue * alpha + (dst & 255) * remaining) / outAlpha;
+                final int remaining = (dst >>> 24) * (255 - coverage) / 255;
+                final int outAlpha = coverage + remaining;
+                final int r = (red * coverage + ((dst >>> 16) & 255) * remaining) / outAlpha;
+                final int g = (green * coverage + ((dst >>> 8) & 255) * remaining) / outAlpha;
+                final int b = (blue * coverage + (dst & 255) * remaining) / outAlpha;
                 pixels.putInt(offset, (outAlpha << 24) | (r << 16) | (g << 8) | b);
             }
         }
-        return size;
+        return maskSize;
     }
 
     private NativeHost() {
@@ -272,14 +319,19 @@ public final class NativeHost {
             try {
                 if (previous != null && i < previous.textures.length
                         && previous.textures[i] != null
-                        && previous.textures[i].bufferedImage.getWidth() == w
-                        && previous.textures[i].bufferedImage.getHeight() == h) {
+                        && previous.textures[i].width == w
+                        && previous.textures[i].height == h) {
                     // Slots are append-only in the bridge. Preserve live pixels
                     // when a different texture or quad is created/released.
                     instance.textures[i] = previous.textures[i];
                     previous.textures[i] = null;
                 } else {
-                    instance.textures[i] = new GraphicsTexture(w, h);
+                    /* Native-only canvas: pixels live in the direct NativeImage,
+                       no Java-heap BufferedImage/Graphics2D per texture (review
+                       A: 26 textures used to pin ~157 MiB of Java heap per
+                       script instance). Recycled canvases of this size are
+                       reused across instances/rebuilds (review D). */
+                    instance.textures[i] = GraphicsTexture.acquireNative(w, h);
                 }
             } catch (Throwable t) {
                 JCMLogger.error("NativeHost: failed to create a {}x{} GraphicsTexture: {}", w, h, t.toString());
@@ -386,23 +438,15 @@ public final class NativeHost {
                 || (long) width * height * 4 > rgba.length) return;
         final GraphicsTexture tex = texture(textureHandle, activeInstanceKey);
         if (tex == null) return;
-        final int imgW = tex.bufferedImage.getWidth();
-        final int imgH = tex.bufferedImage.getHeight();
+        final int imgW = tex.width;
+        final int imgH = tex.height;
         final int sx = Math.max(0, x), sy = Math.max(0, y);
         final int w = (int) Math.min(imgW, (long) x + width) - sx;
         final int h = (int) Math.min(imgH, (long) y + height) - sy;
         if (w <= 0 || h <= 0) return;
-        byte[] pixels = rgba;
-        if (sx != x || sy != y || w != width || h != height) {
-            pixels = new byte[w * h * 4];
-            for (int row = 0; row < h; row++) {
-                final int src = (int) (((long) sy - y + row) * width + (long) sx - x) * 4;
-                System.arraycopy(rgba, src, pixels, row * w * 4, w * 4);
-            }
-        }
-
-        /* Upload the changed rectangle without copying the entire image. */
-        tex.uploadRawABGR(pixels, sx, sy, w, h, PIXEL_PPM);
+        /* No cropped byte[] copy: the texture copies the clipped source rect
+           (BGRA8) straight into the direct NativeImage (review G). */
+        tex.uploadRawBGRA(rgba, width, height, sx - x, sy - y, w, h, sx, sy);
     }
 
     /** Zero staging-array path for both vehicle and block-content frames.
@@ -556,10 +600,13 @@ public final class NativeHost {
         pendingModelUploads.clear();
         pendingInstanceKey = null;
         activeInstanceKey = null;
-        glyphMasks.clear();
-        glyphMaskBytes.set(0);
+        synchronized (glyphLock) {
+            glyphBuckets.clear();
+            glyphMaskBytes = 0;
+        }
         nativeFont = null;
         fontRenderer.reset();
         for (Instance instance : all) instance.close();
+        GraphicsTexture.resetNativePool();
     }
 }

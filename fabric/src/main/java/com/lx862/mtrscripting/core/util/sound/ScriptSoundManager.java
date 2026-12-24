@@ -43,6 +43,11 @@ public class ScriptSoundManager {
         queue(new PositionedSoundCall(id, SoundSource.MASTER, pos.x(), pos.y(), pos.z(), volume, pitch));
     }
 
+    /** Coordinate overload used by the native replay: no throwaway ScriptVector3f per sound record. */
+    public void playSoundAt(ResourceLocation id, float x, float y, float z, float volume, float pitch) {
+        queue(new PositionedSoundCall(id, SoundSource.MASTER, x, y, z, volume, pitch));
+    }
+
     public void playSound(String id, ScriptVector3f pos, float volume, float pitch, String soundCategory) {
         playSound(JSUtil.parseId(id), pos, volume, pitch, soundCategory);
     }

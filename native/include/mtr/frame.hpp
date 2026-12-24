@@ -91,6 +91,7 @@ public:
         float_bytes_ = 0;
         z_auto_ = 0;
         const_count_ = 0;
+        for (int32_t i = 0; i < CONTENT_CACHE; i++) content_hashes_[i] = 0;
     }
 
     /* ---- record emitters (bump-allocated, no malloc on hot path) ---- */
@@ -160,9 +161,32 @@ public:
         if (len < 0) len = static_cast<int32_t>(std::strlen(s));
         if (len <= 0 || !s) return string_bytes_;
         if (len > string_cap_ - string_bytes_) throw std::length_error("Native string arena capacity exceeded");
+        /* Content-addressed string interning: the key is the final displayed
+           UTF-8 bytes, never the calling script/statement/location. Identical
+           text emitted by different call points (even from different scripts)
+           reuses the first arena copy; the same script emitting different
+           text hashes to a different entry and is never merged. */
+        uint32_t h = 2166136261u;
+        for (int32_t i = 0; i < len; i++) h = (h ^ static_cast<uint8_t>(s[i])) * 16777619u;
+        if (h == 0) h = 1u;
+        int32_t slot = static_cast<int32_t>(h & (CONTENT_CACHE - 1));
+        for (int32_t probe = 0; probe < CONTENT_CACHE; probe++) {
+            const uint32_t eh = content_hashes_[slot];
+            if (eh == 0) break;
+            if (eh == h && content_lens_[slot] == len
+                    && std::memcmp(string_arena_ + content_offsets_[slot], s, static_cast<size_t>(len)) == 0) {
+                return content_offsets_[slot];
+            }
+            slot = (slot + 1) & (CONTENT_CACHE - 1);
+        }
         int32_t off = string_bytes_;
         std::memcpy(string_arena_ + string_bytes_, s, static_cast<size_t>(len));
         string_bytes_ += len;
+        if (content_hashes_[slot] == 0) {
+            content_hashes_[slot] = h;
+            content_lens_[slot] = len;
+            content_offsets_[slot] = off;
+        }
         return off;
     }
 
@@ -323,6 +347,7 @@ public:
         float_bytes_ = 0;
         z_auto_ = 0;
         const_count_ = 0;
+        for (int32_t i = 0; i < CONTENT_CACHE; i++) content_hashes_[i] = 0;
         if (owned) std::free(owned);
     }
 
@@ -452,6 +477,12 @@ private:
     const char* const_keys_[CONST_CACHE] = {};
     int32_t const_lens_[CONST_CACHE] = {};
     int32_t const_offsets_[CONST_CACHE] = {};
+    /* intern() content cache: open-addressed table of string-arena offsets;
+       hashes are cleared per frame, so entries never outlive their offsets. */
+    static constexpr int32_t CONTENT_CACHE = 64;
+    uint32_t content_hashes_[CONTENT_CACHE] = {};
+    int32_t content_lens_[CONTENT_CACHE] = {};
+    int32_t content_offsets_[CONTENT_CACHE] = {};
     int32_t const_count_ = 0;
 };
 

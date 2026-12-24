@@ -149,16 +149,29 @@ final class NativeArenaView {
     /** Copies {@code length} bytes at raw {@code address} into a fresh array. */
     static byte[] readBytes(long address, int length) {
         final byte[] out = new byte[length];
+        readBytes(address, length, out);
+        return out;
+    }
+
+    /** Copies {@code length} bytes at raw {@code address} into a caller-owned
+     *  scratch array (zero allocation on the hot upcall path). */
+    static void readBytes(long address, int length, byte[] out) {
         if (length > 0 && address != 0) {
             UNSAFE.copyMemory(null, address, out, BYTE_ARRAY_BASE, length);
         }
-        return out;
     }
 
     /** Copies {@code src} to raw {@code address} (bulk Unsafe, no per-byte loop). */
     static void writeBytes(long address, byte[] src) {
         if (address != 0 && src.length > 0) {
             UNSAFE.copyMemory(src, BYTE_ARRAY_BASE, null, address, src.length);
+        }
+    }
+
+    /** Copies the first {@code length} bytes of {@code src} to raw {@code address}. */
+    static void writeBytes(long address, byte[] src, int length) {
+        if (address != 0 && length > 0) {
+            UNSAFE.copyMemory(src, BYTE_ARRAY_BASE, null, address, length);
         }
     }
 

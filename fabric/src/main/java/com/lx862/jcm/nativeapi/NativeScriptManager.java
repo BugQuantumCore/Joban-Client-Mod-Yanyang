@@ -994,30 +994,46 @@ public final class NativeScriptManager {
     public static List<NativeFrame> renderVehicle(String instanceKey, String scriptId,
             VehicleSnapshotBuffers snapshots, com.lx862.mtrscripting.mod.impl.mtr.vehicle.VehicleWrapper wrapper,
             java.util.function.Function<NativeScriptModule,Object> contextFactory) {
+        return renderVehicleInto(new ArrayList<>(4), instanceKey, scriptId, snapshots, wrapper, contextFactory);
+    }
+
+    /** Reuses the caller's frame list (per-instance scratch) instead of
+     *  allocating an ArrayList per vehicle per frame. */
+    public static List<NativeFrame> renderVehicleInto(List<NativeFrame> out,
+            String instanceKey, String scriptId,
+            VehicleSnapshotBuffers snapshots, com.lx862.mtrscripting.mod.impl.mtr.vehicle.VehicleWrapper wrapper,
+            java.util.function.Function<NativeScriptModule,Object> contextFactory) {
         /* The wrapper is BOTH the snapshot source (per-ABI-group marshal) and
            the native API session's `wrapper` root — C++ scripts reach it via
            api.wrapper() exactly like JavaScript does. */
-        return render(instanceKey, scriptId, null, snapshots, wrapper,
+        return renderInto(out, instanceKey, scriptId, null, snapshots, wrapper,
                 MTR_RESOURCE_VEHICLE, contextFactory, wrapper, null);
     }
 
     public static List<NativeFrame> render(String instanceKey, String scriptId, ByteBuffer snapshotBuf,
             int kind, java.util.function.Function<NativeScriptModule,Object> contextFactory,
             Object wrapper, java.util.function.BiConsumer<NativeScriptModule,Object> after) {
-        return render(instanceKey, scriptId, snapshotBuf, null, null, kind, contextFactory, wrapper, after);
+        return renderInto(new ArrayList<>(4), instanceKey, scriptId, snapshotBuf, null, null, kind,
+                contextFactory, wrapper, after);
     }
 
-    public static List<NativeFrame> render(String instanceKey, String scriptId, ByteBuffer snapshotBuf,
+    public static List<NativeFrame> renderInto(List<NativeFrame> frames, String instanceKey, String scriptId,
+            ByteBuffer snapshotBuf, int kind,
+            java.util.function.Function<NativeScriptModule,Object> contextFactory,
+            Object wrapper, java.util.function.BiConsumer<NativeScriptModule,Object> after) {
+        return renderInto(frames, instanceKey, scriptId, snapshotBuf, null, null, kind,
+                contextFactory, wrapper, after);
+    }
+
+    /** Reuses the caller's frame list (per-instance scratch); public render()
+     *  above keeps allocating so callers that retain the returned list across
+     *  frames (tests) are unaffected. */
+    public static List<NativeFrame> renderInto(List<NativeFrame> frames, String instanceKey, String scriptId, ByteBuffer snapshotBuf,
             VehicleSnapshotBuffers snapshots,
             com.lx862.mtrscripting.mod.impl.mtr.vehicle.VehicleWrapper vehicleWrapper,
             int kind, java.util.function.Function<NativeScriptModule,Object> contextFactory,
             Object wrapper, java.util.function.BiConsumer<NativeScriptModule,Object> after) {
-        /* Fresh list per call (not a reusable field): the return value
-           escapes this method — the draw-call replay holds it across frames
-           and the JVM integration tests assert on it across render calls, so
-           a shared buffer would be torn mid-assert. 4 covers the common
-           per-script module count without an immediate grow. */
-        List<NativeFrame> frames = new ArrayList<>(4);
+        frames.clear();
         List<NativeScriptModule> modules = MODULES.get(scriptId);
         if (modules == null) return frames;
         /* Hoisted once per render call instead of looked up per module per

@@ -12,6 +12,7 @@ import org.mtr.core.data.*;
 import org.mtr.core.tool.Utilities;
 import org.mtr.core.tool.Vector;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
 import net.minecraft.world.phys.AABB;
 import org.mtr.client.MinecraftClientData;
 import org.mtr.client.VehicleRidingMovement;
@@ -69,39 +70,135 @@ public class VehicleWrapper {
         String value = DOOR_DIRECTION_NOT;
     }
 
-    protected final VehicleExtension vehicleExtension;
-    protected final StopsData stopsData;
+    protected VehicleExtension vehicleExtension;
+    protected StopsData stopsData;
     protected final ObjectArrayList<PositionAndRotation> posAndRotations;
     public final boolean[] doorLeftOpen;
     public final boolean[] doorRightOpen;
-    private final boolean anyVehicleCarVisible;
+    private boolean anyVehicleCarVisible;
+    /** Reusable raw position signature: when the vehicle stand-still the
+     *  expensive PositionAndRotation/AABB reconstruction is skipped. */
+    private double[] rawPoseScratch = new double[64];
+    private double[] lastRawPose = new double[0];
+    private int lastRawPoseLength = -1;
+    private double lastDoorValue = Double.NaN;
 
     public VehicleWrapper(VehicleScriptContext.DataFetchMode dataFetchMode, VehicleExtension vehicleExtension) {
         this.vehicleExtension = vehicleExtension;
-        this.doorLeftOpen = new boolean[getCarCount()];
-        this.doorRightOpen = new boolean[getCarCount()];
-        posAndRotations = vehicleExtension.getSmoothedVehicleCarsAndPositions(0).stream()
-                .map(vehicleCarAndPosition -> {
-                    final ObjectArrayList<PositionAndRotation> bogiePositions = vehicleCarAndPosition.right()
-                            .stream()
-                            .map(bogiePositionPair -> new PositionAndRotation(bogiePositionPair.positionAndTiltAngle1().position(), bogiePositionPair.positionAndTiltAngle2().position(), 0, 0, true))
-                            .collect(Collectors.toCollection(ObjectArrayList::new));
-                    return new PositionAndRotation(bogiePositions, vehicleCarAndPosition.left(), vehicleExtension.getTransportMode().hasPitchAscending || vehicleExtension.getTransportMode().hasPitchDescending);
-                })
-                .collect(Collectors.toCollection(ObjectArrayList::new));
+        final int carCount = getCarCount();
+        this.doorLeftOpen = new boolean[carCount];
+        this.doorRightOpen = new boolean[carCount];
+        this.posAndRotations = new ObjectArrayList<>();
+        refreshPoseOrThrow(dataFetchMode);
+    }
 
-        /* Computed after posAndRotations exists — see the culling note above. */
-        this.anyVehicleCarVisible = isAnyCarVisible(this);
+    /**
+     * Refresh this wrapper for the next frame in place. Returns false when
+     * the underlying vehicle/car count changed and the driver must allocate a
+     * new wrapper (the public final arrays cannot be resized).
+     *
+     * <p>Content-keyed reuse: the pose rebuild is skipped when the vehicle's
+     * raw car/bogie coordinates are unchanged (the common stopped-at-platform
+     * case), and the door AABB pass is skipped when both pose and door value
+     * are unchanged. Scripts observe exactly the same values — the cache is
+     * keyed by the actual positioning content, not by script/call site.
+     */
+    public boolean refresh(VehicleScriptContext.DataFetchMode dataFetchMode, VehicleExtension vehicleExtension) {
+        if (vehicleExtension != this.vehicleExtension || getCarCount() != doorLeftOpen.length) return false;
+        refreshPoseOrThrow(dataFetchMode);
+        return true;
+    }
 
-        for(int i = 0; i < getCarCount(); i++) {
-            PositionAndRotation posAndRotation = posAndRotations.get(i);
-            double halfWidth = getWidth(i) / 2;
-            double halfLength = getLength(i) / 2;
-
-            this.doorLeftOpen[i] = getDoorValue() > 0 && MTRUtil.canOpenDoors(new AABB(-halfWidth - 0.1, -1, -halfLength, -halfWidth, 1, halfLength), posAndRotation);
-            this.doorRightOpen[i] = getDoorValue() > 0 && MTRUtil.canOpenDoors(new AABB(halfWidth, -1, -halfLength, halfWidth + 0.1, 1, halfLength), posAndRotation);
+    private void refreshPoseOrThrow(VehicleScriptContext.DataFetchMode dataFetchMode) {
+        final ObjectArrayList<ObjectObjectImmutablePair<org.mtr.core.data.VehicleCar, ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition>>> smoothed =
+                vehicleExtension.getSmoothedVehicleCarsAndPositions(0);
+        final boolean hasPitch = vehicleExtension.getTransportMode().hasPitchAscending
+                || vehicleExtension.getTransportMode().hasPitchDescending;
+        /* Build/compute a raw coordinate signature first (no PositionAndRotation
+           allocation): same coordinates + pitch flag => same pose. */
+        int signatureLength = 0;
+        final int carCount = smoothed == null ? 0 : smoothed.size();
+        for (int c = 0; c < carCount; c++) {
+            final ObjectObjectImmutablePair<VehicleCar, ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition>> car = smoothed.get(c);
+            if (car != null && car.left() != null) signatureLength += 3;
+            final ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition> bogies = car == null ? null : car.right();
+            if (bogies != null) signatureLength += bogies.size() * 6;
         }
-
+        if (rawPoseScratch.length < signatureLength) rawPoseScratch = new double[Math.max(signatureLength, rawPoseScratch.length * 2)];
+        int at = 0;
+        for (int c = 0; c < carCount; c++) {
+            final ObjectObjectImmutablePair<VehicleCar, ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition>> car = smoothed.get(c);
+            if (car == null) continue;
+            final VehicleCar vehicleCar = car.left();
+            if (vehicleCar != null) {
+                rawPoseScratch[at++] = vehicleCar.getLength();
+                rawPoseScratch[at++] = vehicleCar.getBogie1Position();
+                rawPoseScratch[at++] = vehicleCar.getBogie2Position();
+            }
+            final ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition> bogies = car.right();
+            if (bogies != null) {
+                for (int b = 0; b < bogies.size(); b++) {
+                    final org.mtr.core.data.Vehicle.BogiePosition pair = bogies.get(b);
+                    if (pair == null) continue;
+                    final Vector p1 = pair.positionAndTiltAngle1() == null ? null : pair.positionAndTiltAngle1().position();
+                    final Vector p2 = pair.positionAndTiltAngle2() == null ? null : pair.positionAndTiltAngle2().position();
+                    rawPoseScratch[at++] = p1 == null ? Double.NaN : p1.x();
+                    rawPoseScratch[at++] = p1 == null ? Double.NaN : p1.y();
+                    rawPoseScratch[at++] = p1 == null ? Double.NaN : p1.z();
+                    rawPoseScratch[at++] = p2 == null ? Double.NaN : p2.x();
+                    rawPoseScratch[at++] = p2 == null ? Double.NaN : p2.y();
+                    rawPoseScratch[at++] = p2 == null ? Double.NaN : p2.z();
+                }
+            }
+        }
+        boolean poseChanged = lastRawPoseLength != at;
+        if (!poseChanged) {
+            for (int i = 0; i < at; i++) {
+                if (Double.doubleToLongBits(rawPoseScratch[i]) != Double.doubleToLongBits(lastRawPose[i])) {
+                    poseChanged = true;
+                    break;
+                }
+            }
+        }
+        if (poseChanged) {
+            posAndRotations.clear();
+            if (smoothed != null) {
+                for (int c = 0; c < carCount; c++) {
+                    final ObjectObjectImmutablePair<VehicleCar, ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition>> car = smoothed.get(c);
+                    if (car == null) { posAndRotations.add(null); continue; }
+                    final ObjectArrayList<PositionAndRotation> bogiePositions = new ObjectArrayList<>();
+                    final ObjectArrayList<org.mtr.core.data.Vehicle.BogiePosition> bogies = car.right();
+                    if (bogies != null) {
+                        for (int b = 0; b < bogies.size(); b++) {
+                            final org.mtr.core.data.Vehicle.BogiePosition pair = bogies.get(b);
+                            if (pair == null) continue;
+                            final Vector p1 = pair.positionAndTiltAngle1() == null ? null : pair.positionAndTiltAngle1().position();
+                            final Vector p2 = pair.positionAndTiltAngle2() == null ? null : pair.positionAndTiltAngle2().position();
+                            if (p1 != null && p2 != null) {
+                                bogiePositions.add(new PositionAndRotation(p1, p2, 0, 0, true));
+                            }
+                        }
+                    }
+                    posAndRotations.add(new PositionAndRotation(bogiePositions, car.left(), hasPitch));
+                }
+            }
+            if (lastRawPose.length < at) lastRawPose = new double[Math.max(at, lastRawPose.length * 2)];
+            System.arraycopy(rawPoseScratch, 0, lastRawPose, 0, at);
+            lastRawPoseLength = at;
+            anyVehicleCarVisible = isAnyCarVisible(this);
+        }
+        final double doorValue = getDoorValue();
+        if (poseChanged || doorValue != lastDoorValue) {
+            for (int i = 0; i < doorLeftOpen.length; i++) {
+                PositionAndRotation posAndRotation = i < posAndRotations.size() ? posAndRotations.get(i) : null;
+                if (posAndRotation == null) { doorLeftOpen[i] = false; doorRightOpen[i] = false; continue; }
+                double halfWidth = getWidth(i) / 2;
+                double halfLength = getLength(i) / 2;
+                this.doorLeftOpen[i] = doorValue > 0 && MTRUtil.canOpenDoors(new AABB(-halfWidth - 0.1, -1, -halfLength, -halfWidth, 1, halfLength), posAndRotation);
+                this.doorRightOpen[i] = doorValue > 0 && MTRUtil.canOpenDoors(new AABB(halfWidth, -1, -halfLength, halfWidth + 0.1, 1, halfLength), posAndRotation);
+            }
+            lastDoorValue = doorValue;
+        }
         this.stopsData = StopsData.constructData(dataFetchMode, vehicleExtension);
     }
 

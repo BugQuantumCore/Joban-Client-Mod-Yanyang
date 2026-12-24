@@ -47,6 +47,12 @@ public class MTRClassShutter {
             // Scripting Core
             ClassRule.parse("com.lx862.mtrscripting.core.util.*"),
             ClassRule.parse("com.lx862.mtrscripting.core.integration.*"),
+            /* JCM API classes returned by script wrappers (DisplayHelper /
+               ModelManager upload raw meshes through RawMesh & friends).
+               Without this rule JS DisplayHelper scripts abort with
+               "Access to Java class com.lx862.jcm.mod.render.mesh.RawMesh is
+               prohibited" (review-5 H). */
+            ClassRule.parse("com.lx862.jcm.mod.render.mesh.*"),
             /* Vanilla Minecraft value types returned by script-facing helpers
                (e.g. Resources.id() returns ResourceLocation in the 1.21 port,
                toBlockPos() returns BlockPos, Component/Text wrappers). Rhino

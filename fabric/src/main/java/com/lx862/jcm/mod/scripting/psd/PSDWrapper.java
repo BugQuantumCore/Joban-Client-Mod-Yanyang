@@ -135,6 +135,12 @@ public class PSDWrapper {
         return new ScriptVector3f(blockPos);
     }
 
+    /** Internal zero-allocation view of the immutable block position. */
+    @ApiInternal
+    public BlockPos rawBlockPos() {
+        return blockPos;
+    }
+
     /* ---------------- Platform ---------------- */
 
     /** The platform this PSD wall serves, or null when none is in range. */

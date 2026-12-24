@@ -14,28 +14,74 @@ import net.minecraft.core.BlockPos;
 
 /** POD snapshots for all non-vehicle script kinds; offsets are blob-relative. */
 public final class NativeContentSnapshot {
-    private final ByteBuffer buffer;
-    private final Map<String, int[]> strings = new HashMap<>();
-    private NativeContentSnapshot(ByteBuffer buffer, int header) {
-        this.buffer = buffer;
-        buffer.clear().order(ByteOrder.nativeOrder());
-        for (int i = 0; i < header; i++) buffer.put((byte)0);
+    /** Thread-confined reusable writer: one per render thread, reset per
+     *  snapshot build (review F: no per-frame snapshot/map/list allocation). */
+    private static final ThreadLocal<NativeContentSnapshot> REUSE =
+            ThreadLocal.withInitial(NativeContentSnapshot::new);
+
+    private ByteBuffer buffer;
+    private int frameStamp;
+    /** Content-interned string table kept across frames; entries are reused
+     *  via frameStamp instead of clearing/rebuilding the map nodes per frame. */
+    private final Map<String, StringEntry> strings = new HashMap<>();
+    private static final int STRING_TABLE_MAX = 2048;
+
+    private static final class StringEntry {
+        int offset, length, stamp;
     }
+
+    /* Reusable PSD scratch lists/arrays (cleared each frame). */
+    private final List<List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper>> routeStops =
+            new ArrayList<>();
+    private int[] arrivalDoorOffsets = new int[0];
+    private int[] stopOffsets = new int[0];
+    private int[] stopIcOffsets = new int[0];
+    private int[] stopExitOffsets = new int[0];
+    private int[] connectingRouteOffsets = new int[0];
+    private int[] stationExitDestOffsets = new int[0];
+
+    private NativeContentSnapshot() {}
+
+    private static NativeContentSnapshot begin(ByteBuffer buffer, int header) {
+        final NativeContentSnapshot out = REUSE.get();
+        out.buffer = buffer;
+        buffer.clear().order(ByteOrder.nativeOrder());
+        for (int i = 0; i < header; i++) buffer.put((byte) 0);
+        out.frameStamp++;
+        if (out.frameStamp == 0 || out.strings.size() > STRING_TABLE_MAX) {
+            out.strings.clear();
+            out.frameStamp = 1;
+        }
+        out.routeStops.clear();
+        return out;
+    }
+
     private int reserve(int size, int alignment) {
         int pos = (buffer.position() + alignment - 1) & -alignment;
         if (size < 0 || (long)pos + size > buffer.capacity()) throw new BufferOverflowException();
         buffer.position(pos + size);
         return pos;
     }
+    private static int[] ensure(int[] array, int size) {
+        return array.length < size ? new int[size] : array;
+    }
+
     private void string(int at, String text) {
         if (text == null) { buffer.putInt(at, -1); buffer.putInt(at + 4, 0); return; }
-        int[] ref = strings.get(text);
-        if (ref == null) {
-            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-            ref = new int[]{buffer.position(), bytes.length};
-            buffer.put(bytes); strings.put(text, ref);
+        StringEntry entry = strings.get(text);
+        if (entry == null) {
+            if (strings.size() >= STRING_TABLE_MAX) strings.clear();
+            entry = new StringEntry();
+            strings.put(text, entry);
         }
-        buffer.putInt(at, ref[0]); buffer.putInt(at + 4, ref[1]);
+        if (entry.stamp != frameStamp) {
+            final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            entry.offset = buffer.position();
+            entry.length = bytes.length;
+            buffer.put(bytes);
+            entry.stamp = frameStamp;
+        }
+        buffer.putInt(at, entry.offset); buffer.putInt(at + 4, entry.length);
     }
     private static long day() {
         return Minecraft.getInstance().level == null ? 0 : com.lx862.mtrscripting.core.integration.MinecraftClientWrapper.worldDayTime();
@@ -43,26 +89,28 @@ public final class NativeContentSnapshot {
     private ByteBuffer finish() { buffer.flip(); return buffer; }
 
     public static ByteBuffer pids(ByteBuffer buffer, PIDSWrapper pids) {
-        NativeContentSnapshot out = new NativeContentSnapshot(buffer,104);
-        ScriptVector3f pos = pids.blockPos();
-        buffer.putLong(0,(long)pos.x()); buffer.putLong(8,(long)pos.y()); buffer.putLong(16,(long)pos.z());
+        NativeContentSnapshot out = begin(buffer, 104);
+        final net.minecraft.core.BlockPos rawPos = pids.rawBlockPos();
+        buffer.putLong(0, rawPos.getX()); buffer.putLong(8, rawPos.getY()); buffer.putLong(16, rawPos.getZ());
         buffer.putLong(24,pids.station() == null ? 0 : pids.station().getId());
         buffer.putLong(32,System.currentTimeMillis()); buffer.putLong(40,day());
         buffer.putInt(48,pids.width); buffer.putInt(52,pids.height); buffer.putInt(56,pids.rows);
         buffer.put(61,(byte)(pids.isKeyBlock()?1:0)); buffer.put(62,(byte)(pids.isPlatformNumberHidden()?1:0));
         int rows=0; for (int i=0;i<Math.min(pids.rows,32);i++) if(pids.isRowHidden(i)) rows |= 1 << i;
         buffer.putInt(72,rows);
-        List<ArrivalWrapper> arrivals = new ArrayList<>(); pids.arrivals().forEach(arrivals::add);
-        int arrivalOffset=out.reserve(arrivals.size()*96,8);
-        buffer.putInt(64,arrivals.size()); buffer.putInt(68,arrivalOffset);
+        final com.lx862.mtrscripting.mod.impl.mtr.pids.ArrivalsWrapper arrivalsWrapper = pids.arrivals();
+        final int arrivalCount = arrivalsWrapper.length();
+        int arrivalOffset=out.reserve(arrivalCount*96,8);
+        buffer.putInt(64,arrivalCount); buffer.putInt(68,arrivalOffset);
         int messages=out.reserve(pids.rows*8,4);
         buffer.putInt(76,pids.rows); buffer.putInt(80,messages);
-        int platforms=out.reserve(pids.getTargetPlatformIds().size()*8,8);
-        buffer.putInt(84,pids.getTargetPlatformIds().size()); buffer.putInt(88,platforms);
-        for(int i=0;i<pids.getTargetPlatformIds().size();i++) buffer.putLong(platforms+i*8,pids.getTargetPlatformIds().getLong(i));
+        final org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongImmutableList targetPlatformIds = pids.getTargetPlatformIds();
+        int platforms=out.reserve(targetPlatformIds.size()*8,8);
+        buffer.putInt(84,targetPlatformIds.size()); buffer.putInt(88,platforms);
+        for(int i=0;i<targetPlatformIds.size();i++) buffer.putLong(platforms+i*8,targetPlatformIds.getLong(i));
         int pool=buffer.position(); buffer.putInt(92,pool);
-        for (int i=0;i<arrivals.size();i++) {
-            ArrivalWrapper arrival=arrivals.get(i); int at=arrivalOffset+i*96;
+        for (int i=0;i<arrivalCount;i++) {
+            ArrivalWrapper arrival=arrivalsWrapper.get(i); int at=arrivalOffset+i*96;
             buffer.putLong(at,arrival.arrivalTime()); buffer.putLong(at+8,arrival.departureTime()); buffer.putLong(at+16,arrival.deviation());
             buffer.putLong(at+24,arrival.departureIndex()); buffer.putLong(at+32,arrival.routeId()); buffer.putLong(at+40,arrival.platformId());
             buffer.putInt(at+48,arrival.routeColor()); buffer.putInt(at+52,arrival.carCount());
@@ -83,21 +131,23 @@ public final class NativeContentSnapshot {
      *  JcmPsdStation 96 at snapshot offset 124 (formerly padding),
      *  JcmPsdStationInterchange 32, JcmPsdStationConnectingGroup 16. */
     public static ByteBuffer psd(ByteBuffer buffer, com.lx862.jcm.mod.scripting.psd.PSDWrapper psd) {
+        NativeContentSnapshot out = begin(buffer, 128);
         final com.lx862.jcm.mod.scripting.psd.PSDWallScanner.WallRun wallRun = psd.wallRun();
         final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDDoorWrapper> doors = psd.doors();
-        final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDArrivalWrapper> arrivals = psd.arrivalList();
+        final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDArrivalsWrapper arrivalsWrapper = psd.arrivals();
+        final int arrivalCount = arrivalsWrapper.size();
         final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDRouteWrapper> routes = psd.routes();
         final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStationWrapper station = psd.stop();
-        final List<List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper>> routeStops = new ArrayList<>(routes.size());
+        final List<List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper>> routeStops = out.routeStops;
         for (com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDRouteWrapper route : routes) {
             routeStops.add(route.stops());
         }
 
-        final NativeContentSnapshot out = new NativeContentSnapshot(buffer, 128);
         final org.mtr.core.data.Platform platform = psd.platformData();
 
         /* Header (absolute puts; pools are reserved below). */
-        buffer.putLong(0,(long)psd.blockPos().x()); buffer.putLong(8,(long)psd.blockPos().y()); buffer.putLong(16,(long)psd.blockPos().z());
+        final net.minecraft.core.BlockPos psdBlockPos = psd.rawBlockPos();
+        buffer.putLong(0, psdBlockPos.getX()); buffer.putLong(8, psdBlockPos.getY()); buffer.putLong(16, psdBlockPos.getZ());
         buffer.putLong(24, platform == null ? 0 : platform.getId());
         buffer.putLong(32, platform == null || platform.area == null ? 0 : platform.area.getId());
         buffer.putLong(40, System.currentTimeMillis());
@@ -110,19 +160,26 @@ public final class NativeContentSnapshot {
         final int doorOffset = out.reserve(doors.size() * 32, 8);
         buffer.putInt(76, doors.size()); buffer.putInt(80, doorOffset);
 
-        final int arrivalOffset = out.reserve(arrivals.size() * 104, 8);
-        buffer.putInt(84, arrivals.size()); buffer.putInt(88, arrivalOffset);
-        final int[] arrivalDoorOffsets = new int[arrivals.size()];
-        for (int i = 0; i < arrivals.size(); i++) {
-            final List<Integer> numbers = arrivals.get(i).doorNumbers();
+        final int arrivalOffset = out.reserve(arrivalCount * 104, 8);
+        buffer.putInt(84, arrivalCount); buffer.putInt(88, arrivalOffset);
+        out.arrivalDoorOffsets = ensure(out.arrivalDoorOffsets, arrivalCount);
+        final int[] arrivalDoorOffsets = out.arrivalDoorOffsets;
+        for (int i = 0; i < arrivalCount; i++) {
+            final List<Integer> numbers = arrivalsWrapper.get(i).doorNumbers();
             arrivalDoorOffsets[i] = numbers.isEmpty() ? 0 : out.reserve(numbers.size() * 4, 4);
         }
 
         final int routeOffset = out.reserve(routes.size() * 48, 8);
         buffer.putInt(92, routes.size()); buffer.putInt(96, routeOffset);
-        final int[] stopOffsets = new int[routes.size()];
-        final List<List<Integer>> interchangeOffsetsPerRoute = new ArrayList<>(routes.size());
-        final List<List<Integer>> exitOffsetsPerRoute = new ArrayList<>(routes.size());
+        out.stopOffsets = ensure(out.stopOffsets, routes.size());
+        final int[] stopOffsets = out.stopOffsets;
+        int stopFlatTotal = 0;
+        for (int r = 0; r < routes.size(); r++) stopFlatTotal += routeStops.get(r).size();
+        out.stopIcOffsets = ensure(out.stopIcOffsets, stopFlatTotal);
+        out.stopExitOffsets = ensure(out.stopExitOffsets, stopFlatTotal);
+        final int[] icOffsets = out.stopIcOffsets;
+        final int[] exitOffsets = out.stopExitOffsets;
+        int stopFlatReserve = 0;
         for (int r = 0; r < routes.size(); r++) {
             final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper> stops = routeStops.get(r);
             if (stops.isEmpty()) {
@@ -130,31 +187,22 @@ public final class NativeContentSnapshot {
             } else {
                 stopOffsets[r] = out.reserve(stops.size() * 88, 8);
             }
-            final List<Integer> icOffsets = new ArrayList<>();
-            final List<Integer> exitOffsets = new ArrayList<>();
-            for (com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper stop : stops) {
-                if (stop.interchanges().isEmpty()) {
-                    icOffsets.add(0);
-                } else {
-                    icOffsets.add(out.reserve(stop.interchanges().size() * 24, 4));
-                }
-                if (stop.exits().isEmpty()) {
-                    exitOffsets.add(0);
-                } else {
-                    exitOffsets.add(out.reserve(stop.exits().size() * 16, 4));
-                }
+            for (int si = 0; si < stops.size(); si++, stopFlatReserve++) {
+                final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper stop = stops.get(si);
+                icOffsets[stopFlatReserve] = stop.interchanges().isEmpty() ? 0
+                        : out.reserve(stop.interchanges().size() * 24, 4);
+                exitOffsets[stopFlatReserve] = stop.exits().isEmpty() ? 0
+                        : out.reserve(stop.exits().size() * 16, 4);
             }
-            interchangeOffsetsPerRoute.add(icOffsets);
-            exitOffsetsPerRoute.add(exitOffsets);
         }
 
         /* ---- station pools (ABI 13; -1 at offset 124 when absent) ---- */
         final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper> stationInterchanges;
         final List<Map.Entry<String, List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper>>> connectingGroups;
-        final List<Integer> connectingRouteOffsets;
+        int[] connectingRouteOffsets;
         final int stationOffset, stationInterchangeOffset, connectingOffset, connectedStationOffset, stationExitOffset, stationPlatformOffset;
         final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDExitWrapper> stationExits;
-        final List<Integer> stationExitDestinationOffsets;
+        int[] stationExitDestinationOffsets;
         if (station == null) {
             stationInterchanges = null;
             connectingGroups = null;
@@ -171,14 +219,18 @@ public final class NativeContentSnapshot {
         } else {
             stationInterchanges = station.interchanges();
             connectingGroups = new ArrayList<>(station.connectingInterchanges().entrySet());
-            connectingRouteOffsets = new ArrayList<>(connectingGroups.size());
-            for (final Map.Entry<String, List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper>> group : connectingGroups) {
-                connectingRouteOffsets.add(group.getValue().isEmpty() ? 0 : out.reserve(group.getValue().size() * 32, 8));
+            out.connectingRouteOffsets = ensure(out.connectingRouteOffsets, connectingGroups.size());
+            connectingRouteOffsets = out.connectingRouteOffsets;
+            for (int gi = 0; gi < connectingGroups.size(); gi++) {
+                final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper> group = connectingGroups.get(gi).getValue();
+                connectingRouteOffsets[gi] = group.isEmpty() ? 0 : out.reserve(group.size() * 32, 8);
             }
             stationExits = station.exits();
-            stationExitDestinationOffsets = new ArrayList<>(stationExits.size());
-            for (final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDExitWrapper exit : stationExits) {
-                stationExitDestinationOffsets.add(exit.destinations().isEmpty() ? 0 : out.reserve(exit.destinations().size() * 8, 4));
+            out.stationExitDestOffsets = ensure(out.stationExitDestOffsets, stationExits.size());
+            stationExitDestinationOffsets = out.stationExitDestOffsets;
+            for (int si = 0; si < stationExits.size(); si++) {
+                final List<String> destinations = stationExits.get(si).destinations();
+                stationExitDestinationOffsets[si] = destinations.isEmpty() ? 0 : out.reserve(destinations.size() * 8, 4);
             }
             stationOffset = out.reserve(96, 8);
             buffer.putInt(124, stationOffset);
@@ -208,8 +260,8 @@ public final class NativeContentSnapshot {
         }
 
         /* arrivals: the 96-byte JcmArrival part mirrors pids(), plus doors */
-        for (int i = 0; i < arrivals.size(); i++) {
-            final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDArrivalWrapper arrival = arrivals.get(i);
+        for (int i = 0; i < arrivalCount; i++) {
+            final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDArrivalWrapper arrival = arrivalsWrapper.get(i);
             final int p = arrivalOffset + i * 104;
             buffer.putLong(p, arrival.arrivalTime()); buffer.putLong(p + 8, arrival.departureTime()); buffer.putLong(p + 16, arrival.deviation());
             buffer.putLong(p + 24, arrival.departureIndex()); buffer.putLong(p + 32, arrival.routeId()); buffer.putLong(p + 40, arrival.platformId());
@@ -227,6 +279,7 @@ public final class NativeContentSnapshot {
         }
 
         /* routes + stops */
+        int stopFlat = 0;
         for (int r = 0; r < routes.size(); r++) {
             final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDRouteWrapper route = routes.get(r);
             final int p = routeOffset + r * 48;
@@ -241,7 +294,7 @@ public final class NativeContentSnapshot {
             buffer.putInt(p + 40, stops.size());
             buffer.putInt(p + 44, stops.isEmpty() ? 0 : stopOffsets[r]);
 
-            for (int s = 0; s < stops.size(); s++) {
+            for (int s = 0; s < stops.size(); s++, stopFlat++) {
                 final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDStopWrapper stop = stops.get(s);
                 final int q = stopOffsets[r] + s * 88;
                 final org.mtr.core.data.Station stopStation = stop.station();
@@ -261,16 +314,16 @@ public final class NativeContentSnapshot {
                 }
                 final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper> interchanges = stop.interchanges();
                 buffer.putInt(q + 64, interchanges.size());
-                buffer.putInt(q + 68, interchanges.isEmpty() ? 0 : interchangeOffsetsPerRoute.get(r).get(s));
+                buffer.putInt(q + 68, interchanges.isEmpty() ? 0 : icOffsets[stopFlat]);
                 final List<com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDExitWrapper> exits = stop.exits();
                 buffer.putInt(q + 72, exits.size());
-                buffer.putInt(q + 76, exits.isEmpty() ? 0 : exitOffsetsPerRoute.get(r).get(s));
+                buffer.putInt(q + 76, exits.isEmpty() ? 0 : exitOffsets[stopFlat]);
                 buffer.put(q + 80, (byte) route.circularState().ordinal());
                 buffer.put(q + 81, (byte) 0); buffer.put(q + 82, (byte) 0); buffer.put(q + 83, (byte) 0);
 
                 for (int j = 0; j < interchanges.size(); j++) {
                     final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper interchange = interchanges.get(j);
-                    final int ic = interchangeOffsetsPerRoute.get(r).get(s) + j * 24;
+                    final int ic = icOffsets[stopFlat] + j * 24;
                     buffer.putInt(ic, interchange.color());
                     out.string(ic + 4, interchange.name());
                     buffer.putInt(ic + 12, interchange.transportMode() == null ? -1 : interchange.transportMode().ordinal());
@@ -279,7 +332,7 @@ public final class NativeContentSnapshot {
 
                 for (int j = 0; j < exits.size(); j++) {
                     final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDExitWrapper exit = exits.get(j);
-                    final int ex = exitOffsetsPerRoute.get(r).get(s) + j * 16;
+                    final int ex = exitOffsets[stopFlat] + j * 16;
                     out.string(ex, exit.name());
                     buffer.putInt(ex + 8, exit.destinations().size());
                     /* The str-ref array is appended into the pool stream,
@@ -322,10 +375,10 @@ public final class NativeContentSnapshot {
                 final int cg = connectingOffset + i * 16;
                 out.string(cg, group.getKey());
                 buffer.putInt(cg + 8, group.getValue().size());
-                buffer.putInt(cg + 12, connectingRouteOffsets.get(i));
+                buffer.putInt(cg + 12, connectingRouteOffsets[i]);
                 for (int j = 0; j < group.getValue().size(); j++) {
                     final com.lx862.jcm.mod.scripting.psd.PSDWrapper.PSDInterchangeWrapper interchange = group.getValue().get(j);
-                    final int ic = connectingRouteOffsets.get(i) + j * 32;
+                    final int ic = connectingRouteOffsets[i] + j * 32;
                     buffer.putLong(ic, interchange.routeId());
                     buffer.putInt(ic + 8, interchange.color());
                     buffer.putInt(ic + 12, interchange.transportMode() == null ? -1 : interchange.transportMode().ordinal());
@@ -345,9 +398,9 @@ public final class NativeContentSnapshot {
                 final int ex = stationExitOffset + i * 16;
                 out.string(ex, exit.name());
                 buffer.putInt(ex + 8, exit.destinations().size());
-                buffer.putInt(ex + 12, stationExitDestinationOffsets.get(i));
+                buffer.putInt(ex + 12, stationExitDestinationOffsets[i]);
                 for (int j = 0; j < exit.destinations().size(); j++) {
-                    out.string(stationExitDestinationOffsets.get(i) + j * 8, exit.destinations().get(j));
+                    out.string(stationExitDestinationOffsets[i] + j * 8, exit.destinations().get(j));
                 }
             }
             buffer.putInt(stationOffset + 88, station.platformCount());
@@ -362,9 +415,9 @@ public final class NativeContentSnapshot {
     }
 
     public static ByteBuffer eyecandy(ByteBuffer buffer, EyecandyBlockEntityWrapper block, boolean used) {
-        NativeContentSnapshot out = new NativeContentSnapshot(buffer,88);
-        ScriptVector3f pos=block.blockPos();
-        buffer.putLong(0,(long)pos.x()); buffer.putLong(8,(long)pos.y()); buffer.putLong(16,(long)pos.z());
+        NativeContentSnapshot out = begin(buffer, 88);
+        final BlockPos rawPos = block.rawBlockPos();
+        buffer.putLong(0, rawPos.getX()); buffer.putLong(8, rawPos.getY()); buffer.putLong(16, rawPos.getZ());
         buffer.putLong(24,System.currentTimeMillis()); buffer.putLong(32,day());
         buffer.putFloat(40,block.getTranslateX()); buffer.putFloat(44,block.getTranslateY()); buffer.putFloat(48,block.getTranslateZ());
         buffer.putFloat(52,block.getRotateX()); buffer.putFloat(56,block.getRotateY()); buffer.putFloat(60,block.getRotateZ());
@@ -375,7 +428,7 @@ public final class NativeContentSnapshot {
     }
 
     public static ByteBuffer lift(ByteBuffer buffer, LiftWrapper lift) {
-        NativeContentSnapshot out = new NativeContentSnapshot(buffer,136);
+        NativeContentSnapshot out = begin(buffer, 136);
         buffer.putLong(0,lift.getId()); buffer.putLong(8,System.currentTimeMillis()); buffer.putLong(16,day());
         ScriptVector3f pos=lift.getRawPos(), offset=lift.getOffset();
         buffer.putDouble(24,pos.x()); buffer.putDouble(32,pos.y()); buffer.putDouble(40,pos.z());

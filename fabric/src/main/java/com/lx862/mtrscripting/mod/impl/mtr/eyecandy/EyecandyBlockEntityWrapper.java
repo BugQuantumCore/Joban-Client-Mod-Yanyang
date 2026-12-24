@@ -110,6 +110,11 @@ public class EyecandyBlockEntityWrapper {
         return new ScriptVector3f(be.getBlockPos());
     }
 
+    @ApiInternal
+    public BlockPos rawBlockPos() {
+        return be.getBlockPos();
+    }
+
     public Direction facing() {
         return IBlock.getStatePropertySafe(be.getBlockState(), BlockProperties.FACING);
     }
