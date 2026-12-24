@@ -80,11 +80,17 @@ static int64_t fake_invoke_api(const char* key, int32_t key_len,
     ++g_invoke_calls;
     static thread_local std::string reply;
     const std::string req(request, static_cast<size_t>(request_len));
-    if (req.find("\"release\"") != std::string::npos) {
+    /* Binary fast-channel requests (magic 0xB1, version 1, op at byte 2).
+       The bridge now emits compact binary for common root/new/call shapes,
+       so this fake Java side recognises the opcode as well as JSON text. */
+    const bool binary = request_len >= 3 && static_cast<unsigned char>(request[0]) == 0xB1;
+    const int bin_op = binary ? static_cast<unsigned char>(request[2]) : -1;
+    if ((binary && bin_op == 1) || req.find("\"release\"") != std::string::npos) {
         reply = "{\"value\":null}";
-    } else if (req.find("\"largeId\"") != std::string::npos) {
+    } else if (req.find("largeId") != std::string::npos) {
         reply = "{\"value\":9223372036854775000}";
-    } else if (req.find("\"op\":\"root\"") != std::string::npos
+    } else if ((binary && (bin_op == 0 || bin_op == 2))
+            || req.find("\"op\":\"root\"") != std::string::npos
             || req.find("\"op\":\"new\"") != std::string::npos) {
         reply = "{\"value\":{\"$handle\":\"c0\",\"$type\":\"java.lang.Object\"}}";
     } else {
