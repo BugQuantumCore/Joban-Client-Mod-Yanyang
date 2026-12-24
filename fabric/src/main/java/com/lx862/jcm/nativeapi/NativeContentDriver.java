@@ -33,6 +33,11 @@ public final class NativeContentDriver {
         long touched=System.nanoTime();
         Object wrapper;
         long errorUntil;
+        /** Exact snapshot bytes with volatile clock/day fields masked; a
+         *  deterministic script whose display inputs are unchanged reuses its
+         *  captured draw calls instead of re-running. */
+        byte[] lastContent;
+        byte[] contentScratch;
         State(String key,String script) { this.key=key; this.script=script; }
     }
     private static final Map<String,State> STATES=new ConcurrentHashMap<>();
@@ -44,7 +49,6 @@ public final class NativeContentDriver {
         state.touched=System.nanoTime(); state.wrapper=wrapper;
         if(System.currentTimeMillis()<state.errorUntil) return state;
         try {
-            state.contexts.values().forEach(AbstractScriptContext::resetForNextRun);
             while (true) {
                 try { snapshot.apply(state.snapshot); break; }
                 catch(BufferOverflowException|IndexOutOfBoundsException ex) {
@@ -54,20 +58,59 @@ public final class NativeContentDriver {
                     state.snapshot=NativeChannel.growSnapshotBuffer(state.snapshot);
                 }
             }
+            if (contentMatches(state, kind)) {
+                state.touched=System.nanoTime();
+                return state;
+            }
+            state.contexts.values().forEach(AbstractScriptContext::resetForNextRun);
             NativeScriptManager.render(key,script,state.snapshot,kind,
                 module->state.contexts.computeIfAbsent(module.getNativeHandle(),h->context.get()),wrapper,
                 (module,ctx)->{}).forEach(frame->{
                     AbstractScriptContext ctx=state.contexts.get(parseTrailingLong(frame.instanceKey));
                     apply(frame,ctx);
                 });
+            commitContent(state);
         } catch(Throwable ex) {
             /* Throwable, not Exception: a StackOverflowError from a runaway
                script must hit the same 4s backoff instead of killing the
                render thread. */
             state.errorUntil=System.currentTimeMillis()+4000;
+            state.lastContent=null;
             JCMLogger.error("Native {} script {} failed",kind,script,ex);
         }
         return state;
+    }
+
+    private static boolean contentMatches(State state, int kind) {
+        if (NativeScriptManager.scriptMayBeTimeDependent(state.script)) return false;
+        final ByteBuffer snapshot = state.snapshot;
+        final int length = snapshot.limit();
+        if (length <= 0) return false;
+        if (state.contentScratch == null || state.contentScratch.length < length) {
+            state.contentScratch = new byte[Math.max(length, 4096)];
+        }
+        final byte[] scratch = state.contentScratch;
+        snapshot.position(0);
+        snapshot.get(scratch, 0, length);
+        final int volatileStart;
+        switch (kind) {
+            case NativeScriptManager.MTR_RESOURCE_PIDS: volatileStart = 32; break;
+            case NativeScriptManager.MTR_RESOURCE_PSD: volatileStart = 40; break;
+            case NativeScriptManager.MTR_RESOURCE_EYECANDY: volatileStart = 24; break;
+            case NativeScriptManager.MTR_RESOURCE_LIFT: volatileStart = 8; break;
+            default: volatileStart = -1;
+        }
+        if (volatileStart < 0 || volatileStart + 16 > length) return false;
+        Arrays.fill(scratch, volatileStart, volatileStart + 16, (byte) 0);
+        final byte[] last = state.lastContent;
+        return last != null && last.length == length && Arrays.equals(last, 0, length, scratch, 0, length);
+    }
+
+    private static void commitContent(State state) {
+        if (NativeScriptManager.scriptMayBeTimeDependent(state.script)) { state.lastContent = null; return; }
+        final int length = state.snapshot.limit();
+        if (length <= 0 || state.contentScratch == null || state.contentScratch.length < length) return;
+        state.lastContent = Arrays.copyOf(state.contentScratch, length);
     }
 
     public static void pids(String script,PIDSWrapper wrapper, World world,StoredMatrixTransformations transform,Direction facing,int light) {

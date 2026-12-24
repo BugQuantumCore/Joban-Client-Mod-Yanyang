@@ -1,6 +1,8 @@
 package com.lx862.mtrscripting.core.util.render;
 
 import com.lx862.jcm.mod.render.RenderHelper;
+import com.lx862.mtrscripting.core.annotation.ApiInternal;
+import java.util.List;
 import com.lx862.mtrscripting.core.util.ScriptVector3f;
 import org.mtr.mapping.holder.*;
 import org.mtr.mod.data.IGui;
@@ -166,6 +168,67 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
             );
             graphicsHolderNew.pop();
         });
+    }
+
+    /** Two consecutive quads can share one scheduled callback when they use
+     *  the same texture and render layer; the callback replays each quad's
+     *  own transform snapshot / light / normal in order. */
+    @ApiInternal
+    public boolean sameBatchTarget(RenderDrawCall<?> other) {
+        if (!(other instanceof QuadDrawCall)) return false;
+        final QuadDrawCall quad = (QuadDrawCall) other;
+        return renderType == quad.renderType
+                && (textureId == null ? quad.textureId == null : textureId.equals(quad.textureId));
+    }
+
+    @ApiInternal
+    public static void runBatch(List<RenderDrawCall<?>> calls, int start, int end, World world,
+                                StoredMatrixTransformations base, Direction facing, int light) {
+        final int n = end - start;
+        final QuadDrawCall first = (QuadDrawCall) calls.get(start);
+        final StoredMatrixTransformations[] snapshots = new StoredMatrixTransformations[n];
+        final float[] geometry = new float[n * 12];
+        final float[] uv = new float[n * 4];
+        final int[] colors = new int[n];
+        final int[] lights = new int[n];
+        final Direction[] normals = new Direction[n];
+        for (int i = 0; i < n; i++) {
+            final QuadDrawCall quad = (QuadDrawCall) calls.get(start + i);
+            final StoredMatrixTransformations snapshot = TransformCapturePool.acquire(base);
+            quad.prepareGrouped(world, snapshot, facing, light);
+            snapshots[i] = snapshot;
+            final int g = i * 12;
+            geometry[g] = quad.quadDefinition.x2; geometry[g + 1] = quad.quadDefinition.y2; geometry[g + 2] = quad.quadDefinition.z2;
+            geometry[g + 3] = quad.quadDefinition.x3; geometry[g + 4] = quad.quadDefinition.y3; geometry[g + 5] = quad.quadDefinition.z3;
+            geometry[g + 6] = quad.quadDefinition.x4; geometry[g + 7] = quad.quadDefinition.y4; geometry[g + 8] = quad.quadDefinition.z4;
+            geometry[g + 9] = quad.quadDefinition.x1; geometry[g + 10] = quad.quadDefinition.y1; geometry[g + 11] = quad.quadDefinition.z1;
+            final int u = i * 4;
+            uv[u] = quad.u1; uv[u + 1] = quad.v1; uv[u + 2] = quad.u2; uv[u + 3] = quad.v2;
+            colors[i] = quad.color;
+            final boolean interior = quad.renderType == QueuedRenderLayer.INTERIOR || quad.renderType == QueuedRenderLayer.INTERIOR_TRANSLUCENT;
+            lights[i] = quad.lightOverride != -1 ? quad.lightOverride : interior ? IGui.MAX_LIGHT_INTERIOR : light;
+            normals[i] = quad.normalOverride != null ? quad.normalOverride : facing;
+        }
+        MainRenderer.scheduleRender(first.renderType, (graphicsHolderNew, offset) -> {
+            graphicsHolderNew.createVertexConsumer(first.getRenderType(first.textureId));
+            for (int i = 0; i < n; i++) {
+                final int g = i * 12, u = i * 4;
+                snapshots[i].transform(graphicsHolderNew, offset);
+                graphicsHolderNew.rotateXDegrees(-180);
+                graphicsHolderNew.drawTextureInWorld(
+                        geometry[g], geometry[g + 1], geometry[g + 2],
+                        geometry[g + 3], geometry[g + 4], geometry[g + 5],
+                        geometry[g + 6], geometry[g + 7], geometry[g + 8],
+                        geometry[g + 9], geometry[g + 10], geometry[g + 11],
+                        uv[u], uv[u + 1], uv[u + 2], uv[u + 3],
+                        normals[i], colors[i], lights[i]);
+                graphicsHolderNew.pop();
+            }
+        });
+    }
+
+    private void prepareGrouped(World world, StoredMatrixTransformations snapshot, Direction facing, int light) {
+        super.run(world, snapshot, facing, light);
     }
 
     private RenderLayer getRenderType(Identifier textureId) {

@@ -1,5 +1,15 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.14-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.14）
+
+- **【优化 A~E 同步至 main】**：
+  - **A 调用通道**：主分支 `NativeApiSession` 接入与 4.1 线相同的 0xB1 二进制请求协议、ByteKey 会话字节查找与 `CallSiteCache/ResolvedCall` 分派缓存；`api.hpp` 线程本地复用请求缓冲并支持常见 API 调用二进制编码（复杂参数回退 JSON）。
+  - **B/E 绘制合批**：`ScriptRenderManager.invoke` 将连续同纹理同渲染层的 `QuadDrawCall` 合并为一个 `MainRenderer.scheduleRender` 回调，保持各自变换、光照、法线与绘制顺序。
+  - **C 增量重绘/上传**：`NativeContentDriver` 对确定性 C++ 脚本按屏蔽时钟字段后的快照内容跳过未变化帧；`NativeScriptManager` 对时间/随机依赖与预编译模块保守禁用跳过；`GraphicsTexture.uploadRawABGR` / `uploadRawARGB` 逐像素比较，只写入并上传变化像素包围盒。
+  - **D JS/编译**：`RhinoParsedScript` 使用内容哈希键的线程安全编译缓存（修复仅按路径缓存导致热重载旧字节码的问题）；`CompiledScriptLoader` 增加已编译类实例缓存；`MTRRhinoContext` 一次性设置 ES6。
+- **【mtr4.1.x 专属】**：review-5 的 native-only 纹理/字体缓存与 4.1 渲染修复仍只存在于 4.1 移植线；本线仅实施本次 A~E 性能优化并保持 4.0 渲染语义。
+- **【验证】**：`build`（6 MC × fabric/forge）与 `natives` 编译测试通过；C++ 头文件 g++ 语法检查通过。
+
 ## 2.3.1-1.0.13-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.13）
 
 - **【修复 / RawMesh 类白名单（review-5 H，同步）】**：`MTRClassShutter` 默认放行 `com.lx862.jcm.mod.render.mesh.*`，`jsblock:display_helper` 等 JS 脚本访问 `RawMesh` 不再被类守卫拒绝。

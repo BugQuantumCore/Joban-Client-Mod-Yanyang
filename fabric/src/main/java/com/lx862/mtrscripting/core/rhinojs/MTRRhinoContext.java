@@ -9,5 +9,6 @@ public class MTRRhinoContext extends Context {
     public MTRRhinoContext(ContextFactory contextFactory) {
         super(contextFactory);
         setInstructionObserverThreshold(10000);
+        setLanguageVersion(Context.VERSION_ES6);
     }
 }

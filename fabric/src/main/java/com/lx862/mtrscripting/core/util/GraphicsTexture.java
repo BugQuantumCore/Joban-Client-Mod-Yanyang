@@ -187,27 +187,40 @@ public class GraphicsTexture implements Closeable {
         final int stride = this.width;
         final int lutB = 0, lutG = 256, lutR = 512, lutA = 768;
 
+        /* Incremental upload (review-6 C): track the bounding box of pixels
+           that actually changed; identical repaints skip the GL upload. */
+        int minX = width, minY = height, maxX = -1, maxY = -1;
         int src = 0;
         for (int row = 0; row < height; row++) {
             final int base = (dstOffsetY + row) * stride + dstOffsetX;
             for (int col = 0; col < width; col++) {
-                dst[base + col] = ppm[lutA + (source[src + 3] & 0xFF)]
+                final int value = ppm[lutA + (source[src + 3] & 0xFF)]
                                 | ppm[lutR + (source[src + 2] & 0xFF)]
                                 | ppm[lutG + (source[src + 1] & 0xFF)]
                                 | ppm[lutB + (source[src + 0] & 0xFF)];
+                if (dst[base + col] != value) {
+                    dst[base + col] = value;
+                    if (col < minX) minX = col;
+                    if (col > maxX) maxX = col;
+                    if (row < minY) minY = row;
+                    if (row > maxY) maxY = row;
+                }
                 src += 4;
             }
         }
+        if (maxX < minX) return;
+        final int changedX = dstOffsetX + minX, changedY = dstOffsetY + minY;
+        final int changedW = maxX - minX + 1, changedH = maxY - minY + 1;
 
         copyBuffer(bufferedImage, this.dynamicTexture,
-                dstOffsetX, dstOffsetY, dstOffsetX, dstOffsetY, width, height,
+                changedX, changedY, changedX, changedY, changedW, changedH,
                 this.width, this.height, this.width, this.height);
         RenderSystem.recordRenderCall(() -> {
             NativeImage nativeImage = this.dynamicTexture.getImage();
             if (nativeImage != null) {
                 this.dynamicTexture.bindTexture();
-                nativeImage.upload(0, dstOffsetX, dstOffsetY, dstOffsetX, dstOffsetY,
-                        width, height, false, false, false, false);
+                nativeImage.upload(0, changedX, changedY, changedX, changedY,
+                        changedW, changedH, false, false, false, false);
             }
         });
     }
@@ -221,9 +234,39 @@ public class GraphicsTexture implements Closeable {
             throw new IllegalArgumentException("Native upload is outside the texture");
         }
         final int[] pixels = ((DataBufferInt) bufferedImage.getRaster().getDataBuffer()).getData();
-        com.lx862.jcm.nativeapi.NativePixelBuffer.copy(source, byteOffset, sourceStride,
-                sourceX, sourceY, pixels, width, dstX, dstY, w, h);
-        upload(dstX, dstY, w, h);
+        /* Incremental native upload: copy only changed pixels and upload the
+           changed bounding rect (or nothing when the frame repaints identical
+           pixels). */
+        final java.nio.ByteBuffer view = source.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (int row = 0; row < h; row++) {
+            final int sp = (int) (byteOffset + ((long) (sourceY + row) * sourceStride + sourceX) * 4L);
+            final int dp = (dstY + row) * width + dstX;
+            for (int col = 0; col < w; col++) {
+                final int value = view.getInt(sp + col * 4);
+                if (pixels[dp + col] != value) {
+                    pixels[dp + col] = value;
+                    if (col < minX) minX = col;
+                    if (col > maxX) maxX = col;
+                    if (row < minY) minY = row;
+                    if (row > maxY) maxY = row;
+                }
+            }
+        }
+        if (maxX < minX) return;
+        final int changedX = dstX + minX, changedY = dstY + minY;
+        final int changedW = maxX - minX + 1, changedH = maxY - minY + 1;
+        copyBuffer(bufferedImage, this.dynamicTexture,
+                changedX, changedY, changedX, changedY, changedW, changedH,
+                this.width, this.height, this.width, this.height);
+        RenderSystem.recordRenderCall(() -> {
+            NativeImage nativeImage = dynamicTexture.getImage();
+            if (nativeImage != null) {
+                dynamicTexture.bindTexture();
+                nativeImage.upload(0, changedX, changedY, changedX, changedY,
+                        changedW, changedH, false, false, false, false);
+            }
+        });
     }
 
     @Override

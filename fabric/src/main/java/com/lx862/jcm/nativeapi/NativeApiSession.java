@@ -15,6 +15,16 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public final class NativeApiSession {
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
     private static final Map<String, NativeApiSession> SESSIONS = new ConcurrentHashMap<>();
+    /** Byte-content lookup for the upcall path: avoids new String(key) on
+     *  every API call while still matching the exact session key bytes. */
+    private static final Map<ByteKey, NativeApiSession> SESSIONS_BY_KEY = new ConcurrentHashMap<>();
+    private static final ThreadLocal<ByteKey> KEY_PROBE = ThreadLocal.withInitial(ByteKey::new);
+    private static final ThreadLocal<ArrayDeque<JsonOutput>> OUTPUT_POOL = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocal<CallSiteCache> CALL_SITE = ThreadLocal.withInitial(CallSiteCache::new);
+    private static final ConcurrentHashMap<String, ResolvedCall> RESOLVED_CALLS = new ConcurrentHashMap<>();
+    private static final ThreadLocal<BinaryReader> BINARY_READER = ThreadLocal.withInitial(BinaryReader::new);
+    private static final Object[] NO_ARGS = new Object[0];
+    private static final int BINARY_MAGIC = 0xB1;
     private static final ThreadLocal<NativeApiSession> ACTIVE = new ThreadLocal<>();
     private static final AtomicLong NEXT_HANDLE = new AtomicLong(1);
     private static final ExecutorService BACKGROUND = Executors.newSingleThreadExecutor(r -> {
@@ -93,6 +103,7 @@ public final class NativeApiSession {
     }
 
     private final String key;
+    private final ByteKey byteKey;
     private final Map<Long, Object> objects = new ConcurrentHashMap<>();
     private final IdentityHashMap<Object, Long> identities = new IdentityHashMap<>();
     private final Map<Long, Integer> references = new HashMap<>();
@@ -113,12 +124,14 @@ public final class NativeApiSession {
 
     private NativeApiSession(String key) {
         this.key = key;
+        this.byteKey = ByteKey.of(key);
         try { console = Class.forName("com.lx862.mtrscripting.core.util.ConsoleJS").getConstructor().newInstance(); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
     public static NativeApiSession bind(String key, Object context, Object wrapper, JsonElement input, String resourceBase) {
         NativeApiSession session = SESSIONS.computeIfAbsent(key, NativeApiSession::new);
+        if (SESSIONS_BY_KEY.get(session.byteKey) == null) SESSIONS_BY_KEY.putIfAbsent(session.byteKey, session);
         session.context = context;
         session.wrapper = wrapper;
         session.scriptInput = input == null ? JsonNull.INSTANCE : input;
@@ -128,9 +141,42 @@ public final class NativeApiSession {
     }
 
     public static byte[] invoke(byte[] key, byte[] request) {
-        NativeApiSession session = SESSIONS.get(new String(key, StandardCharsets.UTF_8));
+        final ByteKey probe = KEY_PROBE.get().set(key, 0, key.length);
+        final NativeApiSession session = SESSIONS_BY_KEY.get(probe);
         if (session == null) return "{\"error\":\"native API session is disposed\"}".getBytes(StandardCharsets.UTF_8);
+        if (request.length > 0 && (request[0] & 0xFF) == BINARY_MAGIC) {
+            return session.invokeBinaryFast(request);
+        }
         return session.invoke(new String(request, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Binary-request fast path: no Gson parse, no intermediate reply String;
+     *  returns UTF-8 JSON bytes for the C++ channel. */
+    private byte[] invokeBinaryFast(byte[] request) {
+        lifetime.readLock().lock();
+        final NativeApiSession previous = ACTIVE.get();
+        ACTIVE.set(this);
+        final ArrayDeque<JsonOutput> pool = OUTPUT_POOL.get();
+        JsonOutput out = pool.pollFirst();
+        if (out == null) out = new JsonOutput(1024);
+        try {
+            out.reset();
+            if (closed) throw new IllegalStateException("native API session is disposed");
+            final JsonElement value = dispatchBinary(request, 1, request.length);
+            out.beginObjectValue();
+            out.writeJson(value);
+            out.endObjectValue();
+            return Arrays.copyOf(out.buffer(), out.length());
+        } catch (Throwable e) {
+            Throwable cause = e instanceof InvocationTargetException ? ((InvocationTargetException) e).getTargetException() : e;
+            out.beginError(cause.toString());
+            return Arrays.copyOf(out.buffer(), out.length());
+        } finally {
+            if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous);
+            lifetime.readLock().unlock();
+            out.reset();
+            if (pool.size() < 8) pool.offerFirst(out);
+        }
     }
 
     public String invoke(String request) {
@@ -153,6 +199,560 @@ public final class NativeApiSession {
         } finally {
             if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous);
             lifetime.readLock().unlock();
+        }
+    }
+
+    /** Binary request protocol (mirrors native/include/mtr/api.hpp Channel):
+     *  [0xB1][version=1][op][...]. Values are typed inline so the hot path
+     *  never parses JSON text, never allocates JsonObject/JsonArray/JsonPrimitive
+     *  request nodes, and resolves the target method through CallSiteCache. */
+    private static final byte OP_ROOT = 0, OP_RELEASE = 1, OP_NEW = 2, OP_CALL = 3, OP_GET = 4, OP_SET = 5;
+    private static final byte TGT_CLASS = 0, TGT_HANDLE = 1;
+    private static final byte VAL_NULL = 0, VAL_FALSE = 1, VAL_TRUE = 2, VAL_LONG = 3,
+            VAL_DOUBLE = 4, VAL_STRING = 5, VAL_HANDLE = 6, VAL_ARRAY = 7;
+
+    private JsonElement dispatchBinary(byte[] data, int offset, int end) throws Exception {
+        final BinaryReader reader = BINARY_READER.get().reset(data, offset, end, objects);
+        final int version = reader.readUnsignedByte();
+        if (version != 1) throw new IllegalArgumentException("Unsupported native API binary version " + version);
+        final int op = reader.readUnsignedByte();
+        if (op == OP_ROOT) {
+            return rootValue(reader.readString());
+        }
+        if (op == OP_RELEASE) {
+            release(reader.readLong());
+            return JsonNull.INSTANCE;
+        }
+        Object target;
+        final int targetKind = reader.readUnsignedByte();
+        if (targetKind == TGT_CLASS) {
+            target = resolveClass(reader.readString());
+        } else if (targetKind == TGT_HANDLE) {
+            target = objects.get(reader.readLong());
+            if (target == null) throw new IllegalArgumentException("Expired native object handle");
+        } else {
+            throw new IllegalArgumentException("Unknown native API target kind " + targetKind);
+        }
+        if (target == null) throw new IllegalArgumentException("Null native API target");
+        if (op == OP_NEW) {
+            final Class<?> type = (Class<?>) target;
+            final Object[] args = reader.readArgs();
+            final ResolvedCall call = resolveCall(type, "<init>", args, false, true);
+            final Object value;
+            try {
+                value = ((Constructor<?>) call.executable).newInstance(coerceArgs(call, args));
+            } catch (InvocationTargetException e) {
+                throw (Exception) (e.getTargetException() instanceof Exception ? e.getTargetException() : e);
+            }
+            own(value);
+            return encode(value);
+        }
+        final Class<?> type = target instanceof Class<?> ? (Class<?>) target : target.getClass();
+        final String member = reader.readString();
+        if (type.isArray()) {
+            if (member.equals("size") || member.equals("length")) {
+                if (op == OP_CALL) reader.readArgs();
+                return encode(Array.getLength(target));
+            }
+            if (op == OP_GET) return encode(Array.get(target, Integer.parseInt(member)));
+            final int index = op == OP_CALL ? reader.readArgsIndex() : Integer.parseInt(member);
+            if (op == OP_SET) {
+                Array.set(target, index, coerce(reader.readValue(), type.getComponentType()));
+                return JsonNull.INSTANCE;
+            }
+            return encode(Array.get(target, index));
+        }
+        if (op == OP_GET || op == OP_SET) {
+            if (target instanceof Map<?, ?>) {
+                if (op == OP_GET) return encode(((Map<?, ?>) target).get(member));
+                ((Map<Object, Object>) target).put(member, reader.readValue());
+                return JsonNull.INSTANCE;
+            }
+            final Field field = type.getField(member);
+            if (op == OP_GET) return encode(field.get(target instanceof Class<?> ? null : target));
+            field.set(target instanceof Class<?> ? null : target, coerce(reader.readValue(), field.getType()));
+            return JsonNull.INSTANCE;
+        }
+        if (op != OP_CALL) throw new IllegalArgumentException("Unknown native API operation: " + op);
+        final Object[] args = reader.readArgs();
+        if (target instanceof Class<?> && ((Class<?>) target).getName().equals(TYPES.get("Resources"))
+                && (member.equals("idr") || member.equals("idRelative"))) {
+            final Identifier base = new Identifier(resourceBase);
+            final String path = (String) args[0];
+            return encode(new Identifier(base.getNamespace() + ":" + java.nio.file.Path.of(base.getPath()).resolveSibling(path).normalize().toString().replace('\\', '/')));
+        }
+        final ResolvedCall call = resolveCall(type, member, args, target instanceof Class<?>, false);
+        final Object result;
+        try {
+            result = ((Method) call.executable).invoke(target instanceof Class<?> ? null : target, coerceArgs(call, args));
+        } catch (InvocationTargetException e) {
+            throw (Exception) (e.getTargetException() instanceof Exception ? e.getTargetException() : e);
+        }
+        if (member.equals("close") || member.equals("dispose")) {
+            synchronized (owned) { owned.remove(target); }
+        }
+        if (member.equals("create") || member.equals("copyForMaterialChanges")) own(result);
+        return encode(result);
+    }
+
+    private JsonElement rootValue(String name) {
+        switch (name) {
+            case "context": return encode(context);
+            case "wrapper": return encode(wrapper);
+            case "SCRIPT_INPUT": return scriptInput;
+            case "console": return encode(console);
+            case "Timing": return encode(timing);
+            case "BackgroundWorker": return encode(new Background(this));
+            default: throw new IllegalArgumentException("Unknown native API root");
+        }
+    }
+
+    /* ---- CallSiteCache / ResolvedCall / BinaryReader ---- */
+
+    private static final class ResolvedCall {
+        final Executable executable;
+        final Class<?>[] parameterTypes;
+        final boolean varArgs;
+        final boolean constructor;
+        final boolean classTarget;
+
+        ResolvedCall(Executable executable, boolean constructor, boolean classTarget) {
+            this.executable = executable;
+            this.parameterTypes = executable.getParameterTypes();
+            this.varArgs = executable.isVarArgs();
+            this.constructor = constructor;
+            this.classTarget = classTarget;
+        }
+    }
+
+    /** Thread-local direct-mapped cache: zero allocation on a hit. */
+    private static final class CallSiteCache {
+        private static final int SIZE = 128;
+        private final Class<?>[] types = new Class<?>[SIZE];
+        private final String[] members = new String[SIZE];
+        private final ResolvedCall[] calls = new ResolvedCall[SIZE];
+        private final Class<?>[][] argTypes = new Class<?>[SIZE][];
+        private final int[] argCounts = new int[SIZE];
+
+        ResolvedCall lookup(Class<?> type, String member, Object[] args, boolean classTarget, boolean constructor) {
+            final int hash = ((type.hashCode() * 31 + member.hashCode()) * 31
+                    + (classTarget ? 1 : 0) + (constructor ? 2 : 0) + args.length) * 31;
+            final int slot = (hash ^ (hash >>> 16)) & (SIZE - 1);
+            final ResolvedCall call = calls[slot];
+            if (call == null || call.constructor != constructor || call.classTarget != classTarget
+                    || argCounts[slot] != args.length
+                    || types[slot] != type || !members[slot].equals(member)) return null;
+            final Class<?>[] cached = argTypes[slot];
+            if (cached == null) return null;
+            for (int i = 0; i < args.length; i++) {
+                final Object arg = args[i];
+                if (cached[i] != (arg == null ? null : arg.getClass())) return null;
+            }
+            return call;
+        }
+
+        void store(Class<?> type, String member, Object[] args, ResolvedCall call) {
+            final int hash = ((type.hashCode() * 31 + member.hashCode()) * 31
+                    + (call.classTarget ? 1 : 0) + (call.constructor ? 2 : 0) + args.length) * 31;
+            final int slot = (hash ^ (hash >>> 16)) & (SIZE - 1);
+            types[slot] = type;
+            members[slot] = member;
+            calls[slot] = call;
+            argCounts[slot] = args.length;
+            Class<?>[] cached = argTypes[slot];
+            if (cached == null || cached.length < args.length) {
+                cached = new Class<?>[Math.max(4, args.length)];
+                argTypes[slot] = cached;
+            }
+            for (int i = 0; i < args.length; i++) {
+                final Object arg = args[i];
+                cached[i] = arg == null ? null : arg.getClass();
+            }
+        }
+    }
+
+    private static ResolvedCall resolveCall(Class<?> type, String member, Object[] args,
+                                            boolean classTarget, boolean constructor) {
+        final CallSiteCache cache = CALL_SITE.get();
+        ResolvedCall call = cache.lookup(type, member, args, classTarget, constructor);
+        if (call != null) return call;
+        final StringBuilder key = new StringBuilder(64);
+        key.append(constructor ? 'N' : 'M').append(classTarget ? 'S' : 'I').append('#')
+                .append(type.getName()).append('#').append(member).append('#');
+        for (Object arg : args) key.append(arg == null ? "null" : arg.getClass().getName()).append(',');
+        call = RESOLVED_CALLS.get(key.toString());
+        if (call == null) {
+            final List<? extends Executable> choices;
+            if (constructor) {
+                choices = Arrays.asList(type.getConstructors());
+            } else {
+                final List<Method> methods = METHODS.get(type).get(member);
+                choices = methods == null ? Collections.emptyList() : methods;
+            }
+            call = selectBinary(choices, args, classTarget, constructor);
+            RESOLVED_CALLS.put(key.toString(), call);
+        }
+        cache.store(type, member, args, call);
+        return call;
+    }
+
+    private static ResolvedCall selectBinary(List<? extends Executable> choices, Object[] args,
+                                             boolean requireStatic, boolean constructor) {
+        Executable winner = null;
+        int best = Integer.MAX_VALUE;
+        for (Executable choice : choices) {
+            if (!constructor && requireStatic && !Modifier.isStatic(choice.getModifiers())) continue;
+            final Class<?>[] types = choice.getParameterTypes();
+            if (!choice.isVarArgs()) {
+                if (types.length != args.length) continue;
+            } else {
+                if (args.length < types.length - 1) continue;
+            }
+            int score = choice.isVarArgs() ? 8 : 0;
+            int i = 0;
+            boolean ok = true;
+            for (; i < args.length; i++) {
+                final Class<?> param;
+                if (choice.isVarArgs() && i >= types.length - 1 && !(args.length == types.length && isPackedArray(args[i], types[types.length - 1]))) {
+                    param = types[types.length - 1].getComponentType();
+                } else {
+                    param = types[i];
+                }
+                final int c = matchCost(args[i], param);
+                if (c < 0) { ok = false; break; }
+                score += c;
+            }
+            if (ok && score < best) { winner = choice; best = score; }
+        }
+        if (winner == null) {
+            throw new IllegalArgumentException("No matching public overload for " + choices + " with " + Arrays.toString(args));
+        }
+        return new ResolvedCall(winner, constructor, requireStatic);
+    }
+
+    private static boolean isPackedArray(Object arg, Class<?> arrayType) {
+        if (arg == null) return false;
+        if (arrayType.isInstance(arg)) return true;
+        return (arg instanceof Object[] || arg instanceof List<?>) && arrayType.isArray();
+    }
+
+    private static int matchCost(Object value, Class<?> type) {
+        if (value == null) return type.isPrimitive() ? -1 : 0;
+        if (value instanceof Number) {
+            if (!Number.class.isAssignableFrom(box(type))) return -1;
+            return numericCost((Number) value, type);
+        }
+        if (box(type).isInstance(value)) return type == Object.class ? 12 : 0;
+        if (type == String.class && value instanceof CharSequence) return 1;
+        if (type.isEnum() && value instanceof String) return 2;
+        if (type.isPrimitive() && box(type).isInstance(value)) return 0;
+        if (type.isArray()) {
+            if (value instanceof Object[] || value instanceof List<?>) return 2;
+            return -1;
+        }
+        return -1;
+    }
+
+    private static Object coerce(Object value, Class<?> type) {
+        if (value == null) {
+            if (type.isPrimitive()) throw new IllegalArgumentException("Null primitive");
+            return null;
+        }
+        if (type == Object.class) return value;
+        if (box(type).isInstance(value)) return value;
+        if (value instanceof Number) {
+            final Number number = (Number) value;
+            if (type == int.class || type == Integer.class) return number.intValue();
+            if (type == long.class || type == Long.class) return number.longValue();
+            if (type == float.class || type == Float.class) return number.floatValue();
+            if (type == double.class || type == Double.class) return number.doubleValue();
+            if (type == byte.class || type == Byte.class) return number.byteValue();
+            if (type == short.class || type == Short.class) return number.shortValue();
+        }
+        if (type == String.class) return String.valueOf(value);
+        if (type.isEnum() && value instanceof String) {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            final Object enumValue = Enum.valueOf((Class) type, (String) value);
+            return enumValue;
+        }
+        if (type.isArray()) {
+            final Object[] items = value instanceof List<?> list ? list.toArray() : (Object[]) value;
+            final Class<?> component = type.getComponentType();
+            final Object array = Array.newInstance(component, items.length);
+            for (int i = 0; i < items.length; i++) Array.set(array, i, coerce(items[i], component));
+            return array;
+        }
+        throw new IllegalArgumentException("Cannot convert " + value.getClass().getName() + " to " + type.getName());
+    }
+
+    private static Object[] coerceArgs(ResolvedCall call, Object[] args) {
+        final Class<?>[] types = call.parameterTypes;
+        if (!call.varArgs) {
+            if (args.length != types.length) throw new IllegalArgumentException("Argument count mismatch");
+            final Object[] out = new Object[types.length];
+            for (int i = 0; i < types.length; i++) out[i] = coerce(args[i], types[i]);
+            return out;
+        }
+        final int fixed = types.length - 1;
+        final Object[] out = new Object[types.length];
+        for (int i = 0; i < fixed; i++) out[i] = coerce(args[i], types[i]);
+        final Class<?> arrayType = types[fixed];
+        if (args.length == types.length && isPackedArray(args[fixed], arrayType)) {
+            out[fixed] = coerce(args[fixed], arrayType);
+        } else {
+            final Class<?> component = arrayType.getComponentType();
+            final int count = args.length - fixed;
+            final Object array = Array.newInstance(component, count);
+            for (int i = 0; i < count; i++) Array.set(array, i, coerce(args[fixed + i], component));
+            out[fixed] = array;
+        }
+        return out;
+    }
+
+    /** Byte reader over the FastReply/request scratch byte[]; no per-call
+     *  String/byte[] copies beyond the decoded values themselves. */
+    private static final class BinaryReader {
+        private byte[] data;
+        private int pos;
+        private int end;
+        private Map<Long, Object> handles;
+
+        BinaryReader reset(byte[] data, int offset, int end, Map<Long, Object> handles) {
+            this.data = data;
+            this.pos = offset;
+            this.end = end;
+            this.handles = handles;
+            return this;
+        }
+
+        private void need(int count) {
+            if (count < 0 || pos + count > end) throw new IllegalArgumentException("Truncated native API binary request");
+        }
+
+        int readUnsignedByte() { need(1); return data[pos++] & 0xFF; }
+
+        long readLong() {
+            need(8);
+            long value = 0;
+            for (int i = 7; i >= 0; i--) value = (value << 8) | (data[pos++] & 0xFFL);
+            return value;
+        }
+
+        double readDouble() { return Double.longBitsToDouble(readLong()); }
+
+        String readString() {
+            need(4);
+            int length = ((data[pos] & 0xFF) << 24) | ((data[pos + 1] & 0xFF) << 16)
+                    | ((data[pos + 2] & 0xFF) << 8) | (data[pos + 3] & 0xFF);
+            pos += 4;
+            need(length);
+            final String out = new String(data, pos, length, StandardCharsets.UTF_8);
+            pos += length;
+            return out;
+        }
+
+        Object readValue() {
+            final int tag = readUnsignedByte();
+            switch (tag) {
+                case VAL_NULL: return null;
+                case VAL_FALSE: return Boolean.FALSE;
+                case VAL_TRUE: return Boolean.TRUE;
+                case VAL_LONG: return readLong();
+                case VAL_DOUBLE: return readDouble();
+                case VAL_STRING: return readString();
+                case VAL_HANDLE: {
+                    final long handle = readLong();
+                    final Object value = handles.get(handle);
+                    if (value == null) throw new IllegalArgumentException("Expired native object handle");
+                    return value;
+                }
+                case VAL_ARRAY: {
+                    need(4);
+                    final int count = ((data[pos] & 0xFF) << 24) | ((data[pos + 1] & 0xFF) << 16)
+                            | ((data[pos + 2] & 0xFF) << 8) | (data[pos + 3] & 0xFF);
+                    pos += 4;
+                    if (count < 0 || count > 1_000_000) throw new IllegalArgumentException("Invalid native array length " + count);
+                    final Object[] items = new Object[count];
+                    for (int i = 0; i < count; i++) items[i] = readValue();
+                    return items;
+                }
+                default: throw new IllegalArgumentException("Unknown native value tag " + tag);
+            }
+        }
+
+        Object[] readArgs() {
+            need(4);
+            final int count = ((data[pos] & 0xFF) << 24) | ((data[pos + 1] & 0xFF) << 16)
+                    | ((data[pos + 2] & 0xFF) << 8) | (data[pos + 3] & 0xFF);
+            pos += 4;
+            if (count < 0 || count > 65535) throw new IllegalArgumentException("Invalid native argument count " + count);
+            if (count == 0) return NO_ARGS;
+            final Object[] args = new Object[count];
+            for (int i = 0; i < count; i++) args[i] = readValue();
+            return args;
+        }
+
+        int readArgsIndex() {
+            final Object[] args = readArgs();
+            if (args.length == 0 || !(args[0] instanceof Number)) throw new IllegalArgumentException("Array call requires an index");
+            return ((Number) args[0]).intValue();
+        }
+    }
+
+    static final class ByteKey {
+        byte[] bytes;
+        int length;
+        int hash;
+
+        ByteKey() { this.bytes = new byte[0]; }
+
+        private ByteKey(byte[] bytes, int length) {
+            this.bytes = bytes;
+            this.length = length;
+            this.hash = computeHash(bytes, 0, length);
+        }
+
+        static ByteKey of(String text) {
+            final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            return new ByteKey(bytes, bytes.length);
+        }
+
+        ByteKey set(byte[] source, int offset, int length) {
+            if (this.bytes.length < length) this.bytes = new byte[Math.max(length, 64)];
+            System.arraycopy(source, offset, this.bytes, 0, length);
+            this.length = length;
+            this.hash = computeHash(this.bytes, 0, length);
+            return this;
+        }
+
+        private static int computeHash(byte[] data, int offset, int length) {
+            int h = 0x811C9DC5;
+            for (int i = 0; i < length; i++) h = (h ^ (data[offset + i] & 0xFF)) * 0x01000193;
+            return h;
+        }
+
+        @Override public int hashCode() { return hash; }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof ByteKey key) || key.length != length || key.hash != hash) return false;
+            for (int i = 0; i < length; i++) if (bytes[i] != key.bytes[i]) return false;
+            return true;
+        }
+    }
+
+    /** Growable UTF-8 JSON output buffer; reused per thread. */
+    static final class JsonOutput {
+        private byte[] buf;
+        private int count;
+
+        JsonOutput(int capacity) { buf = new byte[Math.max(64, capacity)]; }
+
+        void reset() { count = 0; }
+        byte[] buffer() { return buf; }
+        int length() { return count; }
+
+        private void ensure(int extra) {
+            if (count + extra <= buf.length) return;
+            int capacity = buf.length;
+            while (capacity < count + extra) capacity = Math.max(capacity * 2, count + extra + 64);
+            buf = Arrays.copyOf(buf, capacity);
+        }
+
+        void writeByte(int b) {
+            ensure(1);
+            buf[count++] = (byte) b;
+        }
+
+        void writeAscii(String s) {
+            final int n = s.length();
+            ensure(n);
+            for (int i = 0; i < n; i++) buf[count++] = (byte) s.charAt(i);
+        }
+
+        void beginObjectValue() { writeAscii("{\"value\":"); }
+        void endObjectValue() { writeByte('}'); }
+        void beginError(String message) {
+            writeAscii("{\"error\":");
+            writeString(message);
+            writeByte('}');
+        }
+
+        void writeString(String s) {
+            writeByte('"');
+            for (int i = 0, n = s.length(); i < n; i++) {
+                final char c = s.charAt(i);
+                switch (c) {
+                    case '"': writeAscii("\\\""); break;
+                    case '\\': writeAscii("\\\\"); break;
+                    case '\b': writeAscii("\\b"); break;
+                    case '\f': writeAscii("\\f"); break;
+                    case '\n': writeAscii("\\n"); break;
+                    case '\r': writeAscii("\\r"); break;
+                    case '\t': writeAscii("\\t"); break;
+                    default:
+                        if (c < 0x20) {
+                            writeAscii("\\u00");
+                            buf[count++] = HEX[(c >> 4) & 0xF];
+                            buf[count++] = HEX[c & 0xF];
+                        } else if (c < 0x80) {
+                            ensure(1);
+                            buf[count++] = (byte) c;
+                        } else if (c < 0x800) {
+                            ensure(2);
+                            buf[count++] = (byte) (0xC0 | (c >> 6));
+                            buf[count++] = (byte) (0x80 | (c & 0x3F));
+                        } else if (Character.isHighSurrogate(c) && i + 1 < n
+                                && Character.isLowSurrogate(s.charAt(i + 1))) {
+                            final int cp = Character.toCodePoint(c, s.charAt(++i));
+                            ensure(4);
+                            buf[count++] = (byte) (0xF0 | (cp >> 18));
+                            buf[count++] = (byte) (0x80 | ((cp >> 12) & 0x3F));
+                            buf[count++] = (byte) (0x80 | ((cp >> 6) & 0x3F));
+                            buf[count++] = (byte) (0x80 | (cp & 0x3F));
+                        } else {
+                            ensure(3);
+                            buf[count++] = (byte) (0xE0 | (c >> 12));
+                            buf[count++] = (byte) (0x80 | ((c >> 6) & 0x3F));
+                            buf[count++] = (byte) (0x80 | (c & 0x3F));
+                        }
+                }
+            }
+            writeByte('"');
+        }
+
+        private static final byte[] HEX = "0123456789abcdef".getBytes(StandardCharsets.US_ASCII);
+
+        void writeJson(JsonElement element) {
+            if (element == null || element.isJsonNull()) { writeAscii("null"); return; }
+            if (element.isJsonPrimitive()) {
+                final JsonPrimitive primitive = element.getAsJsonPrimitive();
+                if (primitive.isBoolean()) writeAscii(primitive.getAsBoolean() ? "true" : "false");
+                else if (primitive.isNumber()) writeAscii(primitive.getAsNumber().toString());
+                else writeString(primitive.getAsString());
+                return;
+            }
+            if (element.isJsonArray()) {
+                writeByte('[');
+                boolean first = true;
+                for (JsonElement child : element.getAsJsonArray()) {
+                    if (!first) writeByte(',');
+                    first = false;
+                    writeJson(child);
+                }
+                writeByte(']');
+                return;
+            }
+            writeByte('{');
+            boolean first = true;
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                if (!first) writeByte(',');
+                first = false;
+                writeString(entry.getKey());
+                writeByte(':');
+                writeJson(entry.getValue());
+            }
+            writeByte('}');
         }
     }
 
@@ -467,6 +1067,7 @@ public final class NativeApiSession {
             }
             session.objects.clear(); session.identities.clear(); session.references.clear();
             SESSIONS.remove(key, session);
+            SESSIONS_BY_KEY.remove(session.byteKey, session);
         } finally { session.lifetime.writeLock().unlock(); }
     }
 
