@@ -75,9 +75,14 @@ jobs:
             platform: windows-arm64
             java-arch: aarch64
             python-version: '3.13'
-          - os: macos-15-intel
+          # macOS legs moved to Apple Silicon hosts (macos-15 arm64) after
+          # the Intel runner pool stopped scheduling. x86_64 output is
+          # cross-compiled with CMAKE_OSX_ARCHITECTURES=x86_64 and its JVM
+          # tests are skipped (an arm64 host cannot execute x86_64 images).
+          - os: macos-15
             platform: macos-x64
-            java-arch: x64
+            cross: osx-x64
+            java-arch: aarch64
             cmake-arch: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           # 2026-12-02: the 2026-11-25 hosted macOS ARM64 capacity outage is
           # still ongoing (run 46887469924: both macos-latest legs received
@@ -89,18 +94,18 @@ jobs:
           # x64 host cannot execute arm64 images); ARM64 JVM integration
           # stays covered natively by the linux-arm64 leg. Restore the arm
           # runner once the fleet recovers.
-          - os: macos-15-intel
+          - os: macos-15
             platform: macos-arm64
-            cross: osx-arm64
-            java-arch: x64
+            java-arch: aarch64
             cmake-arch: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           # iOS cross-compiles against the iPhoneOS SDK, which ships in the
           # intel image's Xcode too — and ctest is already skipped for cross
           # legs. macos-15-intel pin: same macOS ARM64 fleet outage as the
           # macos-arm64 leg above (same mitigation as 2026-10-28).
-          - os: macos-15-intel
+          - os: macos-15
             platform: ios-arm64
             cross: ios
+            java-arch: aarch64
             cmake-arch: -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
           # Cross builds: the produced image cannot run on the build host,
           # so the JVM ctest suite is skipped there (source-level checks
