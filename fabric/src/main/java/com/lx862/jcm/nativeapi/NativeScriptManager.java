@@ -218,6 +218,10 @@ public final class NativeScriptManager {
      *  CppScriptCompiler.Options). Defaults apply when the script entry
      *  sets none of the compiler* fields. */
     private static final Map<String, CppScriptCompiler.Options> COMPILE_OPTIONS = new ConcurrentHashMap<>();
+    /** Whether a script id's C++ sources may observe time / randomness.
+     *  Only sources scanned as deterministic (no time/random tokens) are
+     *  eligible for the content-driver's unchanged-frame skip. */
+    private static final Map<String, Boolean> DYNAMIC_SCRIPTS = new ConcurrentHashMap<>();
     /* Direct .cpp sources are compiled off the resource-reload thread: an
        uncached/LTO/PGO build can take minutes and used to freeze the loading
        screen (review #3). One daemon worker, one in-flight task per
@@ -313,6 +317,7 @@ public final class NativeScriptManager {
         NativeContentDriver.reset();
         INPUTS.clear(); RESOURCE_BASES.clear();
         COMPILE_OPTIONS.clear();
+        DYNAMIC_SCRIPTS.clear();
         invalidatePendingCompilations();
         MODULES.clear();
         MODULE_KEYS.clear();
@@ -390,6 +395,7 @@ public final class NativeScriptManager {
             Files.write(extracted, lib);
             extracted.toFile().deleteOnExit();
 
+            DYNAMIC_SCRIPTS.merge(scriptId, true, (a, b) -> a || b);
             final NativeScriptModule module = new NativeScriptModule(scriptId, extracted.toAbsolutePath().toString(), libraryPath);
             return registerCandidate(scriptId, module, libraryPath);
         } catch (IOException e) {
@@ -473,6 +479,7 @@ public final class NativeScriptManager {
             markCompileFailed(scriptId, resourcePath);
             return null;
         }
+        noteSourceDynamic(scriptId, source);
         final String taskId = scriptId + "|" + resourcePath;
         if (CPP_TASKS.containsKey(taskId)) return null;
         final CppScriptCompiler.Options options = COMPILE_OPTIONS.getOrDefault(scriptId, CppScriptCompiler.Options.DEFAULT);
@@ -503,6 +510,25 @@ public final class NativeScriptManager {
             JCMLogger.error("Native script {}: could not queue compilation of {}: {}", scriptId, resourcePath, e.toString());
         }
         return null;
+    }
+
+    private static final java.util.regex.Pattern DYNAMIC_SOURCE_TOKENS = java.util.regex.Pattern.compile(
+            "game_time_millis|in_game_time|currentTimeMillis|nanoTime|current_time|currentTime|"
+            + "Timing|std::chrono|clock\\(|time\\(|random|rand\\(|srand|\\.arrived\\(|\\.departed\\(|\\.realtime\\(|"
+            + "dayTime|worldDay|System\\.currentTime");
+
+    private static void noteSourceDynamic(String scriptId, byte[] source) {
+        if (source == null) return;
+        final String text = new String(source, java.nio.charset.StandardCharsets.UTF_8);
+        final boolean dynamic = DYNAMIC_SOURCE_TOKENS.matcher(text).find();
+        DYNAMIC_SCRIPTS.merge(scriptId, dynamic, (a, b) -> a || b);
+    }
+
+    /** Conservative: an unknown or precompiled module is treated as dynamic
+     *  (never skipped) so time/animation driven scripts always run. */
+    public static boolean scriptMayBeTimeDependent(String scriptId) {
+        final Boolean dynamic = DYNAMIC_SCRIPTS.get(scriptId);
+        return dynamic == null || dynamic;
     }
 
     /**

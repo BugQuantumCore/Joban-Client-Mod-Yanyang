@@ -437,27 +437,48 @@ public class GraphicsTexture implements Closeable {
             int srcPos = (y * sourceWidth + x) * 4;
             int dstPos = (dstOffsetY * this.width + dstOffsetX) * 4;
             final int rowBytes = width * 4;
+            /* Incremental upload (review-6 C): compare against the live
+               texture pixels and only push the changed bounding rectangle;
+               a steady script screen (same pixels) costs zero GL uploads. */
+            int minX = width, minY = height, maxX = -1, maxY = -1;
             if (swapChannelsInSoftware) {
                 for (int row = 0; row < height; row++) {
                     int sp = srcPos, dp = dstPos;
                     for (int col = 0; col < width; col++, sp += 4, dp += 4) {
                         final int argb = src.getInt(sp);
-                        dest.putInt(dp, (argb & 0xFF00FF00) | ((argb >>> 16) & 0xFF) | ((argb & 0xFF) << 16));
+                        final int out = (argb & 0xFF00FF00) | ((argb >>> 16) & 0xFF) | ((argb & 0xFF) << 16);
+                        if (dest.getInt(dp) != out) {
+                            dest.putInt(dp, out);
+                            if (col < minX) minX = col;
+                            if (col > maxX) maxX = col;
+                            if (row < minY) minY = row;
+                            if (row > maxY) maxY = row;
+                        }
                     }
                     srcPos += srcStrideBytes;
                     dstPos += this.width * 4;
                 }
             } else {
-                final ByteBuffer s = src.duplicate();
-                final ByteBuffer d = dest.duplicate();
                 for (int row = 0; row < height; row++) {
-                    s.limit(srcPos + rowBytes).position(srcPos);
-                    d.position(dstPos).put(s);
+                    int sp = srcPos, dp = dstPos;
+                    for (int col = 0; col < width; col++, sp += 4, dp += 4) {
+                        final int value = src.getInt(sp);
+                        if (dest.getInt(dp) != value) {
+                            dest.putInt(dp, value);
+                            if (col < minX) minX = col;
+                            if (col > maxX) maxX = col;
+                            if (row < minY) minY = row;
+                            if (row > maxY) maxY = row;
+                        }
+                    }
                     srcPos += srcStrideBytes;
                     dstPos += this.width * 4;
                 }
             }
-            queueRectUpload(dstOffsetX, dstOffsetY, width, height);
+            if (maxX >= minX) {
+                queueRectUpload(dstOffsetX + minX, dstOffsetY + minY,
+                        maxX - minX + 1, maxY - minY + 1);
+            }
             return;
         }
         if (this.bufferedImage == null) return;
@@ -513,22 +534,39 @@ public class GraphicsTexture implements Closeable {
             final int srcStrideBytes = sourceStride * 4;
             final int dstStrideBytes = this.width * 4;
             final int rowBytes = w * 4;
+            /* Incremental upload (review-6 C): diff against the current
+               NativeImage and GL-upload only the changed bounding rect. */
+            int minX = w, minY = h, maxX = -1, maxY = -1;
             if (swapChannelsInSoftware) {
                 for (int row = 0; row < h; row++) {
                     int sp = srcPos, dp = dstPos;
                     for (int col = 0; col < w; col++, sp += 4, dp += 4) {
                         final int argb = src.getInt(sp);
-                        dest.putInt(dp, (argb & 0xFF00FF00) | ((argb >>> 16) & 0xFF) | ((argb & 0xFF) << 16));
+                        final int out = (argb & 0xFF00FF00) | ((argb >>> 16) & 0xFF) | ((argb & 0xFF) << 16);
+                        if (dest.getInt(dp) != out) {
+                            dest.putInt(dp, out);
+                            if (col < minX) minX = col;
+                            if (col > maxX) maxX = col;
+                            if (row < minY) minY = row;
+                            if (row > maxY) maxY = row;
+                        }
                     }
                     srcPos += srcStrideBytes;
                     dstPos += dstStrideBytes;
                 }
             } else {
-                final ByteBuffer s = src.duplicate();
-                final ByteBuffer d = dest.duplicate();
                 for (int row = 0; row < h; row++) {
-                    s.limit(srcPos + rowBytes).position(srcPos);
-                    d.position(dstPos).put(s);
+                    int sp = srcPos, dp = dstPos;
+                    for (int col = 0; col < w; col++, sp += 4, dp += 4) {
+                        final int value = src.getInt(sp);
+                        if (dest.getInt(dp) != value) {
+                            dest.putInt(dp, value);
+                            if (col < minX) minX = col;
+                            if (col > maxX) maxX = col;
+                            if (row < minY) minY = row;
+                            if (row > maxY) maxY = row;
+                        }
+                    }
                     srcPos += srcStrideBytes;
                     dstPos += dstStrideBytes;
                 }
@@ -541,7 +579,9 @@ public class GraphicsTexture implements Closeable {
                 JCMLogger.info("[JCM][diag] GraphicsTexture first upload sample: {} rect=({},{},{}x{}) centreARGB={}",
                         identifier, dstX, dstY, w, h, String.format("%08X", px));
             }
-            queueRectUpload(dstX, dstY, w, h);
+            if (maxX >= minX) {
+                queueRectUpload(dstX + minX, dstY + minY, maxX - minX + 1, maxY - minY + 1);
+            }
             return;
         }
         final int[] pixels = ((DataBufferInt) bufferedImage.getRaster().getDataBuffer()).getData();

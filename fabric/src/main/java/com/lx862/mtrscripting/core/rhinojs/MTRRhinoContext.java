@@ -9,5 +9,8 @@ public class MTRRhinoContext extends Context {
     public MTRRhinoContext(ContextFactory contextFactory) {
         super(contextFactory);
         setInstructionObserverThreshold(10000);
+        /* ES6 language mode is fixed for every MTR/JCM script; configure it
+           once per pooled context instead of on every enter/execute (D). */
+        setLanguageVersion(Context.VERSION_ES6);
     }
 }

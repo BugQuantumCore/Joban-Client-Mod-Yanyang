@@ -1,6 +1,8 @@
 package com.lx862.mtrscripting.core.util.render;
 
 import com.lx862.jcm.mod.render.RenderHelper;
+import com.lx862.mtrscripting.core.annotation.ApiInternal;
+import java.util.List;
 import com.lx862.mtrscripting.core.util.ScriptVector3f;
 import org.mtr.data.IGui;
 import org.mtr.render.MainRenderer;
@@ -149,33 +151,106 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
         final Direction direction = this.normalOverride != null ? this.normalOverride : facing;
 
         MainRenderer.scheduleRender(textureId, false, renderType, (poseStack, vertexConsumer, offset) -> {
-            storedMatrixTransformations.transform(poseStack, offset);
-            try {
-                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-180));
-
-                /* MTR 4.1's IDrawing.drawTexture maps V1=(u1,v1)
-                   V2=(u1,v2) V3=(u2,v2) V4=(u2,v1); the 4.0 method this
-                   migrated from mapped the vertices to (u1,v2)..(u1,v1), so
-                   starting the cyclic vertex order at corner 1 keeps the
-                   original UV orientation (review B). */
-                org.mtr.client.IDrawing.drawTexture(
-                        poseStack, vertexConsumer,
-                        quadDefinition.x1, quadDefinition.y1, quadDefinition.z1,
-                        quadDefinition.x2, quadDefinition.y2, quadDefinition.z2,
-                        quadDefinition.x3, quadDefinition.y3, quadDefinition.z3,
-                        quadDefinition.x4, quadDefinition.y4, quadDefinition.z4,
-                        u1, v1, u2, v2,
-                        direction,
-                        color,
-                        drawLight
-                );
-            } finally {
-                /* transform() pushed; an exception mid-draw used to leak the
-                   pose and corrupt every subsequent queued draw of the frame
-                   (see PSD-SHADER-BACKING.md's own analysis). */
-                poseStack.popPose();
-            }
+            drawOne(poseStack, vertexConsumer, offset, storedMatrixTransformations,
+                    quadDefinition.x1, quadDefinition.y1, quadDefinition.z1,
+                    quadDefinition.x2, quadDefinition.y2, quadDefinition.z2,
+                    quadDefinition.x3, quadDefinition.y3, quadDefinition.z3,
+                    quadDefinition.x4, quadDefinition.y4, quadDefinition.z4,
+                    u1, v1, u2, v2, direction, color, drawLight);
         });
+    }
+
+    private static void drawOne(com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                com.mojang.blaze3d.vertex.VertexConsumer vertexConsumer,
+                                net.minecraft.world.phys.Vec3 offset,
+                                StoredMatrixTransformations transform,
+                                float x1, float y1, float z1,
+                                float x2, float y2, float z2,
+                                float x3, float y3, float z3,
+                                float x4, float y4, float z4,
+                                float bu1, float bv1, float bu2, float bv2,
+                                Direction direction, int color, int drawLight) {
+        transform.transform(poseStack, offset);
+        try {
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-180));
+            /* MTR 4.1's IDrawing.drawTexture maps V1=(u1,v1)
+               V2=(u1,v2) V3=(u2,v2) V4=(u2,v1); the 4.0 method this
+               migrated from mapped the vertices to (u1,v2)..(u1,v1), so
+               starting the cyclic vertex order at corner 1 keeps the
+               original UV orientation (review B). */
+            org.mtr.client.IDrawing.drawTexture(
+                    poseStack, vertexConsumer,
+                    x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4,
+                    bu1, bv1, bu2, bv2,
+                    direction, color, drawLight
+            );
+        } finally {
+            /* transform() pushed; an exception mid-draw used to leak the
+               pose and corrupt every subsequent queued draw of the frame
+               (see PSD-SHADER-BACKING.md's own analysis). */
+            poseStack.popPose();
+        }
+    }
+
+    /** Two consecutive quads can share one scheduled callback when they draw
+     *  with the same texture on the same render layer: the callback replays
+     *  each quad's own transform snapshot and light in order. */
+    @ApiInternal
+    public boolean sameBatchTarget(RenderDrawCall<?> other) {
+        if (!(other instanceof QuadDrawCall)) return false;
+        final QuadDrawCall quad = (QuadDrawCall) other;
+        return renderType == quad.renderType
+                && (textureId == null ? quad.textureId == null : textureId.equals(quad.textureId));
+    }
+
+    /** Runs calls[start..end) (all QuadDrawCall with equal texture+layer) as
+     *  ONE MainRenderer.scheduleRender callback, preserving per-quad order,
+     *  transform snapshots, light and winding. */
+    @ApiInternal
+    public static void runBatch(List<RenderDrawCall<?>> calls, int start, int end, Level world,
+                                StoredMatrixTransformations base, Direction facing, int light) {
+        final int n = end - start;
+        final QuadDrawCall first = (QuadDrawCall) calls.get(start);
+        final StoredMatrixTransformations[] snapshots = new StoredMatrixTransformations[n];
+        final float[] geometry = new float[n * 12];
+        final float[] uv = new float[n * 4];
+        final int[] colors = new int[n];
+        final int[] lights = new int[n];
+        final Direction[] directions = new Direction[n];
+        for (int i = 0; i < n; i++) {
+            final QuadDrawCall quad = (QuadDrawCall) calls.get(start + i);
+            final StoredMatrixTransformations snapshot = TransformCapturePool.acquire(base);
+            quad.prepareGrouped(world, snapshot, facing, light);
+            snapshots[i] = snapshot;
+            final int g = i * 12;
+            geometry[g] = quad.quadDefinition.x1; geometry[g + 1] = quad.quadDefinition.y1; geometry[g + 2] = quad.quadDefinition.z1;
+            geometry[g + 3] = quad.quadDefinition.x2; geometry[g + 4] = quad.quadDefinition.y2; geometry[g + 5] = quad.quadDefinition.z2;
+            geometry[g + 6] = quad.quadDefinition.x3; geometry[g + 7] = quad.quadDefinition.y3; geometry[g + 8] = quad.quadDefinition.z3;
+            geometry[g + 9] = quad.quadDefinition.x4; geometry[g + 10] = quad.quadDefinition.y4; geometry[g + 11] = quad.quadDefinition.z4;
+            final int u = i * 4;
+            uv[u] = quad.u1; uv[u + 1] = quad.v1; uv[u + 2] = quad.u2; uv[u + 3] = quad.v2;
+            colors[i] = quad.color;
+            final boolean interior = quad.renderType == QueuedRenderLayer.INTERIOR || quad.renderType == QueuedRenderLayer.INTERIOR_TRANSLUCENT;
+            lights[i] = quad.lightOverride != -1 ? quad.lightOverride : interior ? IGui.MAX_LIGHT_INTERIOR : light;
+            directions[i] = quad.normalOverride != null ? quad.normalOverride : facing;
+        }
+        MainRenderer.scheduleRender(first.textureId, false, first.renderType,
+                (poseStack, vertexConsumer, offset) -> {
+                    for (int i = 0; i < n; i++) {
+                        final int g = i * 12, u = i * 4;
+                        drawOne(poseStack, vertexConsumer, offset, snapshots[i],
+                                geometry[g], geometry[g + 1], geometry[g + 2],
+                                geometry[g + 3], geometry[g + 4], geometry[g + 5],
+                                geometry[g + 6], geometry[g + 7], geometry[g + 8],
+                                geometry[g + 9], geometry[g + 10], geometry[g + 11],
+                                uv[u], uv[u + 1], uv[u + 2], uv[u + 3],
+                                directions[i], colors[i], lights[i]);
+                    }
+                });
+    }
+
+    private void prepareGrouped(Level world, StoredMatrixTransformations snapshot, Direction facing, int light) {
+        super.run(world, snapshot, facing, light);
     }
 
 

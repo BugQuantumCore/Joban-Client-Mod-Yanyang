@@ -1,5 +1,19 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.14-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.14）
+
+- **【优化 A / 调用通道加速】**：`NativeApiSession` 新增二进制请求协议（0xB1 魔数）与零分配线程本地分派缓存（`CallSiteCache` + `ResolvedCall`）：按目标类、成员名、静态性与实参运行时类型直接命中 `Method/Constructor`，跳过每次调用的 Gson JSON 解析、重载线性扫描与 JSON 数组解码；`api.hpp` 的 `Channel::request` 复用线程临时字符串并将常见 root/new/call/get/set/release 命令编码为紧凑二进制（对象 `$handle`、数字、字符串、数组），复杂参数自动回退 JSON。回复仍为兼容的 `{"value":...}` JSON。
+- **【优化 B / 绘制命令批量提交】**：`ScriptRenderManager.invoke` 将连续的、纹理与渲染层相同的 `QuadDrawCall` 合并为一个 `MainRenderer.scheduleRender` 回调，回调内按原顺序逐四边形应用各自的变换快照、光照、法线与颜色；跨渲染类型/纹理及与其他绘制类型之间的顺序保持不变，减少每帧调度回调与 lambda 数量。
+- **【优化 C / 显示内容增量重绘与增量上传】**：
+  - `NativeContentDriver` 对确定性 C++ 脚本按快照内容（屏蔽每帧变化的时钟/天数 8~16 字节）精确比对：显示输入与上一成功帧逐字节一致时跳过 `resetForNextRun` 与脚本重绘，直接复用上次捕获的绘制指令/纹理；`NativeScriptManager` 在编译源码时按时间/随机相关标记判断脚本是否动态（`arrived/departed/game_time_millis/Timing/random/...`），动态脚本或预编译 `.so` 一律不跳过，保证动画/时钟不被冻结。
+  - `GraphicsTexture` 的原生像素上传（`uploadRawARGB` / `uploadRawBGRA`）与内容上传路径改为逐像素对比 `NativeImage` 当前像素：仅写入变化像素，并把脏矩形收窄为变化包围盒；完全相同的重绘不再触发 GL 上传。
+- **【优化 D / JS 与编译链路】**：
+  - `RhinoParsedScript.compiledScriptCache` 改为线程安全 `ConcurrentHashMap`，缓存键由“路径+源码内容哈希”组成并设上限，热重载路径相同但内容变化不再复用旧字节码；`CompiledScriptLoader` 增加按内容哈希的已编译 `.class` 脚本实例缓存，跨重载/实例复用定义结果。
+  - `MTRRhinoContext` 在上下文创建时一次性设置 `VERSION_ES6`；C++ 脚本原有的后台编译与磁盘模块缓存（内容/编译器/头文件/CPU 键）继续沿用并与内容跳过联动。
+- **【优化 E / 内存与渲染复用补充】**：C++ 请求编码改用线程本地复用缓冲（二进制/JSON 两种路径），`api.hpp` 不再每调用分配请求字符串；Java 侧在 B 的基础上合并 quadrilateral 调度并复用已有模型/纹理池与内容缓存。
+- **【main 分支同步】**：以上 A~E 优化同步至 `main`（MTR 4.0.x 线）：主分支 `NativeApiSession` 同样接入二进制请求与分派缓存、`GraphicsTexture` 增量上传、`NativeContentDriver` 未变化跳过与时间依赖门控、`QuadDrawCall` 连续四边形合批、Rhino 编译缓存；未改变既有 4.0 渲染语义。
+- **【验证】**：`MTR 4.1 Port Build`（1.21.1/1.21.4 × fabric/neoforge）与 `natives` 编译通过；C++ 头文件语法检查（g++ -std=c++17）通过；Java 修改文件静态语法检查无异常。本机无法启动游戏，实机动画/渲染建议复测。
+
 ## 2.3.1-1.0.13-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.13）
 
 - **【修复 / C++ 纹理画布移出 Java 堆并直写原生内存（review-5 A/G）】**：`NativeHost.createResources` 改用 native-only `GraphicsTexture.acquireNative`：不再为每张 C++ 纹理分配 `BufferedImage` 与 Java2D `Graphics2D`，每实例 26 张纹理约 157 MiB 的 Java 堆画布归零。`uploadRawARGB`/`uploadRawBGRA` 将 C++ BGRA 像素直接写入 `DynamicTexture` 的 `NativeImage` 原生内存并只上传脏矩形，去掉了 `arena → BufferedImage int[] → NativeImage` 双拷贝与裁剪时的 `new byte[]`；VulkanMod 软件通道交换路径同样直接写入原生内存。渲染线程上直接调用 GL 上传，避免每帧上传 lambda。

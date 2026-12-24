@@ -42,6 +42,12 @@ public final class NativeContentDriver {
         /** Reused per-instance frame list and sound-position vector. */
         final List<NativeScriptManager.NativeFrame> frames = new ArrayList<>(4);
         com.lx862.mtrscripting.core.util.ScriptVector3f soundPos;
+        /** Content-level incremental redraw: exact snapshot bytes with the
+         *  volatile clock/day fields masked. A deterministic script whose
+         *  display inputs are byte-identical to the previous successful frame
+         *  reuses its previously captured draw calls instead of re-running. */
+        byte[] lastContent;
+        byte[] contentScratch;
         State(String key,String script) { this.key=key; this.script=script; }
     }
     private static final Map<String,State> STATES=new ConcurrentHashMap<>();
@@ -53,7 +59,6 @@ public final class NativeContentDriver {
         state.touched=System.nanoTime(); state.wrapper=wrapper;
         if(System.currentTimeMillis()<state.errorUntil) return state;
         try {
-            state.contexts.values().forEach(AbstractScriptContext::resetForNextRun);
             while (true) {
                 try { snapshot.apply(state.snapshot); break; }
                 catch(BufferOverflowException|IndexOutOfBoundsException ex) {
@@ -63,20 +68,67 @@ public final class NativeContentDriver {
                     state.snapshot=NativeChannel.growSnapshotBuffer(state.snapshot);
                 }
             }
+            final boolean contentUnchanged = contentMatches(state, kind);
+            if (contentUnchanged) {
+                /* Display inputs identical to the previous rendered frame and
+                   the script is deterministic: keep the previously captured
+                   draw calls and skip reset/render/replay-record creation.
+                   Callers still replay the stored render manager / sounds. */
+                state.touched=System.nanoTime();
+                return state;
+            }
+            state.contexts.values().forEach(AbstractScriptContext::resetForNextRun);
             NativeScriptManager.renderInto(state.frames,key,script,state.snapshot,kind,
                 module->state.contexts.computeIfAbsent(module.getNativeHandle(),h->context.get()),wrapper,
                 (module,ctx)->{}).forEach(frame->{
                     AbstractScriptContext ctx=state.contexts.get(parseTrailingLong(frame.instanceKey));
                     apply(frame,ctx);
                 });
+            commitContent(state);
         } catch(Throwable ex) {
             /* Throwable, not Exception: a StackOverflowError from a runaway
                script must hit the same 4s backoff instead of killing the
                render thread. */
             state.errorUntil=System.currentTimeMillis()+4000;
+            state.lastContent=null;
             JCMLogger.error("Native {} script {} failed",kind,script,ex);
         }
         return state;
+    }
+
+    /** Copies the snapshot bytes with volatile clock/day fields masked so
+     *  deterministic scripts can detect unchanged display inputs. */
+    private static boolean contentMatches(State state, int kind) {
+        if (NativeScriptManager.scriptMayBeTimeDependent(state.script)) return false;
+        final ByteBuffer snapshot = state.snapshot;
+        final int length = snapshot.limit();
+        if (length <= 0) return false;
+        if (state.contentScratch == null || state.contentScratch.length < length) {
+            state.contentScratch = new byte[Math.max(length, 4096)];
+        }
+        final byte[] scratch = state.contentScratch;
+        snapshot.position(0);
+        snapshot.get(scratch, 0, length);
+        /* Volatile fields written per frame (currentTimeMillis / day). */
+        final int volatileStart;
+        switch (kind) {
+            case NativeScriptManager.MTR_RESOURCE_PIDS: volatileStart = 32; break;
+            case NativeScriptManager.MTR_RESOURCE_PSD: volatileStart = 40; break;
+            case NativeScriptManager.MTR_RESOURCE_EYECANDY: volatileStart = 24; break;
+            case NativeScriptManager.MTR_RESOURCE_LIFT: volatileStart = 8; break;
+            default: volatileStart = -1;
+        }
+        if (volatileStart < 0 || volatileStart + 16 > length) return false;
+        Arrays.fill(scratch, volatileStart, volatileStart + 16, (byte) 0);
+        final byte[] last = state.lastContent;
+        return last != null && last.length == length && Arrays.equals(last, 0, length, scratch, 0, length);
+    }
+
+    private static void commitContent(State state) {
+        if (NativeScriptManager.scriptMayBeTimeDependent(state.script)) { state.lastContent = null; return; }
+        final int length = state.snapshot.limit();
+        if (length <= 0 || state.contentScratch == null || state.contentScratch.length < length) return;
+        state.lastContent = Arrays.copyOf(state.contentScratch, length);
     }
 
     public static void pids(String script,PIDSWrapper wrapper, Level world,StoredMatrixTransformations transform,Direction facing,int light) {

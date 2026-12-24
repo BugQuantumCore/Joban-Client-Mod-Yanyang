@@ -1,6 +1,8 @@
 #pragma once
 #include "mtr_native.h"
 #include "detail/json.hpp"
+#include <cstdint>
+#include <cstring>
 #include <functional>
 #include <initializer_list>
 #include <memory>
@@ -10,6 +12,113 @@
 namespace mtr {
 using Json = nlohmann::json;
 
+namespace detail {
+
+inline void fast_push_u8(std::string& out, uint8_t value) { out.push_back(static_cast<char>(value)); }
+inline void fast_push_i32(std::string& out, int32_t value) {
+    for (int i = 3; i >= 0; --i) out.push_back(static_cast<char>((static_cast<uint32_t>(value) >> (i * 8)) & 0xFF));
+}
+inline void fast_push_i64(std::string& out, int64_t value) {
+    const uint64_t v = static_cast<uint64_t>(value);
+    for (int i = 7; i >= 0; --i) out.push_back(static_cast<char>((v >> (i * 8)) & 0xFF));
+}
+inline void fast_push_string(std::string& out, const std::string& text) {
+    fast_push_i32(out, static_cast<int32_t>(text.size()));
+    out.append(text);
+}
+inline bool fast_read_handle(const Json& value, int64_t& out) {
+    try {
+        if (value.is_string()) { out = std::stoll(value.get<std::string>()); return true; }
+        if (value.is_number_integer() || value.is_number_unsigned()) { out = value.get<int64_t>(); return true; }
+    } catch (...) {}
+    return false;
+}
+inline bool fast_encode_value(std::string& out, const Json& value, int depth) {
+    if (depth > 8) return false;
+    if (value.is_null()) { fast_push_u8(out, 0); return true; }
+    if (value.is_boolean()) { fast_push_u8(out, value.get<bool>() ? 2 : 1); return true; }
+    if (value.is_number_integer()) { fast_push_u8(out, 3); fast_push_i64(out, value.get<int64_t>()); return true; }
+    if (value.is_number_float()) {
+        const double d = value.get<double>();
+        uint64_t bits = 0;
+        std::memcpy(&bits, &d, sizeof(bits));
+        fast_push_u8(out, 4);
+        fast_push_i64(out, static_cast<int64_t>(bits));
+        return true;
+    }
+    if (value.is_string()) { fast_push_u8(out, 5); fast_push_string(out, value.get<std::string>()); return true; }
+    if (value.is_array()) {
+        if (value.size() > 65535) return false;
+        fast_push_u8(out, 7);
+        fast_push_i32(out, static_cast<int32_t>(value.size()));
+        for (const auto& item : value) if (!fast_encode_value(out, item, depth + 1)) return false;
+        return true;
+    }
+    if (value.is_object() && value.contains("$handle")) {
+        int64_t handle = 0;
+        if (!fast_read_handle(value.at("$handle"), handle)) return false;
+        fast_push_u8(out, 6);
+        fast_push_i64(out, handle);
+        return true;
+    }
+    return false;
+}
+inline bool fast_encode_request(const Json& command, std::string& out) {
+    out.clear();
+    if (!command.is_object() || !command.contains("op") || !command.at("op").is_string()) return false;
+    const std::string op = command.at("op").get<std::string>();
+    out.push_back(static_cast<char>(0xB1)); // magic
+    out.push_back(static_cast<char>(1));    // version
+    if (op == "root") {
+        if (!command.contains("name") || !command.at("name").is_string()) return false;
+        fast_push_u8(out, 0);
+        fast_push_string(out, command.at("name").get<std::string>());
+        return true;
+    }
+    if (op == "release") {
+        int64_t handle = 0;
+        if (!command.contains("handle") || !fast_read_handle(command.at("handle"), handle)) return false;
+        fast_push_u8(out, 1);
+        fast_push_i64(out, handle);
+        return true;
+    }
+    int opcode;
+    if (op == "new") opcode = 2;
+    else if (op == "call") opcode = 3;
+    else if (op == "get") opcode = 4;
+    else if (op == "set") opcode = 5;
+    else return false;
+    fast_push_u8(out, static_cast<uint8_t>(opcode));
+    if (command.contains("class") && command.at("class").is_string()) {
+        fast_push_u8(out, 0);
+        fast_push_string(out, command.at("class").get<std::string>());
+    } else if (command.contains("target") && command.at("target").is_object()
+               && command.at("target").contains("$handle")) {
+        int64_t handle = 0;
+        if (!fast_read_handle(command.at("target").at("$handle"), handle)) return false;
+        fast_push_u8(out, 1);
+        fast_push_i64(out, handle);
+    } else {
+        return false;
+    }
+    if (opcode != 2) {
+        if (!command.contains("member") || !command.at("member").is_string()) return false;
+        fast_push_string(out, command.at("member").get<std::string>());
+    }
+    if (opcode == 2 || opcode == 3) {
+        if (!command.contains("args") || !command.at("args").is_array()) return false;
+        const Json& args = command.at("args");
+        if (args.size() > 65535) return false;
+        fast_push_i32(out, static_cast<int32_t>(args.size()));
+        for (const auto& arg : args) if (!fast_encode_value(out, arg, 1)) return false;
+    } else if (opcode == 5) {
+        if (!command.contains("value")) return false;
+        if (!fast_encode_value(out, command.at("value"), 1)) return false;
+    }
+    return true;
+}
+} // namespace detail
+
 /** Uses exactly the public Java objects documented for JavaScript scripts. */
 class Api {
 public:
@@ -17,9 +126,24 @@ public:
         void* user;
         decltype(JcmHostServices::invoke_api) invoke;
         Json request(const Json& command) const {
-            std::string bytes = command.dump();
+            /* Thread-local reusable buffers: hot API calls do not allocate
+               their request text / binary frame on every invocation. Binary
+               framing (magic 0xB1) avoids nlohmann dump + Gson parse on the
+               JVM side; uncommon argument shapes fall back to JSON. */
+            thread_local std::string binary_request;
+            thread_local std::string json_request;
+            const char* payload;
+            int32_t payload_length;
+            if (detail::fast_encode_request(command, binary_request)) {
+                payload = binary_request.data();
+                payload_length = static_cast<int32_t>(binary_request.size());
+            } else {
+                json_request = command.dump();
+                payload = json_request.data();
+                payload_length = static_cast<int32_t>(json_request.size());
+            }
             int32_t size = 0;
-            const char* data = invoke(user, bytes.data(), static_cast<int32_t>(bytes.size()), &size);
+            const char* data = invoke(user, payload, payload_length, &size);
             if (!data || size < 0) throw std::runtime_error("Native API unavailable");
             Json reply = Json::parse(data, data + size);
             if (reply.contains("error")) throw std::runtime_error("Native API " + command.value("member", command.value("name", command.value("op", "request"))) + ": " + reply["error"].get<std::string>());

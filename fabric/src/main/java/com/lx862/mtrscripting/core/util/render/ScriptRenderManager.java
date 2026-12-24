@@ -82,8 +82,24 @@ public class ScriptRenderManager {
            replay both hold this monitor only for microseconds. */
         final int count = this.drawCalls.size();
         if (count == 0) return;
-        for (int i = 0; i < count; i++) {
-            this.drawCalls.get(i).run(world, TransformCapturePool.acquire(storedMatrixTransformations), facing, light);
+        /* Batch consecutive quads sharing texture+render layer into one
+           MainRenderer callback request (review-6 B/E). Runs are strictly
+           consecutive so per-texture callback order relative to other draw
+           types and other instances is unchanged. */
+        int i = 0;
+        while (i < count) {
+            final RenderDrawCall<?> call = this.drawCalls.get(i);
+            if (call instanceof QuadDrawCall) {
+                int j = i + 1;
+                while (j < count && ((QuadDrawCall) call).sameBatchTarget(this.drawCalls.get(j))) j++;
+                if (j - i > 1) {
+                    QuadDrawCall.runBatch(this.drawCalls, i, j, world, storedMatrixTransformations, facing, light);
+                    i = j;
+                    continue;
+                }
+            }
+            call.run(world, TransformCapturePool.acquire(storedMatrixTransformations), facing, light);
+            i++;
         }
     }
 

@@ -34,6 +34,13 @@ public final class CompiledScriptLoader {
     private CompiledScriptLoader() {
     }
 
+    /** Compiled `.class` scripts are stateless executors; reuse one defined
+     *  instance per (location, bytes hash) across reloads/instances instead
+     *  of creating a fresh class loader and re-running verification (D). */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Script> CLASS_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int CLASS_CACHE_LIMIT = 128;
+
     public static Script load(byte[] classBytes) {
         return load(null, classBytes);
     }
@@ -42,6 +49,11 @@ public final class CompiledScriptLoader {
         if(classBytes == null || classBytes.length == 0) {
             throw new IllegalArgumentException("Compiled script class bytes are empty");
         }
+        if (CLASS_CACHE.size() >= CLASS_CACHE_LIMIT) CLASS_CACHE.clear();
+        final String cacheKey = (primaryLocation == null ? "" : primaryLocation.toString())
+                + '#' + classBytes.length + '#' + java.util.Arrays.hashCode(classBytes);
+        final Script cached = CLASS_CACHE.get(cacheKey);
+        if (cached != null) return cached;
 
         final ClassLoader parent = CompiledScriptLoader.class.getClassLoader();
         final Definer loader = new Definer(parent, primaryLocation);
@@ -56,7 +68,9 @@ public final class CompiledScriptLoader {
         }
 
         try {
-            return (Script) clazz.getDeclaredConstructor().newInstance();
+            final Script script = (Script) clazz.getDeclaredConstructor().newInstance();
+            CLASS_CACHE.putIfAbsent(cacheKey, script);
+            return script;
         } catch (Throwable t) {
             throw new IllegalArgumentException("Failed to instantiate compiled script class " + clazz.getName(), t);
         }

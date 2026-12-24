@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Represent a script parsed and executed under the Rhino JS engine.
@@ -35,7 +36,13 @@ public class RhinoParsedScript extends ParsedScript {
      *  object wrapper, never mutating it). */
     private final MTRRhinoClassShutter classShutter;
 
-    private static final Map<String, Script> compiledScriptCache = new HashMap<>();
+    /** Content-addressed compiled-script cache (review-6 D): thread-safe
+     *  (parse runs on resource-reload/executor threads) and keyed by BOTH the
+     *  source name and content hash, so a hot-reloaded script with identical
+     *  path but changed content is never served stale bytecode, while
+     *  identical content across scopes/instances shares one compiled Script. */
+    private static final ConcurrentHashMap<String, Script> compiledScriptCache = new ConcurrentHashMap<>();
+    private static final int COMPILED_CACHE_LIMIT = 512;
 
     public RhinoParsedScript(ScriptManager scriptManager, String displayName, String contextName, ParsedScript.Configuration configuration) {
         super(scriptManager, displayName, contextName, configuration);
@@ -105,9 +112,14 @@ public class RhinoParsedScript extends ParsedScript {
     public void parseScriptContent(String str, String source) {
         Context cx = Context.getCurrentContext();
         if(cx == null) throw new IllegalStateException("No rhino context currently available!");
-        Script script = compiledScriptCache.containsKey(source) ? compiledScriptCache.get(source) : cx.compileString(str, source, 1, null);
+        if (compiledScriptCache.size() >= COMPILED_CACHE_LIMIT) compiledScriptCache.clear();
+        final String key = source + '#' + str.length() + '#' + str.hashCode();
+        Script script = compiledScriptCache.get(key);
+        if (script == null) {
+            script = cx.compileString(str, source, 1, null);
+            compiledScriptCache.putIfAbsent(key, script);
+        }
         script.exec(cx, scope);
-        compiledScriptCache.put(source, script);
     }
 
     @Override
