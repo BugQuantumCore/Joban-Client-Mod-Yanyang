@@ -2,6 +2,7 @@ package com.lx862.mtrscripting.core.util.render;
 
 import com.lx862.jcm.mod.render.RenderHelper;
 import com.lx862.mtrscripting.core.annotation.ApiInternal;
+import java.util.ArrayDeque;
 import java.util.List;
 import com.lx862.mtrscripting.core.util.ScriptVector3f;
 import org.mtr.mapping.holder.*;
