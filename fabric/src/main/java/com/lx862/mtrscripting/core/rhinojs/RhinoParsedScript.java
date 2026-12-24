@@ -93,7 +93,7 @@ public class RhinoParsedScript extends ParsedScript {
             failure = t;
         } finally {
             ScriptResourceUtil.finishParseScript();
-            Context.exit();
+            if (Context.getCurrentContext() != null) Context.exit();
         }
         if (failure != null) {
             /* Never return a half-initialized script: callers must see the
@@ -113,7 +113,7 @@ public class RhinoParsedScript extends ParsedScript {
         Context cx = Context.getCurrentContext();
         if(cx == null) throw new IllegalStateException("No rhino context currently available!");
         if (compiledScriptCache.size() >= COMPILED_CACHE_LIMIT) compiledScriptCache.clear();
-        final String key = source + '#' + str.length() + '#' + str.hashCode();
+        final String key = sha256Key(source, str);
         Script script = compiledScriptCache.get(key);
         if (script == null) {
             script = cx.compileString(str, source, 1, null);
@@ -222,7 +222,7 @@ public class RhinoParsedScript extends ParsedScript {
             } finally {
                 try {
                     scriptInstance.endTrackExecuteTime();
-                    Context.exit();
+                    if (Context.getCurrentContext() != null) Context.exit();
                 } finally {
                     if (disposing) scriptInstance.getContextObject().dispose();
                 }
@@ -293,6 +293,27 @@ public class RhinoParsedScript extends ParsedScript {
 
     public static void clearScriptCache() {
         compiledScriptCache.clear();
+        CompiledScriptLoader.clearCache();
+    }
+
+    /** Strong content digest (SHA-256) so a cache key can never collide into
+     *  executing another script's compiled bytecode (review-6 D1). */
+    static String sha256Key(String source, String content) {
+        try {
+            final java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            md.update(source.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            md.update((byte) 0);
+            md.update(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return hex(md.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String hex(byte[] bytes) {
+        final StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(Character.forDigit((b >>> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+        return sb.toString();
     }
 
     private static String cleanRhinoExceptionMessage(String s) {

@@ -185,8 +185,11 @@ public class VehicleWrapper {
             if (lastRawPose.length < at) lastRawPose = new double[Math.max(at, lastRawPose.length * 2)];
             System.arraycopy(rawPoseScratch, 0, lastRawPose, 0, at);
             lastRawPoseLength = at;
-            anyVehicleCarVisible = isAnyCarVisible(this);
         }
+        /* Camera visibility is independent of the vehicle pose: a stationary
+         * train entering the frustum must update isRendered() every refresh
+         * (review-6 R1). O(cars), no allocation. */
+        anyVehicleCarVisible = isAnyCarVisible(this);
         final double doorValue = getDoorValue();
         if (poseChanged || doorValue != lastDoorValue) {
             for (int i = 0; i < doorLeftOpen.length; i++) {
@@ -203,7 +206,7 @@ public class VehicleWrapper {
     }
 
     public List<Stop> getStops() {
-        return stopsData.allStops;
+        return stopsData.stopsView;
     }
 
     public List<Stop> getThisRouteStops() {
@@ -304,6 +307,9 @@ public class VehicleWrapper {
         public final ObjectArrayList<Stop> allStopsNextRoute;
         public final Int2ObjectOpenHashMap<List<Stop>> stopIdxToRouteStops;
         public final LongArrayList routeToRun;
+        /** Read-only view for script callers; the backing list stays internal
+         *  so a script cannot mutate a shared/cached graph (review-6 R2). */
+        public final List<Stop> stopsView;
         /* Non-final: the client cache swaps the siding object in when MTR
            replaces it in sidingIdMap, without rebuilding the whole graph. */
         public Siding siding;
@@ -315,6 +321,7 @@ public class VehicleWrapper {
             this.allStopsNextRoute = new ObjectArrayList<>();
             this.routeToRun = new LongArrayList();
             this.stopIdxToRouteStops = new Int2ObjectOpenHashMap<>();
+            this.stopsView = java.util.Collections.unmodifiableList(this.allStops);
             this.siding = siding;
         }
 
@@ -326,7 +333,8 @@ public class VehicleWrapper {
          * rebuild is bounded to once per second per vehicle, and to
          * immediately when the route signature or dataset revision changes.
          */
-        private static final Map<Long, Limited> LIMITED_CACHE = new HashMap<>();
+        private static final Map<Long, Limited> LIMITED_CACHE =
+                new java.util.concurrent.ConcurrentHashMap<>();
         private static final long LIMITED_TTL_NANOS = 1_000_000_000L;
         private static final int LIMITED_MAX = 256;
 
@@ -338,21 +346,27 @@ public class VehicleWrapper {
         }
 
         private static final class Limited {
-            VehicleScriptContext.DataFetchMode mode;
-            long signature;
-            long revision;
-            long builtAtNanos;
-            StopsData data;
+            final VehicleScriptContext.DataFetchMode mode;
+            final long signature;
+            final long revision;
+            final long builtAtNanos;
+            final StopsData data;
+
+            Limited(VehicleScriptContext.DataFetchMode mode, long signature, long revision,
+                    long builtAtNanos, StopsData data) {
+                this.mode = mode;
+                this.signature = signature;
+                this.revision = revision;
+                this.builtAtNanos = builtAtNanos;
+                this.data = data;
+            }
         }
 
         public static StopsData constructData(VehicleScriptContext.DataFetchMode dataFetchMode, VehicleExtension vehicle) {
             if(dataFetchMode != VehicleScriptContext.DataFetchMode.SKIP) {
                 VehicleDataCache.requestVehicleStopsData(vehicle.getId(), vehicle.vehicleExtraData.getSidingId());
-            }
-
-            StopsData fullStopsData = VehicleDataCache.buildVehicleStopsData(vehicle);
-            if(dataFetchMode != VehicleScriptContext.DataFetchMode.SKIP && fullStopsData != null) {
-                return fullStopsData;
+                final StopsData fullStopsData = VehicleDataCache.buildVehicleStopsData(vehicle);
+                if(fullStopsData != null) return fullStopsData;
             }
 
             final long vehicleId = vehicle.getId();
@@ -375,13 +389,7 @@ public class VehicleWrapper {
             StopsData limitedStopsData = new StopsData(siding, false);
             buildLimitedStopsData(limitedStopsData, vehicle);
 
-            final Limited entry = cached != null ? cached : new Limited();
-            entry.mode = dataFetchMode;
-            entry.signature = signature;
-            entry.revision = revision;
-            entry.builtAtNanos = now;
-            entry.data = limitedStopsData;
-            LIMITED_CACHE.put(key, entry);
+            LIMITED_CACHE.put(key, new Limited(dataFetchMode, signature, revision, now, limitedStopsData));
             return limitedStopsData;
         }
 

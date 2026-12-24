@@ -67,6 +67,14 @@ public abstract class AbstractScriptContext {
         keylessDebugInfoCounter = 1;
     }
 
+    /** Lightweight per-frame state reset used when an unchanged deterministic
+     *  script skips execution: resets frame counters WITHOUT touching the
+     *  captured render/sound queues the replay still needs (review-6 C4). */
+    @ApiInternal
+    public void resetForSkippedFrame() {
+        keylessDebugInfoCounter = 1;
+    }
+
     /**
      * Dispose all objects that may leak when a reference is no longer held.
      */

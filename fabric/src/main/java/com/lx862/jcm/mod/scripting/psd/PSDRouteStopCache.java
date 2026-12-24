@@ -31,15 +31,22 @@ public final class PSDRouteStopCache {
     private static final long TTL_NANOS = 1_000_000_000L;
     private static final int MAX_ENTRIES = 256;
 
-    private static final Map<Long, Entry> CACHE = new HashMap<>();
+    /* ConcurrentHashMap: JS executors + native render thread both read/write. */
+    private static final Map<Long, Entry> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private PSDRouteStopCache() {
     }
 
     private static final class Entry {
-        long signature;
-        long builtAtNanos;
-        List<PSDStopWrapper> stops;
+        final long signature;
+        final long builtAtNanos;
+        final List<PSDStopWrapper> stops;
+
+        Entry(long signature, long builtAtNanos, List<PSDStopWrapper> stops) {
+            this.signature = signature;
+            this.builtAtNanos = builtAtNanos;
+            this.stops = stops;
+        }
     }
 
     public static void reset() {
@@ -56,7 +63,9 @@ public final class PSDRouteStopCache {
 
         final Entry entry = CACHE.get(route.getId());
         if (entry != null && entry.signature == signature && now - entry.builtAtNanos < TTL_NANOS) {
-            return entry.stops;
+            /* Shallow copy: scripts may sort/mutate the returned list without
+               poisoning the shared memo (review-6 R2). */
+            return new ArrayList<>(entry.stops);
         }
 
         final String terminusDestination = platforms.isEmpty() ? "" : platforms.get(platforms.size() - 1).getDestination();
@@ -65,24 +74,32 @@ public final class PSDRouteStopCache {
             stops.add(new PSDWrapper.PSDStopWrapper(route, routePlatform, terminusDestination));
         }
 
-        final Entry newEntry = new Entry();
-        newEntry.signature = signature;
-        newEntry.builtAtNanos = now;
-        newEntry.stops = stops;
+        final List<PSDStopWrapper> cachedStops = java.util.Collections.unmodifiableList(new ArrayList<>(stops));
+        final Entry newEntry = new Entry(signature, now, cachedStops);
         if (CACHE.size() >= MAX_ENTRIES) {
             // Cheap pressure valve: drop the lot rather than the LRU bookkeeping —
             // the next frame rebuilds at most MAX_ENTRIES lists.
             CACHE.clear();
         }
         CACHE.put(route.getId(), newEntry);
-        return stops;
+        return new ArrayList<>(cachedStops);
     }
 
     private static long signatureOf(ObjectArrayList<SimplifiedRoutePlatform> platforms) {
         if (platforms.isEmpty()) return 0;
-        long hash = platforms.size();
-        hash = hash * 1000003 + platforms.get(0).getStationName().hashCode();
-        hash = hash * 1000003 + platforms.get(platforms.size() - 1).getStationName().hashCode();
+        /* Full-content 64-bit FNV over every platform (station + platform id,
+           station name + destination) so intermediate stop edits invalidate
+           the memo (review-6 R2: first/last/count was too weak). */
+        long hash = 0xcbf29ce484222325L ^ platforms.size();
+        for (int i = 0; i < platforms.size(); i++) {
+            final SimplifiedRoutePlatform platform = platforms.get(i);
+            hash = (hash ^ platform.getStationId()) * 0x100000001b3L;
+            hash = (hash ^ platform.getPlatformId()) * 0x100000001b3L;
+            final String stationName = platform.getStationName();
+            final String destination = platform.getDestination();
+            hash = (hash ^ (stationName == null ? 0 : stationName.hashCode())) * 0x100000001b3L;
+            hash = (hash ^ (destination == null ? 0 : destination.hashCode())) * 0x100000001b3L;
+        }
         return hash;
     }
 }

@@ -91,11 +91,13 @@ public final class NativeHost {
     }
 
     /**
-     * Content key for a quad's final displayed geometry: texture identity,
-     * render stage, model-space vertices and UVs. Two call points (even from
-     * different scripts) with identical displayed quad content share one
-     * uploaded model; the same script producing different vertices/UV/stage
-     * hashes differently and is never merged.
+     * Content key for a quad's final displayed geometry: texture identifier,
+     * render stage, model-space vertices and UVs. Quads with identical key
+     * (same-instance rebuild, or another instance reusing the same pooled
+     * canvas whose identifier is preserved) share one uploaded model. The
+     * identifier is load-bearing — RawMesh material bindings embed it — so
+     * canvases with different identifiers must not share a model even when
+     * their pixels currently match (review-6 E2 clarification).
      */
     private static final class QuadKey {
         final ResourceLocation texture;
@@ -207,9 +209,9 @@ public final class NativeHost {
     private static final class GlyphMask {
         final int size;
         final byte[] text;
-        final ByteBuffer alpha;
+        final byte[] alpha;
         GlyphMask next;
-        GlyphMask(int size, byte[] text, ByteBuffer alpha) {
+        GlyphMask(int size, byte[] text, byte[] alpha) {
             this.size = size; this.text = text; this.alpha = alpha;
         }
         long bytes() { return (long) size * size; }
@@ -305,8 +307,12 @@ public final class NativeHost {
                 }
                 graphics.dispose();
                 final int[] pixelsInt = ((java.awt.image.DataBufferInt) image.getRaster().getDataBuffer()).getData();
-                final java.nio.ByteBuffer alpha = java.nio.ByteBuffer.allocateDirect(size * size);
-                for (int i = 0; i < pixelsInt.length; i++) alpha.put(i, (byte) (pixelsInt[i] >>> 24));
+                /* Heap byte[] (still LRU-budgeted) instead of direct ByteBuffer:
+                   evicted masks release immediately with GC instead of waiting
+                   on direct-buffer Cleaners, keeping the byte budget accurate
+                   (review-6 E3). */
+                final byte[] alpha = new byte[size * size];
+                for (int i = 0; i < pixelsInt.length; i++) alpha[i] = (byte) (pixelsInt[i] >>> 24);
                 mask = new GlyphMask(size, java.util.Arrays.copyOf(utf8, utf8Length), alpha);
                 mask.next = head;
                 glyphBuckets.put(bucketKey, mask);
@@ -322,13 +328,13 @@ public final class NativeHost {
             }
         }
         final int maskSize = mask.size;
-        final java.nio.ByteBuffer alpha = mask.alpha;
+        final byte[] alpha = mask.alpha;
         pixels.order(java.nio.ByteOrder.nativeOrder());
         for (int gy = 0; gy < maskSize; gy++) {
             if (y + gy < 0 || y + gy >= height) continue;
             for (int gx = 0; gx < maskSize; gx++) {
                 if (x + gx < 0 || x + gx >= width) continue;
-                final int coverage = alpha.get(gy * maskSize + gx) & 0xFF;
+                final int coverage = alpha[gy * maskSize + gx] & 0xFF;
                 if (coverage == 0) continue;
                 final int offset = ((y + gy) * width + x + gx) * 4;
                 final int dst = pixels.getInt(offset);

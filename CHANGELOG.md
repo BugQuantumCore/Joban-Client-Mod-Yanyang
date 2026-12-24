@@ -1,5 +1,15 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.15-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.15）
+
+- **【修复 / review-6 A 调用通道】**：`CallSiteCache`/`RESOLVED_CALLS` 键加入数值适配分区（整型是否落入 int 范围），避免 `long` 参数被缓存为 `int` 重载后截断；`RESOLVED_CALLS` 增加 4096 条上限；错误回复前清空 `JsonOutput` 防止半截 JSON；`BinaryReader.need` 改溢出安全边界判断。
+- **【修复 / review-6 B 合批分配】**：`QuadDrawCall.runBatch` 不再每批分配 6 个数组，改为线程本地 `BatchData` 池，数组容量按需增长、回调结束时回收（稳态零分配）；批内变换快照、几何、UV、颜色、光照、法线语义不变。
+- **【修复 / review-6 C 增量重绘】**：内容跳过改为**显式声明**（源码包含 `JCM_DETERMINISTIC_RENDER` 标记且不含扩展后的时间/随机/累计状态 token）才启用，默认所有模块（含预编译 `.so`、混合模块）均为动态、不跳过，杜绝冻结动画/时钟；`eyecandy` 本帧存在 `onBlockUse` 事件时强制渲染并消费，不再吞点击；跳过帧执行轻量 `resetForSkippedFrame()` 重置帧计数（不清除已捕获的绘制队列）。
+- **【修复 / review-6 D Rhino 缓存】**：编译脚本缓存与 `.class` 编译类缓存均改为 SHA-256 内容摘要键（源码/类字节全内容寻址，避免 32 位哈希碰撞执行错脚本）；`clearScriptCache()` 同时清理 `CompiledScriptLoader` 缓存；`Context.exit()` 前检查当前上下文存在。
+- **【修复 / review-6 E1/E2/E3】**：`GraphicsTexture.acquireNative` 复用池化画布时清零 CPU 图像并立即全量上传清零 GL 纹理，增量 diff 不再残留上一实例像素；`QuadKey` 注释与真实键语义对齐（同一纹理 identifier 的模型复用，池化画布保留 identifier）；字形/字体掩码改回有预算上限的堆 `byte[]` 掩码，避免 direct-buffer Cleaner 延迟导致原生内存超预算。
+- **【修复 / review-6 R1/R2/R3】**：`VehicleWrapper.refreshPoseOrThrow` 每帧重算相机可见性，修复静止列车 `isRendered()` 陈旧导致隐形；`PSDStationWrapper.cache`、`PSDRouteStopCache.CACHE`（port/main）、`StopsData.LIMITED_CACHE`（port）改为 `ConcurrentHashMap`/不可变条目；`PSDRouteStopCache` 签名改为全站台站 ID/月台 ID/站名/终点 64 位哈希并返回防御性列表副本；`getStops()` 返回只读视图防止脚本污染共享缓存；SKIP 模式不再构建 full stops graph。
+- **【验证】**：本地 main native 测试 21/21 通过（含 poller 嵌套回调与渲染语义回归）；C++ 头文件语法检查通过；自动构建验证后发布。
+
 ## 2.3.1-1.0.14-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.14）
 
 - **【优化 A / 调用通道加速】**：`NativeApiSession` 新增二进制请求协议（0xB1 魔数）与零分配线程本地分派缓存（`CallSiteCache` + `ResolvedCall`）：按目标类、成员名、静态性与实参运行时类型直接命中 `Method/Constructor`，跳过每次调用的 Gson JSON 解析、重载线性扫描与 JSON 数组解码；`api.hpp` 的 `Channel::request` 复用线程临时字符串并将常见 root/new/call/get/set/release 命令编码为紧凑二进制（对象 `$handle`、数字、字符串、数组），复杂参数自动回退 JSON。回复仍为兼容的 `{"value":...}` JSON。

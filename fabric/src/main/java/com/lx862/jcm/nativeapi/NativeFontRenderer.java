@@ -68,12 +68,12 @@ final class NativeFontRenderer {
     private static final class Mask {
         final int x, y, width, height;
         /** Direct-memory alpha coverage, one byte per pixel (width*height). */
-        final ByteBuffer alpha;
+        final byte[] alpha;
         final byte[] font;
         final byte[] text;
         final double size, sx, sy, textSx, phaseX, phaseY;
         Mask next;
-        Mask(int x, int y, int width, int height, ByteBuffer alpha,
+        Mask(int x, int y, int width, int height, byte[] alpha,
              byte[] font, byte[] text, double size, double sx, double sy,
              double textSx, double phaseX, double phaseY) {
             this.x = x; this.y = y; this.width = width; this.height = height;
@@ -288,8 +288,8 @@ final class NativeFontRenderer {
                 g.dispose();
             }
             final int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-            final ByteBuffer alpha = ByteBuffer.allocateDirect(pixels.length);
-            for (int i = 0; i < pixels.length; i++) alpha.put(i, (byte) (pixels[i] >>> 24));
+            final byte[] alpha = new byte[pixels.length];
+            for (int i = 0; i < pixels.length; i++) alpha[i] = (byte) (pixels[i] >>> 24);
             mask = new Mask(bounds.x, bounds.y, bounds.width, bounds.height, alpha,
                     Arrays.copyOf(resource, resourceLength), Arrays.copyOf(utf8, utf8Length),
                     size, sx, sy, textSx, phaseX, phaseY);
@@ -313,12 +313,12 @@ final class NativeFontRenderer {
         final int y1 = Math.min(Math.min(height, clipY1), originY + mask.height);
         if (x1 <= x0 || y1 <= y0) return boundsOut;
         target.order(ByteOrder.nativeOrder());
-        final ByteBuffer alpha = mask.alpha;
+        final byte[] alpha = mask.alpha;
         final int alphaStride = mask.width;
         for (int py = y0; py < y1; py++) {
             final int rowBase = (py - originY) * alphaStride - originX;
             for (int px = x0; px < x1; px++) {
-                final int coverage = alpha.get(rowBase + px) & 0xFF;
+                final int coverage = alpha[rowBase + px] & 0xFF;
                 final int alphaValue = (coverage * (color >>> 24) + 127) / 255;
                 if (alphaValue == 0) continue;
                 final int offset = (py * width + px) * 4;

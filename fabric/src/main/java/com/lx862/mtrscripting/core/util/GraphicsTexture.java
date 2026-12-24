@@ -97,6 +97,11 @@ public class GraphicsTexture implements Closeable {
                 reused.closed = false;
                 reused.closedUploadWarned.set(false);
                 reused.clearNativeImage();
+                /* The CPU image was zeroed, but the GL texture still holds the
+                 * previous instance's pixels; upload the cleared image so
+                 * incremental diffing (which trusts GL == CPU) cannot leave
+                 * ghost texels when the canvas is recycled (review-6 E1). */
+                reused.queueRectUpload(0, 0, reused.width, reused.height);
                 return reused;
             }
         }

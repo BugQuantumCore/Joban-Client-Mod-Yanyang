@@ -51,7 +51,7 @@ public final class CompiledScriptLoader {
         }
         if (CLASS_CACHE.size() >= CLASS_CACHE_LIMIT) CLASS_CACHE.clear();
         final String cacheKey = (primaryLocation == null ? "" : primaryLocation.toString())
-                + '#' + classBytes.length + '#' + java.util.Arrays.hashCode(classBytes);
+                + '#' + sha256Hex(classBytes);
         final Script cached = CLASS_CACHE.get(cacheKey);
         if (cached != null) return cached;
 
@@ -99,6 +99,24 @@ public final class CompiledScriptLoader {
             if(bytes == null || bytes.length == 0) throw new ClassNotFoundException(name);
             return defineClass(name, bytes, 0, bytes.length);
         }
+    }
+
+    /** Strong content digest of the compiled class bytes (review-6 D2). */
+    private static String sha256Hex(byte[] bytes) {
+        try {
+            final java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            final byte[] digest = md.digest(bytes);
+            final StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) sb.append(Character.forDigit((b >>> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Drop cached compiled classes on resource reload (review-6 D3). */
+    public static void clearCache() {
+        CLASS_CACHE.clear();
     }
 
     private static byte[] readResourceBytes(ResourceLocation id) {

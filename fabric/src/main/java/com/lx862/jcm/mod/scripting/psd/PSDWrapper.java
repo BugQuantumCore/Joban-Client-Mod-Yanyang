@@ -280,8 +280,11 @@ public class PSDWrapper {
      */
     public static class PSDStationWrapper {
         private static final long CACHE_TTL_MILLIS = 1000;
-        private static final Map<Long, PSDStationWrapper> cache = new HashMap<>();
-        private static long cacheStamp = Long.MIN_VALUE;
+        /* ConcurrentHashMap + volatile stamp: JS executors and the native
+           render thread both call of() (review-6 R2). */
+        private static final Map<Long, PSDStationWrapper> cache =
+                new java.util.concurrent.ConcurrentHashMap<>();
+        private static volatile long cacheStamp = Long.MIN_VALUE;
 
         private final Station station;
         private final List<PSDInterchangeWrapper> interchanges = new ArrayList<>();
@@ -293,14 +296,22 @@ public class PSDWrapper {
         @ApiInternal
         public static PSDStationWrapper of(Station station) {
             final long now = System.currentTimeMillis();
-            if(cacheStamp == Long.MIN_VALUE || now - cacheStamp > CACHE_TTL_MILLIS) {
-                cache.clear();
-                cacheStamp = now;
+            final long stamp = cacheStamp;
+            if(stamp == Long.MIN_VALUE || now - stamp > CACHE_TTL_MILLIS) {
+                synchronized (cache) {
+                    final long innerStamp = cacheStamp;
+                    if(innerStamp == Long.MIN_VALUE || now - innerStamp > CACHE_TTL_MILLIS) {
+                        cache.clear();
+                        cacheStamp = now;
+                    }
+                }
             }
-            PSDStationWrapper wrapper = cache.get(station.getId());
+            final long stationId = station.getId();
+            PSDStationWrapper wrapper = cache.get(stationId);
             if(wrapper == null) {
-                wrapper = new PSDStationWrapper(station);
-                cache.put(station.getId(), wrapper);
+                final PSDStationWrapper created = new PSDStationWrapper(station);
+                final PSDStationWrapper raced = cache.putIfAbsent(stationId, created);
+                wrapper = raced != null ? raced : created;
             }
             // Scripts may sort/clear the returned lists, including nested
             // exit destinations. Never expose the cache's mutable graph.

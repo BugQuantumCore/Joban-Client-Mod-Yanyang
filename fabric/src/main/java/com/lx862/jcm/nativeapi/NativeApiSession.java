@@ -233,6 +233,7 @@ public final class NativeApiSession {
             out.endObjectValue();
         } catch (Throwable e) {
             Throwable cause = e instanceof InvocationTargetException ? ((InvocationTargetException)e).getTargetException() : e;
+            out.reset();
             out.beginError(cause.toString());
         } finally {
             if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous);
@@ -395,6 +396,10 @@ public final class NativeApiSession {
         private final ResolvedCall[] calls = new ResolvedCall[SIZE];
         private final Class<?>[][] argTypes = new Class<?>[SIZE][];
         private final int[] argCounts = new int[SIZE];
+        /* Numeric fit tier per argument (see numericFit): integral values
+         * that fit an int and those that do not select DIFFERENT overloads
+         * (int vs long), so the resolved call must be partitioned by it. */
+        private final int[][] argFits = new int[SIZE][];
 
         ResolvedCall lookup(Class<?> type, String member, Object[] args, boolean classTarget, boolean constructor) {
             final int hash = ((type.hashCode() * 31 + member.hashCode()) * 31
@@ -406,9 +411,11 @@ public final class NativeApiSession {
                     || types[slot] != type || !members[slot].equals(member)) return null;
             final Class<?>[] cached = argTypes[slot];
             if (cached == null) return null;
+            final int[] fits = argFits[slot];
             for (int i = 0; i < args.length; i++) {
                 final Object arg = args[i];
                 if (cached[i] != (arg == null ? null : arg.getClass())) return null;
+                if (fits != null && fits[i] != numericFit(arg)) return null;
             }
             return call;
         }
@@ -426,11 +433,29 @@ public final class NativeApiSession {
                 cached = new Class<?>[Math.max(4, args.length)];
                 argTypes[slot] = cached;
             }
+            int[] fits = argFits[slot];
+            if (fits == null || fits.length < args.length) {
+                fits = new int[Math.max(4, args.length)];
+                argFits[slot] = fits;
+            }
             for (int i = 0; i < args.length; i++) {
                 final Object arg = args[i];
                 cached[i] = arg == null ? null : arg.getClass();
+                fits[i] = numericFit(arg);
             }
         }
+    }
+
+    /** Numeric overload-selection tier: integral values inside vs outside the
+     *  int range must never share a cached resolution. */
+    private static int numericFit(Object arg) {
+        if (arg instanceof Byte || arg instanceof Short || arg instanceof Integer) return 1;
+        if (arg instanceof Long) {
+            final long v = (Long) arg;
+            return v >= Integer.MIN_VALUE && v <= Integer.MAX_VALUE ? 1 : 2;
+        }
+        if (arg instanceof Number) return 3;
+        return 0;
     }
 
     private static ResolvedCall resolveCall(Class<?> type, String member, Object[] args,
@@ -441,7 +466,10 @@ public final class NativeApiSession {
         final StringBuilder key = new StringBuilder(64);
         key.append(constructor ? 'N' : 'M').append(classTarget ? 'S' : 'I').append('#')
                 .append(type.getName()).append('#').append(member).append('#');
-        for (Object arg : args) key.append(arg == null ? "null" : arg.getClass().getName()).append(',');
+        for (Object arg : args) {
+            key.append(arg == null ? "null" : arg.getClass().getName())
+               .append('#').append(numericFit(arg)).append(',');
+        }
         call = RESOLVED_CALLS.get(key.toString());
         if (call == null) {
             final List<? extends Executable> choices;
@@ -452,6 +480,8 @@ public final class NativeApiSession {
                 choices = methods == null ? Collections.emptyList() : methods;
             }
             call = selectBinary(choices, args, classTarget, constructor);
+            /* Bounded memo: clear on pressure instead of growing forever. */
+            if (RESOLVED_CALLS.size() >= 4096) RESOLVED_CALLS.clear();
             RESOLVED_CALLS.put(key.toString(), call);
         }
         cache.store(type, member, args, call);
@@ -591,7 +621,9 @@ public final class NativeApiSession {
         }
 
         private void need(int count) {
-            if (count < 0 || pos + count > end) throw new IllegalArgumentException("Truncated native API binary request");
+            if (count < 0 || pos < 0 || end < pos || end > data.length || count > end - pos) {
+                throw new IllegalArgumentException("Truncated native API binary request");
+            }
         }
 
         int readUnsignedByte() { need(1); return data[pos++] & 0xFF; }

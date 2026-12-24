@@ -72,6 +72,7 @@ public class ScriptSoundManager { public void reset() {} }''',
 public class MTRScriptContext {
     public MTRScriptContext(String name) {}
     public void resetForNextRun() {}
+    public void resetForSkippedFrame() {}
 }''',
     'com/lx862/jcm/mod/data/pids/preset/PIDSPresetBase.java': '''package com.lx862.jcm.mod.data.pids.preset;
 public class PIDSPresetBase { public static final float BASE_SCALE=1/96F; }''',
