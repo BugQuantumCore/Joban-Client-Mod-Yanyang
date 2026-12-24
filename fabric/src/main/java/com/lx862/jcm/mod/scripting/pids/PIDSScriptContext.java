@@ -72,4 +72,10 @@ public class PIDSScriptContext extends MTRScriptContext {
         this.soundManager.reset();
         currentZOrder = 0;
     }
+
+    @Override
+    public void resetForSkippedFrame() {
+        super.resetForSkippedFrame();
+        currentZOrder = 0;
+    }
 }

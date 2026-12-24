@@ -45,6 +45,12 @@ public final class NativeContentDriver {
 
     private static State run(String key,String script,int kind,Object wrapper,
                              Function<ByteBuffer,ByteBuffer> snapshot, Supplier<AbstractScriptContext> context) {
+        return run(key, script, kind, wrapper, snapshot, context, false);
+    }
+
+    private static State run(String key,String script,int kind,Object wrapper,
+                             Function<ByteBuffer,ByteBuffer> snapshot, Supplier<AbstractScriptContext> context,
+                             boolean forceRender) {
         State state=STATES.computeIfAbsent(key,k->new State(k,script));
         state.touched=System.nanoTime(); state.wrapper=wrapper;
         if(System.currentTimeMillis()<state.errorUntil) return state;
@@ -58,7 +64,8 @@ public final class NativeContentDriver {
                     state.snapshot=NativeChannel.growSnapshotBuffer(state.snapshot);
                 }
             }
-            if (contentMatches(state, kind)) {
+            if (!forceRender && contentMatches(state, kind)) {
+                state.contexts.values().forEach(AbstractScriptContext::resetForSkippedFrame);
                 state.touched=System.nanoTime();
                 return state;
             }
@@ -230,7 +237,8 @@ public final class NativeContentDriver {
            reassigned by the loop above, so snapshot it once. */
         final boolean blockUsed=used;
         State state=run(key,script,NativeScriptManager.MTR_RESOURCE_EYECANDY,wrapper,
-                b->NativeContentSnapshot.eyecandy(b,wrapper,blockUsed),()->new EyeCandyScriptContext(block));
+                b->NativeContentSnapshot.eyecandy(b,wrapper,blockUsed),()->new EyeCandyScriptContext(block),
+                blockUsed);
         for(AbstractScriptContext context:state.contexts.values()) {
             EyeCandyScriptContext ctx=(EyeCandyScriptContext)context;
             /* No transform.copy(): see the PIDS path above. */

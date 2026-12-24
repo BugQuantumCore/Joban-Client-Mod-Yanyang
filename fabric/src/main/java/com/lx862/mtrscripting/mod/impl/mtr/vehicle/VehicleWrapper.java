@@ -124,7 +124,7 @@ public class VehicleWrapper {
     }
 
     public List<Stop> getStops() {
-        return stopsData.allStops;
+        return stopsData.stopsView;
     }
 
     public List<Stop> getThisRouteStops() {
@@ -225,6 +225,7 @@ public class VehicleWrapper {
         public final ObjectArrayList<Stop> allStopsNextRoute;
         public final Int2ObjectOpenHashMap<List<Stop>> stopIdxToRouteStops;
         public final LongArrayList routeToRun;
+        public final List<Stop> stopsView;
         /* Non-final: the client cache swaps the siding object in when MTR
            replaces it in sidingIdMap, without rebuilding the whole graph. */
         public Siding siding;
@@ -236,6 +237,7 @@ public class VehicleWrapper {
             this.allStopsNextRoute = new ObjectArrayList<>();
             this.routeToRun = new LongArrayList();
             this.stopIdxToRouteStops = new Int2ObjectOpenHashMap<>();
+            this.stopsView = java.util.Collections.unmodifiableList(this.allStops);
             this.siding = siding;
         }
 
@@ -259,21 +261,27 @@ public class VehicleWrapper {
         }
 
         private static final class Limited {
-            VehicleScriptContext.DataFetchMode mode;
-            long signature;
-            long revision;
-            long builtAtNanos;
-            StopsData data;
+            final VehicleScriptContext.DataFetchMode mode;
+            final long signature;
+            final long revision;
+            final long builtAtNanos;
+            final StopsData data;
+
+            Limited(VehicleScriptContext.DataFetchMode mode, long signature, long revision,
+                    long builtAtNanos, StopsData data) {
+                this.mode = mode;
+                this.signature = signature;
+                this.revision = revision;
+                this.builtAtNanos = builtAtNanos;
+                this.data = data;
+            }
         }
 
         public static StopsData constructData(VehicleScriptContext.DataFetchMode dataFetchMode, VehicleExtension vehicle) {
             if(dataFetchMode != VehicleScriptContext.DataFetchMode.SKIP) {
                 VehicleDataCache.requestVehicleStopsData(vehicle.getId(), vehicle.vehicleExtraData.getSidingId());
-            }
-
-            StopsData fullStopsData = VehicleDataCache.buildVehicleStopsData(vehicle);
-            if(dataFetchMode != VehicleScriptContext.DataFetchMode.SKIP && fullStopsData != null) {
-                return fullStopsData;
+                final StopsData fullStopsData = VehicleDataCache.buildVehicleStopsData(vehicle);
+                if(fullStopsData != null) return fullStopsData;
             }
 
             final long vehicleId = vehicle.getId();
@@ -296,13 +304,7 @@ public class VehicleWrapper {
             StopsData limitedStopsData = new StopsData(siding, false);
             buildLimitedStopsData(limitedStopsData, vehicle);
 
-            Limited entry = cached != null ? cached : new Limited();
-            entry.mode = dataFetchMode;
-            entry.signature = signature;
-            entry.revision = revision;
-            entry.builtAtNanos = now;
-            entry.data = limitedStopsData;
-            LIMITED_CACHE.put(key, entry);
+            LIMITED_CACHE.put(key, new Limited(dataFetchMode, signature, revision, now, limitedStopsData));
             return limitedStopsData;
         }
 

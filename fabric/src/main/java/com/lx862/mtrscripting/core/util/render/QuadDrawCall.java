@@ -186,12 +186,13 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
                                 StoredMatrixTransformations base, Direction facing, int light) {
         final int n = end - start;
         final QuadDrawCall first = (QuadDrawCall) calls.get(start);
-        final StoredMatrixTransformations[] snapshots = new StoredMatrixTransformations[n];
-        final float[] geometry = new float[n * 12];
-        final float[] uv = new float[n * 4];
-        final int[] colors = new int[n];
-        final int[] lights = new int[n];
-        final Direction[] normals = new Direction[n];
+        final BatchData data = acquireBatch(n);
+        final StoredMatrixTransformations[] snapshots = data.snapshots;
+        final float[] geometry = data.geometry;
+        final float[] uv = data.uv;
+        final int[] colors = data.colors;
+        final int[] lights = data.lights;
+        final Direction[] directions = data.directions;
         for (int i = 0; i < n; i++) {
             final QuadDrawCall quad = (QuadDrawCall) calls.get(start + i);
             final StoredMatrixTransformations snapshot = TransformCapturePool.acquire(base);
@@ -207,26 +208,75 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
             colors[i] = quad.color;
             final boolean interior = quad.renderType == QueuedRenderLayer.INTERIOR || quad.renderType == QueuedRenderLayer.INTERIOR_TRANSLUCENT;
             lights[i] = quad.lightOverride != -1 ? quad.lightOverride : interior ? IGui.MAX_LIGHT_INTERIOR : light;
-            normals[i] = quad.normalOverride != null ? quad.normalOverride : facing;
+            directions[i] = quad.normalOverride != null ? quad.normalOverride : facing;
         }
         MainRenderer.scheduleRender(first.renderType, (graphicsHolderNew, offset) -> {
-            graphicsHolderNew.createVertexConsumer(first.getRenderType(first.textureId));
-            for (int i = 0; i < n; i++) {
-                final int g = i * 12, u = i * 4;
-                snapshots[i].transform(graphicsHolderNew, offset);
-                graphicsHolderNew.rotateXDegrees(-180);
-                graphicsHolderNew.drawTextureInWorld(
-                        geometry[g], geometry[g + 1], geometry[g + 2],
-                        geometry[g + 3], geometry[g + 4], geometry[g + 5],
-                        geometry[g + 6], geometry[g + 7], geometry[g + 8],
-                        geometry[g + 9], geometry[g + 10], geometry[g + 11],
-                        uv[u], uv[u + 1], uv[u + 2], uv[u + 3],
-                        normals[i], colors[i], lights[i]);
-                graphicsHolderNew.pop();
-            }
-        });
+            try {
+                graphicsHolderNew.createVertexConsumer(first.getRenderType(first.textureId));
+                for (int i = 0; i < n; i++) {
+                    final int g = i * 12, u = i * 4;
+                    snapshots[i].transform(graphicsHolderNew, offset);
+                    graphicsHolderNew.rotateXDegrees(-180);
+                    graphicsHolderNew.drawTextureInWorld(
+                            geometry[g], geometry[g + 1], geometry[g + 2],
+                            geometry[g + 3], geometry[g + 4], geometry[g + 5],
+                            geometry[g + 6], geometry[g + 7], geometry[g + 8],
+                            geometry[g + 9], geometry[g + 10], geometry[g + 11],
+                            uv[u], uv[u + 1], uv[u + 2], uv[u + 3],
+                            directions[i], colors[i], lights[i]);
+                    graphicsHolderNew.pop();
+                }
+            } finally {
+                data.release(n);
+            }        });
     }
 
+
+    /** Reusable per-batch payload: arrays are pooled on the render thread and
+     *  returned at the end of the scheduled callback (steady state zero
+     *  allocation, address the review-6 B1 GC regression). A callback that a
+     *  cancelled render frame drops simply lets its holder be collected. */
+    private static final class BatchData {
+        StoredMatrixTransformations[] snapshots = new StoredMatrixTransformations[0];
+        float[] geometry = new float[0];
+        float[] uv = new float[0];
+        int[] colors = new int[0];
+        int[] lights = new int[0];
+        Direction[] directions = new Direction[0];
+
+        void ensure(int n) {
+            if (snapshots.length < n) snapshots = new StoredMatrixTransformations[grow(snapshots.length, n)];
+            if (geometry.length < n * 12) geometry = new float[grow(geometry.length, n * 12)];
+            if (uv.length < n * 4) uv = new float[grow(uv.length, n * 4)];
+            if (colors.length < n) colors = new int[grow(colors.length, n)];
+            if (lights.length < n) lights = new int[grow(lights.length, n)];
+            if (directions.length < n) directions = new Direction[grow(directions.length, n)];
+        }
+
+        private static int grow(int current, int needed) {
+            return Math.max(needed, Math.max(8, current * 2));
+        }
+
+        void release(int n) {
+            for (int i = 0; i < n; i++) {
+                snapshots[i] = null;
+                directions[i] = null;
+            }
+            final ArrayDeque<BatchData> pool = BATCH_POOL.get();
+            if (pool.size() < 16) pool.offerFirst(this);
+        }
+    }
+
+    private static final ThreadLocal<ArrayDeque<BatchData>> BATCH_POOL =
+            ThreadLocal.withInitial(ArrayDeque::new);
+
+    private static BatchData acquireBatch(int n) {
+        final ArrayDeque<BatchData> pool = BATCH_POOL.get();
+        final BatchData data = pool.pollFirst();
+        final BatchData out = data == null ? new BatchData() : data;
+        out.ensure(n);
+        return out;
+    }
     private void prepareGrouped(World world, StoredMatrixTransformations snapshot, Direction facing, int light) {
         super.run(world, snapshot, facing, light);
     }

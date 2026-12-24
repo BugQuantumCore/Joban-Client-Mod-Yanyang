@@ -139,7 +139,7 @@ public class JCMClientConfig { public static final JCMClientConfig INSTANCE = ne
   public static class Scripting { public final ConfigValue compilerMode = new ConfigValue(true); public final ConfigValue scriptDebugMode = new ConfigValue(false); }
   public static class ConfigValue { private final boolean v; public ConfigValue(boolean v) { this.v = v; } public boolean value() { return v; } } }''',
     'com/lx862/mtrscripting/core/rhinojs/CompiledScriptLoader.java': '''package com.lx862.mtrscripting.core.rhinojs;
-public final class CompiledScriptLoader { public static com.lx862.mtrscripting.lib.org.mozilla.javascript.Script load(org.mtr.mapping.holder.Identifier location, byte[] classBytes) { throw new UnsupportedOperationException("compiled class loading is not exercised by the lifecycle test"); } }''',
+public final class CompiledScriptLoader { public static com.lx862.mtrscripting.lib.org.mozilla.javascript.Script load(org.mtr.mapping.holder.Identifier location, byte[] classBytes) { throw new UnsupportedOperationException("compiled class loading is not exercised by the lifecycle test"); } public static void clearCache() {} }''',
     'com/lx862/mtrscripting/lib/org/mozilla/javascript/lc/type/TypeInfo.java': '''package com.lx862.mtrscripting.lib.org.mozilla.javascript.lc.type;
 public class TypeInfo { public static final Object OBJECT = new Object(); }''',
 }

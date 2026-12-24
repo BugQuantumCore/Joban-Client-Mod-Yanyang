@@ -1,5 +1,10 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.15-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.15）
+
+- **【修复 / review-6 A~D、R2、E 同步】**：与 4.1 线同步修复 A1~A4（数值适配分区缓存/上限/错误缓冲/边界）、B1（批处理数组池）、C1~C4（显式确定性标记、动态默认不跳过、eyecandy 事件强制渲染、跳过帧轻量 reset）、D1~D3（SHA-256 内容寻址脚本/类缓存与清理）、R2（PSD/Stops 缓存线程安全、强签名与防御性副本）；并补齐 main 缺失的 **E native canvas/model pool**：`GraphicsTexture` 新增 native-only 画布、尺寸池（192 MiB 上限）、直写原生像素与清零 GL 复用；`NativeHost.createResources` 使用 `acquireNative` 与按内容/纹理标识的 `ModelJS` 模型池。
+- **【验证】**：`build`（6 MC × fabric/forge）与 natives 编译/测试通过。
+
 ## 2.3.1-1.0.14-mtr4.0.x 系列（与 port/mtr-4.1.0 的 mtr4.1.x 系列同一 Release：v2.3.1-1.0.14）
 
 - **【优化 A~E 同步至 main】**：

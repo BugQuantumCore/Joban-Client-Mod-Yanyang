@@ -587,15 +587,28 @@ public final class NativeScriptManager {
         return null;
     }
 
+    /** Explicit opt-in marker a source must contain before its render may be
+     *  skipped on unchanged snapshots. Default for every script/module is
+     *  DYNAMIC (never skipped): regex heuristics alone cannot prove a C++
+     *  module has no hidden time/random/internal-frame state (review-6 C1/C2). */
+    public static final String DETERMINISTIC_RENDER_MARKER = "JCM_DETERMINISTIC_RENDER";
+
     private static final java.util.regex.Pattern DYNAMIC_SOURCE_TOKENS = java.util.regex.Pattern.compile(
             "game_time_millis|in_game_time|currentTimeMillis|nanoTime|current_time|currentTime|"
-            + "Timing|std::chrono|clock\\(|time\\(|random|rand\\(|srand|\\.arrived\\(|\\.departed\\(|\\.realtime\\(|"
-            + "dayTime|worldDay|System\\.currentTime");
+            + "Timing|std::chrono|steady_clock|system_clock|high_resolution_clock|clock\\(|time\\(|"
+            + "random|mt19937|mt19937_64|default_random_engine|linear_congruential|uniform_int|uniform_real|"
+            + "random_device|rand\\(|srand|arc4random|RANDOM|qrand|rand_r|Math\\.random|new Date|"
+            + "\\.arrived\\(|\\.departed\\(|\\.realtime\\(|dayTime|worldDay|worldTime|"
+            + "worldTimeMillis|getWorldTime|System\\.currentTime|System\\.nanoTime|Ticks|tickCount|frameCount|"
+            + "JCM_SCRIPT_DYNAMIC_RENDER");
 
     private static void noteSourceDynamic(String scriptId, byte[] source) {
         if (source == null) return;
         final String text = new String(source, java.nio.charset.StandardCharsets.UTF_8);
-        final boolean dynamic = DYNAMIC_SOURCE_TOKENS.matcher(text).find();
+        final boolean optedIn = text.contains(DETERMINISTIC_RENDER_MARKER);
+        final boolean dynamic = !optedIn || DYNAMIC_SOURCE_TOKENS.matcher(text).find();
+        /* Merge ORs across every module sharing the script id: one dynamic or
+         * precompiled module keeps the whole id dynamic (never skipped). */
         DYNAMIC_SCRIPTS.merge(scriptId, dynamic, (a, b) -> a || b);
     }
 

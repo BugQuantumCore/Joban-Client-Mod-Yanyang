@@ -54,11 +54,18 @@ public final class NativeHost {
         ModelJS[] models = new ModelJS[0];
         /** Global handle per quad slot, so close() can unpublish them. */
         int[] modelHandles = new int[0];
+        /** Content key per quad slot for the uploaded-model pool. */
+        QuadKey[] modelKeys = new QuadKey[0];
 
         void close() {
-            for (ModelJS model : models) {
+            for (int q = 0; q < models.length; q++) {
+                final ModelJS model = models[q];
                 if (model == null) continue;
                 try {
+                    if (modelKeys != null && q < modelKeys.length && modelKeys[q] != null
+                            && INSTANCE.poolModel(modelKeys[q], model)) {
+                        continue;
+                    }
                     model.close();
                 } catch (Throwable ignored) {
                 }
@@ -76,7 +83,78 @@ public final class NativeHost {
             models = new ModelJS[0];
             textures = new GraphicsTexture[0];
             modelHandles = new int[0];
+            modelKeys = new QuadKey[0];
         }
+    }
+
+    /** Content key for an uploaded quad model: texture identifier, render
+     *  stage, vertices and UVs. Pooled canvases keep their identifier, so a
+     *  recycled texture's rebuilt instance with the same geometry reuses the
+     *  uploaded model. */
+    private static final class QuadKey {
+        final Identifier texture;
+        final int stage;
+        final float[] vertices;
+        final float[] uv;
+        final int hash;
+
+        QuadKey(Identifier texture, int stage, float[] allVertices, int vertexOffset,
+                float[] allUv, int uvOffset) {
+            this.texture = texture;
+            this.stage = stage;
+            this.vertices = java.util.Arrays.copyOfRange(allVertices, vertexOffset, vertexOffset + 12);
+            this.uv = java.util.Arrays.copyOfRange(allUv, uvOffset, uvOffset + 8);
+            int h = texture == null ? 0 : texture.hashCode();
+            h = h * 31 + stage;
+            h = h * 31 + java.util.Arrays.hashCode(vertices);
+            h = h * 31 + java.util.Arrays.hashCode(uv);
+            this.hash = h;
+        }
+
+        @Override public int hashCode() { return hash; }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof QuadKey key) || key.hash != hash || key.stage != stage) return false;
+            return java.util.Objects.equals(texture, key.texture)
+                    && java.util.Arrays.equals(vertices, key.vertices)
+                    && java.util.Arrays.equals(uv, key.uv);
+        }
+    }
+
+    private static final int MODEL_POOL_MAX = 256;
+    private final java.util.Map<QuadKey, java.util.ArrayDeque<ModelJS>> modelPool =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicInteger modelPoolSize =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private ModelJS takePooledModel(QuadKey key) {
+        final java.util.ArrayDeque<ModelJS> queue = modelPool.get(key);
+        if (queue == null) return null;
+        final ModelJS model;
+        synchronized (queue) {
+            model = queue.pollFirst();
+        }
+        if (model != null) modelPoolSize.decrementAndGet();
+        return model;
+    }
+
+    private boolean poolModel(QuadKey key, ModelJS model) {
+        if (key == null || model == null) return false;
+        if (modelPoolSize.incrementAndGet() > MODEL_POOL_MAX) {
+            modelPoolSize.decrementAndGet();
+            return false;
+        }
+        final java.util.ArrayDeque<ModelJS> queue =
+                modelPool.computeIfAbsent(key, k -> new java.util.ArrayDeque<>());
+        synchronized (queue) {
+            if (queue.size() >= 4) {
+                modelPoolSize.decrementAndGet();
+                return false;
+            }
+            queue.offerFirst(model);
+        }
+        return true;
     }
 
     /** instanceKey -> the resources that instance created. */
@@ -251,6 +329,7 @@ public final class NativeHost {
         instance.textures = new GraphicsTexture[texCount];
         instance.models = new ModelJS[quadCount];
         instance.modelHandles = new int[quadCount];
+        instance.modelKeys = new QuadKey[quadCount];
 
         /* 1) textures */
         for (int i = 0; i < texCount; i++) {
@@ -260,14 +339,14 @@ public final class NativeHost {
             try {
                 if (previous != null && i < previous.textures.length
                         && previous.textures[i] != null
-                        && previous.textures[i].bufferedImage.getWidth() == w
-                        && previous.textures[i].bufferedImage.getHeight() == h) {
+                        && previous.textures[i].width == w
+                        && previous.textures[i].height == h) {
                     // Slots are append-only in the bridge. Preserve live pixels
                     // when a different texture or quad is created/released.
                     instance.textures[i] = previous.textures[i];
                     previous.textures[i] = null;
                 } else {
-                    instance.textures[i] = new GraphicsTexture(w, h);
+                    instance.textures[i] = GraphicsTexture.acquireNative(w, h);
                 }
             } catch (Throwable t) {
                 JCMLogger.error("NativeHost: failed to create a {}x{} GraphicsTexture: {}", w, h, t.toString());
@@ -287,16 +366,25 @@ public final class NativeHost {
                         && previous.models[q] != null) {
                     instance.models[q] = previous.models[q];
                     instance.modelHandles[q] = previous.modelHandles[q];
+                    instance.modelKeys[q] = previous.modelKeys != null && q < previous.modelKeys.length
+                            ? previous.modelKeys[q] : null;
                     out[texCount + q] = previous.modelHandles[q];
                     previous.models[q] = null;
                     previous.modelHandles[q] = 0;
+                    if (previous.modelKeys != null && q < previous.modelKeys.length) previous.modelKeys[q] = null;
                     continue;
                 }
-                final ModelJS model = buildQuad(quadVertices, q, quadUv, q,
-                        quadStages == null || q >= quadStages.length ? STAGE_INTERIOR : quadStages[q],
-                        tex.identifier);
+                final int stage = quadStages == null || q >= quadStages.length ? STAGE_INTERIOR : quadStages[q];
+                final QuadKey quadKey = quadVertices != null && quadVertices.length >= (q + 1) * 12
+                        && quadUv != null && quadUv.length >= (q + 1) * 8
+                        ? new QuadKey(tex.identifier, stage, quadVertices, q * 12, quadUv, q * 8) : null;
+                ModelJS model = quadKey == null ? null : takePooledModel(quadKey);
+                if (model == null) {
+                    model = buildQuad(quadVertices, q, quadUv, q, stage, tex.identifier);
+                }
                 if (model != null) {
                     instance.models[q] = model;
+                    instance.modelKeys[q] = quadKey;
                     /* publish under a GLOBAL handle: the bridge rewrites every
                        model record through this value, so the replay can be a
                        plain map get even though the script only knows slots */
@@ -375,8 +463,8 @@ public final class NativeHost {
                 || (long) width * height * 4 > rgba.length) return;
         final GraphicsTexture tex = texture(textureHandle, activeInstanceKey);
         if (tex == null) return;
-        final int imgW = tex.bufferedImage.getWidth();
-        final int imgH = tex.bufferedImage.getHeight();
+        final int imgW = tex.width;
+        final int imgH = tex.height;
         final int sx = Math.max(0, x), sy = Math.max(0, y);
         final int w = (int) Math.min(imgW, (long) x + width) - sx;
         final int h = (int) Math.min(imgH, (long) y + height) - sy;
@@ -503,5 +591,20 @@ public final class NativeHost {
         nativeFont = null;
         fontRenderer.reset();
         for (Instance instance : all) instance.close();
+        for (java.util.ArrayDeque<ModelJS> queue : modelPool.values()) {
+            if (queue == null) continue;
+            synchronized (queue) {
+                ModelJS model;
+                while ((model = queue.pollFirst()) != null) {
+                    try {
+                        model.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        modelPool.clear();
+        modelPoolSize.set(0);
+        GraphicsTexture.resetNativePool();
     }
 }
