@@ -254,7 +254,8 @@ public class GraphicsTexture implements Closeable {
             return;
         }
         copyBuffer(this.bufferedImage, this.dynamicTexture, 0, 0, 0, 0, this.width, this.height, this.width, this.height, this.width, this.height);
-        RenderSystem.recordRenderCall(dynamicTexture::upload);
+        if (RenderSystem.isOnRenderThread()) dynamicTexture.upload();
+        else RenderSystem.recordRenderCall(dynamicTexture::upload);
     }
 
     public void upload(int x, int y, int width, int height) {

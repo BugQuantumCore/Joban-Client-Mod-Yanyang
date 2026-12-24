@@ -1,5 +1,22 @@
 # 更新日志 / Changelog
 
+## 2.3.1-1.0.13-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.13）
+
+- **【修复 / C++ 纹理画布移出 Java 堆并直写原生内存（review-5 A/G）】**：`NativeHost.createResources` 改用 native-only `GraphicsTexture.acquireNative`：不再为每张 C++ 纹理分配 `BufferedImage` 与 Java2D `Graphics2D`，每实例 26 张纹理约 157 MiB 的 Java 堆画布归零。`uploadRawARGB`/`uploadRawBGRA` 将 C++ BGRA 像素直接写入 `DynamicTexture` 的 `NativeImage` 原生内存并只上传脏矩形，去掉了 `arena → BufferedImage int[] → NativeImage` 双拷贝与裁剪时的 `new byte[]`；VulkanMod 软件通道交换路径同样直接写入原生内存。渲染线程上直接调用 GL 上传，避免每帧上传 lambda。
+- **【修复 / 每帧 Java 堆分配（review-5 B/F）】**：
+  - `NativeVehicleDriver.State` 复用 `NTETrainWrapper`，`VehicleWrapper.refresh` 以实际车辆/转向架坐标内容判断：车停站未动时跳过 `PositionAndRotation`/AABB/stream 重建，转向架关节和 `NTETrainWrapper.lastCarPosition/Rotation` 数组原地更新；车门开合状态随门值变化单独刷新。
+  - `NativeScriptManager.render` 保留原返回新列表的公开行为，新增 `renderVehicleInto` / `renderInto` 供车辆与内容驱动复用 `State.frames`，不再每车每帧 new ArrayList。
+  - `NativeContentDriver` 每个实例复用声音位置向量（去掉每帧 `new ScriptVector3f(blockPos)` 与每条声音记录的临时向量）；`ScriptSoundManager` 新增坐标重载 `playSoundAt`。
+  - `NativeContentSnapshot` 使用渲染线程 ThreadLocal 复用写入器，跨帧保留内容 interning 字符串表（按帧戳刷新偏移，无每帧 HashMap/int[] 分配）与 PSD 偏移/临时数组；PIDS 直接遍历 `ArrivalsWrapper` 与目标平台列表，不再构造临时 `ArrayList`；PSD 的 `routeStops`、arrival door offsets、stop/换乘/出口偏移、站台连接偏移全部复用数组，`blockPos` 改用内部只读原始坐标避免每帧 `ScriptVector3f`。
+  - `NativeFontRenderer`/`NativeHost` 的 upcall 参数改用线程本地 scratch 字节数组（`NativeArenaView.readBytes(addr,len,out)`），不再每次 `readBytes` new byte[]。
+- **【修复 / 字形与字体掩码移出 Java 堆并按最终显示内容缓存（review-5 C）】**：`NativeFontRenderer` 的 `Mask` 改为直接内存一字节/像素覆盖率（不是 `BufferedImage`/`int[]`），`NativeHost` 的 glyph mask 同样改为直接内存 alpha 覆盖率并按 `(size, UTF-8 文本)` 内容缓存；缓存键是最终显示的字体资源字节、文本字节、字号、缩放、压缩与亚像素相位，不再创建 key String / 解码 String（仅 miss 时解码），多处调用点（即使来自不同脚本）显示相同内容复用同一掩码，同一脚本不同文本/字号生成不同条目绝不合并；LRU 按字节预算淘汰。
+- **【修复 / 跨实例资源池化（review-5 D）】**：native 纹理释放后保留 GL 纹理/identifier/NativeImage 进入 192 MiB 上限的尺寸分桶回收池，重建或其它同脚本实例按所需尺寸取用并清零像素，避免 dispose→重建的 157 MiB 分配突发；内容一致的四边形几何/UV/阶段/纹理标识按 `QuadKey` 内容键池化 `ModelJS`（上限 256），相同最终显示几何复用 GPU 模型，同一脚本不同几何键不同不合并；重置资源包/卸载世界时统一释放池。
+- **【修复 / invoke_api 每次调用的 JSON 垃圾（review-5 E）】**：`NativeApiSession` 新增 `invokeFast`：调用会话按 key 字节内容哈希查找（`ByteKey` + 线程本地 probe，不 new String），请求用无 String 分配的 `Utf8Reader` 直接交给 Gson 解析，回复由复用池 `JsonOutput` 直接写 UTF-8 JSON 字节到线程本地 `FastReply`，消除了每次 `new String(key/request)`、JsonObject 回复包装、`toJson` String 与 reply `byte[]`；`PanamaFfmUpcalls` 的 key/request 用线程本地 scratch 数组读取并同步拷出回复，支持嵌套调用。
+- **【修复 / RawMesh 类白名单（review-5 H）】**：`MTRClassShutter` 默认放行 `com.lx862.jcm.mod.render.mesh.*`（`RawMesh` 等脚本 DisplayHelper API 类），`jsblock:display_helper` 类脚本不再在解析第 38 行被类守卫拒绝；本项两线同步。
+- **【优化 / 以最终显示内容为等价判断标准的去重】**：C++ `FrameRecorder::intern` 新增 64 槽内容哈希表，按最终 UTF-8 显示字符串内容（不是调用脚本源码、调用语句或调用位置）复用同一帧 arena 偏移：不同脚本/调用点只要显示内容完全一致只拷贝一次、其余直接复用；同一脚本不同文本哈希/字节比较不同，不会合并。Java 字形/文本缓存同样以最终显示内容（文本/字体/字号/变换）为键。以上去重不改变绘制结果（C++ 仍按原记录位置/颜色绘制，Java 仍按原裁剪与混合写目标像素）。
+- **【直接修改的 C++ 脚本/头文件】**：`native/include/mtr/frame.hpp`（内容寻址字符串 interning）；`native/examples/eyecandy_signal.cpp` 把 `Api`、`RenderManager` 对象缓存到实例 State，每帧不再 `getRenderManager`/`create Api`；`native/examples/lift_indicator.cpp` 复用 `Api` 与静态 `cycleString("Lift")` 结果；`native/examples/pids_arrivals.cpp` 保持零 `std::string` 写法。
+- **【验证】**：`MTR 4.1 Port Build`（1.21.1/1.21.4 × fabric/neoforge）与 `natives` 绿；C++ 帧字符串内容缓存/示例脚本 g++ 语法检查通过；Java 内容缓存/JSON fast path 通过独立单测（Gson 输出逐字节比对、UTF-8 解析、同文本重用/异文本分离）；本机无法实机启动游戏，实机渲染建议复测。
+
 ## 2.3.1-1.0.12-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.12）
 
 - **【致命修复 / 类白名单拒绝 `ResourceLocation`，pids_1a 与全部脚本解析失败（review A）】**：MTR 4.1 移植后 `ScriptResourceUtil.id(...)` 返回 `net.minecraft.resources.ResourceLocation`，而脚本类访问白名单只放行 `org.mtr.*` 等包，Rhino 在包装返回值阶段就抛出 `Access to Java class "net.minecraft.resources.ResourceLocation" is prohibited`，导致内置 `pids_1a.js` 第 1 行与 `shlcd` 等车辆脚本第 5 行的 `include(Resources.id(...))` 直接中止；一条 vehicle 脚本失败又让 70+ 辆车显示 “script missing or failed to load”。现 `MTRClassShutter` 默认放行脚本包装返回值会用到的不可变 MC 值类型：`ResourceLocation`、`BlockPos`、`Vec3i`、`Direction`、`Component`、`MutableComponent`、`Vec3`、`AABB`（不开放整个 `net.minecraft` 包）。
