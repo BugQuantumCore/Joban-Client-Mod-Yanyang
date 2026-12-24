@@ -85,9 +85,9 @@ public class NativeIntegrationTest {
    check(frames.size()==1,"real C++ -> Java API frame (host services crossed the plane)");
    check(fixture.latch.await(5,TimeUnit.SECONDS),"real asynchronous C++ callback (api re-entry crossed the plane)");
    check(fixture.image.getRGB(1,1)==0xffff0000,"C++ drawing into actual Java2D image");
-   check(fixture.marks.equals(List.of("create","render")),"create/render order");
+   check(fixture.marks.equals(List.of("create","render")),"create/render order: "+fixture.marks);
    NativeScriptManager.render(key,"test:probe",snapshot,0,m->fixture,fixture,null);
-   check(fixture.marks.equals(List.of("create","render","render")),"persistent instance state");
+   check(fixture.marks.equals(List.of("create","render","render")),"persistent instance state: "+fixture.marks);
   }
   check(first.marks.size()==3&&second.marks.size()==3,"instances are independent");
   NativeScriptManager.disposeInstance("fixture0","test:probe");
@@ -105,7 +105,7 @@ public class NativeIntegrationTest {
      starts over (fresh create). */
   var revived=NativeScriptManager.render("fixture0","test:probe",snapshot,0,m->first,first,null);
   check(revived.size()==1,"re-render after dispose re-registers the shm instance id (stale-id regression)");
-  check(first.marks.equals(List.of("create","render","render","dispose","create","render")),"revived instance is a fresh create");
+  check(first.marks.equals(List.of("create","render","render","dispose","create","render")),"revived instance is a fresh create: "+first.marks);
   NativeScriptManager.disposeInstance("fixture0","test:probe");
   check(first.marks.equals(List.of("create","render","render","dispose","create","render","dispose")),"revived instance disposes cleanly");
   /* ---- shared-memory transport specifics ---- */

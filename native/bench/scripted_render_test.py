@@ -144,6 +144,7 @@ public class QuadDrawCall extends RenderDrawCall<QuadDrawCall> {
     public boolean sameBatchTarget(RenderDrawCall<?> other) { return false; }
     public static void runBatch(List<RenderDrawCall<?>> calls, int start, int end, World world,
                                 StoredMatrixTransformations base, Direction facing, int light) { }
+    @Override public void validate() { }
 }''',
 }
 

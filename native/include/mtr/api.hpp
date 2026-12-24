@@ -1,6 +1,7 @@
 #pragma once
 #include "mtr_native.h"
 #include "detail/json.hpp"
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -126,23 +127,32 @@ public:
         void* user;
         decltype(JcmHostServices::invoke_api) invoke;
         Json request(const Json& command) const {
-            /* Thread-local reusable buffers: hot API calls avoid per-call
-               request allocation; compact binary framing (magic 0xB1) skips
-               JSON serialization/parse on the JVM side. */
-            thread_local std::string binary_request;
-            thread_local std::string json_request;
-            const char* payload;
-            int32_t payload_length;
-            if (detail::fast_encode_request(command, binary_request)) {
-                payload = binary_request.data();
-                payload_length = static_cast<int32_t>(binary_request.size());
-            } else {
-                json_request = command.dump();
-                payload = json_request.data();
-                payload_length = static_cast<int32_t>(json_request.size());
+            /* Depth-indexed reusable buffers: hot calls avoid allocating a
+               request string each time, while a REENTRANT call on the same
+               thread (poller plane: a service callback nested inside an
+               in-flight request) takes the next depth slot — its bytes must
+               never overwrite the outer request still being read by Java.
+               Each string keeps its own capacity; depth exhaustion falls
+               back to a local stack string (always safe). Binary framing
+               (magic 0xB1) avoids nlohmann dump + Gson parse on the JVM
+               side; uncommon shapes fall back to JSON in the same slot. */
+            thread_local std::array<std::string, 16> depth_buffers;
+            thread_local int depth = 0;
+            std::string fallback_buffer;
+            std::string& buffer = depth < static_cast<int>(depth_buffers.size())
+                    ? depth_buffers[static_cast<size_t>(depth)] : fallback_buffer;
+            struct DepthGuard {
+                int& depth;
+                ~DepthGuard() { --depth; }
+            } guard{depth};
+            ++depth;
+            buffer.clear();
+            if (!detail::fast_encode_request(command, buffer)) {
+                buffer = command.dump();
             }
             int32_t size = 0;
-            const char* data = invoke(user, payload, payload_length, &size);
+            const char* data = invoke(user, buffer.data(),
+                    static_cast<int32_t>(buffer.size()), &size);
             if (!data || size < 0) throw std::runtime_error("Native API unavailable");
             Json reply = Json::parse(data, data + size);
             if (reply.contains("error")) throw std::runtime_error("Native API " + command.value("member", command.value("name", command.value("op", "request"))) + ": " + reply["error"].get<std::string>());
