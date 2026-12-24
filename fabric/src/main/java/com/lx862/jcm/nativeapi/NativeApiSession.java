@@ -500,12 +500,15 @@ public final class NativeApiSession {
 
     private static int matchCost(Object value, Class<?> type) {
         if (value == null) return type.isPrimitive() ? -1 : 0;
+        /* Existing JSON convert() accepts any value for a String parameter
+           via String.valueOf(); keep the same coercion on the binary path
+           (e.g. console.log("native", 42) against a String... stub). */
+        if (type == String.class) return value instanceof CharSequence ? 1 : 3;
+        if (box(type).isInstance(value)) return type == Object.class ? 12 : 0;
         if (value instanceof Number) {
             if (!Number.class.isAssignableFrom(box(type))) return -1;
             return numericCost((Number) value, type);
         }
-        if (box(type).isInstance(value)) return type == Object.class ? 12 : 0;
-        if (type == String.class && value instanceof CharSequence) return 1;
         if (type.isEnum() && value instanceof String) return 2;
         if (type.isPrimitive() && box(type).isInstance(value)) return 0;
         if (type.isArray()) {
