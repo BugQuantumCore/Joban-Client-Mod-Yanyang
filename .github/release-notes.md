@@ -8,6 +8,7 @@ JCM Yanyang **2.3.1-1.0.15**：修复 review-6 审查发现的调用通道缓存
 - **Rhino 缓存**：SHA-256 内容寻址，清理联动
 - **画布/模型池**：port 复用画布清零 GL 纹理防串车；main 同步 native canvas 与模型池；字形掩码预算准确
 - **并发/可见性**：车辆相机可见性每帧重算；PSD/Stops 缓存并发安全、强签名与只读视图
+- **DisplayHelper 补丁（2026-12-26 重打包）**：修正未配置 `offsets` 时的字段拼写错误与 `paintingSize` 纵向缩放误用 `texArea[4]`（应为 `texArea[3]`，否则出现 NaN/错位/空白）；补齐未知槽位与错误版本提示；`getThisRouteStops()` 对空停靠数据/非法索引安全返回空列表
 
 详细改动见 [CHANGELOG](https://github.com/BugQuantumCore/Joban-Client-Mod-Yanyang/blob/port/mtr-4.1.0/CHANGELOG.md)。
 

@@ -32,6 +32,11 @@ on:
         required: false
         default: ''
         description: Optional jar filename suffix of a variant build (e.g. -no-compiler); uploads jars only to the existing release and skips SDK assets
+      replace-only:
+        type: boolean
+        required: false
+        default: false
+        description: Replace the assets of an existing release with the same tag (instead of creating/recreating it); uploads with --clobber
 permissions:
   contents: write
   actions: read
@@ -109,7 +114,7 @@ jobs:
                   print("  ", n)
           PY
       - uses: softprops/action-gh-release@v2
-        if: inputs.variant-suffix == ''
+        if: inputs.variant-suffix == '' && !inputs.replace-only
         with:
           tag_name: v${{ inputs.publish-tag }}
           target_commitish: ${{ inputs.target-commitish }}
@@ -123,10 +128,25 @@ jobs:
       # Variant builds only add jar assets to the existing release; they must
       # not replace the release object/body or remove the existing SDK zips.
       - name: Upload variant jars to the existing release
-        if: inputs.variant-suffix != ''
+        if: inputs.variant-suffix != '' && !inputs.replace-only
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.publish-tag }}
         run: |
           set -euo pipefail
           gh release upload "v$TAG" release-mtr41/*.jar release-mtr40/*.jar --repo "$GITHUB_REPOSITORY" --clobber
+      # Same-tag repack: replace jars (and the SDK zips for a full build) on an
+      # already published release without touching its tag/body/other assets.
+      - name: Replace assets on the existing release
+        if: inputs.replace-only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.publish-tag }}
+          VARIANT_SUFFIX: ${{ inputs.variant-suffix }}
+        run: |
+          set -euo pipefail
+          files=(release-mtr41/*.jar release-mtr40/*.jar)
+          if [ -z "$VARIANT_SUFFIX" ]; then
+            files+=(release-sdk/*.zip)
+          fi
+          gh release upload "v$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber

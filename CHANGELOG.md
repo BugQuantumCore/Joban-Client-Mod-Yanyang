@@ -2,6 +2,7 @@
 
 ## 2.3.1-1.0.15-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.15）
 
+- **【补丁 / 2026-12-26 重打包】**：修复内置 `DisplayHelper` 脚本（`assets/mtrsteamloco/scripts/display_helper.js`）：未配置 `offsets` 时误写 `slotCfg.offset` 导致 `slotCfg.offsets` 仍为 undefined 抛错；配置 `paintingSize` 时纵向缩放误用不存在的 `texArea[4]`（应为 `texArea[3]`）导致缩放为 NaN、绘制错位/空白；`create()` 错误分支引用未定义的 `cfg`；`graphicsFor()` 未知槽位给出明确异常。`VehicleWrapper.getThisRouteStops()` 在停靠数据为空或索引越界时提前返回空列表，避免传入负索引。
 - **【修复 / review-6 A 调用通道】**：`CallSiteCache`/`RESOLVED_CALLS` 键加入数值适配分区（整型是否落入 int 范围），避免 `long` 参数被缓存为 `int` 重载后截断；`RESOLVED_CALLS` 增加 4096 条上限；错误回复前清空 `JsonOutput` 防止半截 JSON；`BinaryReader.need` 改溢出安全边界判断。
 - **【修复 / review-6 B 合批分配】**：`QuadDrawCall.runBatch` 不再每批分配 6 个数组，改为线程本地 `BatchData` 池，数组容量按需增长、回调结束时回收（稳态零分配）；批内变换快照、几何、UV、颜色、光照、法线语义不变。
 - **【修复 / review-6 C 增量重绘】**：内容跳过改为**显式声明**（源码包含 `JCM_DETERMINISTIC_RENDER` 标记且不含扩展后的时间/随机/累计状态 token）才启用，默认所有模块（含预编译 `.so`、混合模块）均为动态、不跳过，杜绝冻结动画/时钟；`eyecandy` 本帧存在 `onBlockUse` 事件时强制渲染并消费，不再吞点击；跳过帧执行轻量 `resetForSkippedFrame()` 重置帧计数（不清除已捕获的绘制队列）。

@@ -210,10 +210,13 @@ public class VehicleWrapper {
     }
 
     public List<Stop> getThisRouteStops() {
-        int nextStopIdx = getNextStopIndex(getStops());
-        if(nextStopIdx >= getStops().size()) {
-            nextStopIdx = getStops().size()-1;
+        final List<Stop> stops = getStops();
+        if(stops.isEmpty()) return List.of();
+        int nextStopIdx = getNextStopIndex(stops);
+        if(nextStopIdx >= stops.size()) {
+            nextStopIdx = stops.size()-1;
         }
+        if(nextStopIdx < 0) return List.of();
         return getRouteStops(nextStopIdx);
     }
 
