@@ -154,19 +154,10 @@ public class RenderVehiclesMixin {
            latch so it logs exactly once per game session. */
         if(jsblock$anyScriptedVehicle && !jsblock$carHookEverApplied && !jsblock$bogieHookWarned && ++jsblock$bogieHookMissStreak >= 2) {
             jsblock$bogieHookWarned = true;
-            JCMLogger.warn("Scripted vehicles are running but the RenderVehicles car-level hook never applied; the lambda$render$3/lambda$render$5 injections no longer match this MTR build and bogie script rendering will not work.");
+            JCMLogger.warn("Scripted vehicles are running but the RenderVehicles car-level hook never applied; the loader-specific lambda$render$ injections no longer match this MTR build and bogie script rendering will not work.");
         }
     }
 
-    /**
-     * MTR 4.1's bogie lambda (lambda$render$5) no longer receives the car
-     * number — it was a parameter of the 4.0-era lambda the 4.0 mixin hooked.
-     * The enclosing car-level lambda (lambda$render$3) still carries it as
-     * its 17th argument, so stash it here (HEAD runs right before that car's
-     * bogie loop) and read it back from jsblock$drawBogieScript. The two
-     * int locals in scope at HEAD are ridingCarNumber (ordinal 0) and
-     * carNumber (ordinal 1).
-     */
     @Unique
     private static int jsblock$currentCarNumber = -1;
 
@@ -182,23 +173,32 @@ public class RenderVehiclesMixin {
     private static int jsblock$bogieHookMissStreak = 0;
 
     /**
-     * MTR 4.1's bogie lambda (lambda$render$5) no longer receives the car
-     * number — it was a parameter of the 4.0-era lambda the 4.0 mixin hooked.
-     * The enclosing car-level lambda (lambda$render$3) still carries it as
-     * its 17th argument, so stash it here (HEAD runs right before that car's
-     * bogie loop) and read it back from jsblock$drawBogieScript. The two
-     * int locals in scope at HEAD are ridingCarNumber (ordinal 0) and
-     * carNumber (ordinal 1).
+     * MTR 4.1's bogie lambda no longer receives the car number — it was a
+     * parameter of the 4.0-era lambda the 4.0 mixin hooked. The enclosing
+     * car-level lambda still carries it as an argument, so stash it here
+     * (HEAD runs right before that car's bogie loop) and read it back from
+     * jsblock$drawBogieScript.
      *
-     * <p><b>Fragile hook:</b> {@code lambda$render$3} is a synthetic
-     * compiler-generated name that MTR may renumber in any future build.
-     * Injected with {@code require = 0} so a mismatch degrades silently
-     * (bogie script rendering stops working; the warning at the tail of
+     * <p>Yanyang.28 lambda names differ per loader (javac/loader-specific
+     * compilation): fabric car-level is {@code lambda$render$10}, NeoForge
+     * is {@code lambda$render$7}. The car number is the only {@code int}
+     * argument of that lambda; {@code @Local(argsOnly = true, ordinal = 0)}
+     * reads it directly and avoids capturing the later {@code modelIndex}
+     * local.</p>
+     *
+     * <p><b>Fragile hook:</b> these are synthetic compiler-generated names
+     * that MTR may renumber in any future build. Injected with
+     * {@code require = 0} so a mismatch degrades silently (bogie script
+     * rendering stops working; the warning at the tail of
      * {@code jsblock$executeScript} fires) instead of crashing the game at
      * startup.</p>
      */
-    @Inject(method = "lambda$render$3", at = @At("HEAD"), require = 0)
-    private static void jsblock$trackCurrentCar(CallbackInfo ci, @Local(ordinal = 1) int carNumber) {
+#if LOADER == "fabric"
+    @Inject(method = "lambda$render$10", at = @At("HEAD"), require = 0)
+#else
+    @Inject(method = "lambda$render$7", at = @At("HEAD"), require = 0)
+#endif
+    private static void jsblock$trackCurrentCar(CallbackInfo ci, @Local(argsOnly = true, ordinal = 0) int carNumber) {
         jsblock$carHookEverApplied = true;
         RenderVehiclesMixin.jsblock$currentCarNumber = carNumber;
     }
@@ -218,14 +218,18 @@ public class RenderVehiclesMixin {
      * RenderVehicles#getStoredMatrixTransformations plus the 180°-X bogie
      * rotation) is guaranteed live for @Local capture.</p>
      *
-     * <p><b>Fragile hook:</b> {@code lambda$render$5} is a synthetic
-     * compiler-generated name that MTR may renumber in any future build.
-     * Injected with {@code require = 0} so a mismatch degrades silently
-     * (bogie script rendering stops working; the warning at the tail of
-     * {@code jsblock$executeScript} fires) instead of crashing the game at
-     * startup.</p>
+     * <p><b>Fragile hook:</b> the lambda name is synthetic/compiler-generated
+     * and differs per loader in yanyang.28 (fabric {@code lambda$render$3},
+     * NeoForge {@code lambda$render$1}). Injected with {@code require = 0}
+     * so a mismatch degrades silently (bogie script rendering stops working;
+     * the warning at the tail of {@code jsblock$executeScript} fires) instead
+     * of crashing the game at startup.</p>
      */
-    @Inject(method = "lambda$render$5", at = @At(value = "INVOKE", target = "Lorg/mtr/resource/VehicleResource;queueBogie(ILorg/mtr/render/StoredMatrixTransformations;Lorg/mtr/data/VehicleExtension;ZI)V"), require = 0)
+#if LOADER == "fabric"
+    @Inject(method = "lambda$render$3", at = @At(value = "INVOKE", target = "Lorg/mtr/resource/VehicleResource;queueBogie(ILorg/mtr/render/StoredMatrixTransformations;Lorg/mtr/data/VehicleExtension;ZI)V"), require = 0)
+#else
+    @Inject(method = "lambda$render$1", at = @At(value = "INVOKE", target = "Lorg/mtr/resource/VehicleResource;queueBogie(ILorg/mtr/render/StoredMatrixTransformations;Lorg/mtr/data/VehicleExtension;ZI)V"), require = 0)
+#endif
     private static void jsblock$drawBogieScript(Vec3 offsetVector, Double offsetRotation, PositionAndRotation ridingCarPositionAndRotation, Vec3 cameraShakeOffset, VehicleResource vehicleResource, VehicleExtension vehicle, boolean isWithinHalfRenderDistance, PositionAndRotation absoluteVehicleCarPositionAndRotation, int bogieIndex, PositionAndRotation absoluteBogiePositionAndRotation, CallbackInfo ci, @Local(ordinal = 0) StoredMatrixTransformations storedMatrixTransformations) {
         int carNumber = jsblock$currentCarNumber;
         if (carNumber < 0) return;

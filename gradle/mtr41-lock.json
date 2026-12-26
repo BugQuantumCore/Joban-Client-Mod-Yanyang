@@ -1,12 +1,12 @@
 {
   "repository": "BugQuantumCore/MTR-Yanyang",
-  "tag": "4.1.0-beta-2.yanyang.20",
-  "source_revision": "bc2190086ec4c58f135f8c2b22caaf6fd2888fcb",
-  "tsc_revision": "601876836d8eb4fdf010c6a2ff969dda8ee19b72",
+  "tag": "4.1.0-beta-2.yanyang.28",
+  "source_revision": "9b6a8dbe81e82d036433c24131d90b57d72658ee",
+  "tsc_revision": "1eb57b700ead90b3af3aa368e2ca2314700c653c",
   "artifacts": {
-    "1.21.1-fabric": {"name": "mtr-4.1.0-beta-2.yanyang.20+1.21.1-fabric.jar", "sha256": "c3844a248a230c6e709e960c8845193d11021ec88144142f97064a9394c6ab94"},
-    "1.21.1-neoforge": {"name": "mtr-4.1.0-beta-2.yanyang.20+1.21.1-neoforge-all.jar", "sha256": "550dde89239b93e2f9ab22a7142b5cc07476397cc84095190e87c03277dc4f57"},
-    "1.21.4-fabric": {"name": "mtr-4.1.0-beta-2.yanyang.20+1.21.4-fabric.jar", "sha256": "9dc09e5237ccb92dfd23b164e18be1fd66b5bdf524e504102b92b29de0636357"},
-    "1.21.4-neoforge": {"name": "mtr-4.1.0-beta-2.yanyang.20+1.21.4-neoforge-all.jar", "sha256": "b2ee89798b4407b96b5cf0a046249ae95cb1fc0df1a1f7597b1ba6f0510f0a95"}
+    "1.21.1-fabric": {"name": "mtr-4.1.0-beta-2.yanyang.28+1.21.1-fabric.jar", "sha256": "5c412b265000307841eb674bb08fdbd6507e8876a1e10aafde89c81c66fd64b4"},
+    "1.21.1-neoforge": {"name": "mtr-4.1.0-beta-2.yanyang.28+1.21.1-neoforge-all.jar", "sha256": "ca01c656f259f07570e7ad6eaf5086cae492583691babc1442b8f2dac60bd5ed"},
+    "1.21.4-fabric": {"name": "mtr-4.1.0-beta-2.yanyang.28+1.21.4-fabric.jar", "sha256": "a76a652bebcecabdc372b57aa76f20e4a456f5de19efa3885ff3062ee94e47f9"},
+    "1.21.4-neoforge": {"name": "mtr-4.1.0-beta-2.yanyang.28+1.21.4-neoforge-all.jar", "sha256": "d4f4cf1210bd9d977c2cf4e5ff2441e78036f74746b5b178c4809b93799940fa"}
   }
 }

@@ -123,10 +123,17 @@ public class RenderLiftsMixin {
      * the "Scanned 0 target(s)" note in those reports is a Fabric Mixin
      * 0.17.5 reporting artifact, the counter it prints is never assigned).</p>
      */
+#if LOADER == "fabric"
     @Inject(method = "lambda$render$0", at = {
             @At(value = "INVOKE", target = "Lorg/mtr/render/RenderLifts;getLiftModel(Lorg/mtr/core/data/Lift;)Lorg/mtr/model/ModelLift1;"),
             @At(value = "INVOKE", target = "Lorg/mtr/render/StoredMatrixTransformations;copy()Lorg/mtr/render/StoredMatrixTransformations;")
     }, locals = LocalCapture.CAPTURE_FAILSOFT, cancellable = true, require = 0)
+#else
+    @Inject(method = "lambda$render$7", at = {
+            @At(value = "INVOKE", target = "Lorg/mtr/render/RenderLifts;getLiftModel(Lorg/mtr/core/data/Lift;)Lorg/mtr/model/ModelLift1;"),
+            @At(value = "INVOKE", target = "Lorg/mtr/render/StoredMatrixTransformations;copy()Lorg/mtr/render/StoredMatrixTransformations;")
+    }, locals = LocalCapture.CAPTURE_FAILSOFT, cancellable = true, require = 0)
+#endif
     private static void jsblock$drawScript(boolean isHoldingRefresher, ClientLevel clientWorld, ObjectArrayList cullingTasks, Vec3d camera, Vec3 cameraShakeOffset, boolean canRide, LocalPlayer clientPlayerEntity, long millisElapsed, MinecraftClientData.LiftWrapper liftWrapper, CallbackInfo ci, Lift lift, PositionAndRotation absolutePositionAndRotation, IntObjectImmutablePair ridingVehicleCarNumberAndOffset, PositionAndRotation ridingCarPositionAndRotation, Vec3 offsetVector, Double offsetRotation, PositionAndRotation renderingPositionAndRotation, ObjectArrayList floorsAndDoorways, ObjectArrayList openDoorways, AABB doorway1, AABB doorway2, boolean doorway1Open, boolean doorway2Open, StoredMatrixTransformations storedMatrixTransformations) {
         /* Frame gate: once per lift per frame, whichever anchor fired. */
         if(!JCMPatchForMTR.tryBeginLiftScriptDraw(lift.getId())) return;
