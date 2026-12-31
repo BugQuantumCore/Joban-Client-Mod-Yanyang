@@ -7,7 +7,6 @@ import com.lx862.jcm.mod.render.RenderHelper;
 import com.lx862.jcm.mod.render.text.*;
 import net.minecraft.core.Direction;
 import com.lx862.jcm.mod.render.GraphicsHolder;
-import com.lx862.jcm.mod.render.GuiDrawing;
 import org.mtr.MTRClient;
 import org.mtr.data.IGui;
 
@@ -43,11 +42,11 @@ public abstract class TextComponent extends PIDSComponent {
                 .with("scale", scale);
     }
 
-    protected void drawText(GraphicsHolder graphicsHolder, GuiDrawing guiDrawing, Direction facing, String text) {
-        drawText(graphicsHolder, guiDrawing, facing, new TextInfo(cycleString(text)));
+    protected void drawText(GraphicsHolder graphicsHolder, Direction facing, String text) {
+        drawText(graphicsHolder, facing, new TextInfo(cycleString(text)));
     }
 
-    protected void drawText(GraphicsHolder graphicsHolder, GuiDrawing guiDrawing, Direction facing, TextInfo text) {
+    protected void drawText(GraphicsHolder graphicsHolder, Direction facing, TextInfo text) {
         TextInfo finalText = text.withColor(textColor + ARGB_BLACK).withFont(font).withTextAlignment(textAlignment);
         graphicsHolder.push();
         graphicsHolder.translate(x, y, 0);
@@ -59,11 +58,7 @@ public abstract class TextComponent extends PIDSComponent {
             RenderHelper.scaleToFit(graphicsHolder, textWidth, width, textOverflowMode == TextOverflowMode.SCALE, 14);
         }
 
-        if(guiDrawing != null) {
-            TextRenderingManager.draw(graphicsHolder, guiDrawing, finalText, 0, 0);
-        } else {
-            TextRenderingManager.draw(graphicsHolder, finalText, facing, 0, 0);
-        }
+        TextRenderingManager.draw(graphicsHolder, finalText, facing, 0, 0);
 
         graphicsHolder.pop();
     }

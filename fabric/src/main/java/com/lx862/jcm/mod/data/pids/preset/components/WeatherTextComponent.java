@@ -2,12 +2,11 @@ package com.lx862.jcm.mod.data.pids.preset.components;
 
 import com.google.gson.JsonObject;
 import com.lx862.jcm.mod.data.KVPair;
-import com.lx862.jcm.mod.data.pids.preset.PIDSContext;
+import com.lx862.jcm.mod.data.pids.preset.PIDSPresetBase;
 import com.lx862.jcm.mod.data.pids.preset.components.base.PIDSComponent;
 import com.lx862.jcm.mod.data.pids.preset.components.base.TextComponent;
 import net.minecraft.core.Direction;
 import com.lx862.jcm.mod.render.GraphicsHolder;
-import com.lx862.jcm.mod.render.GuiDrawing;
 
 public class WeatherTextComponent extends TextComponent {
     private final String sunnyText;
@@ -22,8 +21,8 @@ public class WeatherTextComponent extends TextComponent {
     }
 
     @Override
-    public void render(GraphicsHolder graphicsHolder, GuiDrawing guiDrawing, Direction facing, PIDSContext context) {
-        drawText(graphicsHolder, guiDrawing, facing, context.world.isRaining() ? rainyText : context.world.isThundering() ? thunderstormText : sunnyText);
+    public void render(GraphicsHolder graphicsHolder, Direction facing, PIDSPresetBase.PIDSDrawContext context) {
+        drawText(graphicsHolder, facing, context.world().isRaining() ? rainyText : context.world().isThundering() ? thunderstormText : sunnyText);
     }
 
     public static PIDSComponent parseComponent(double x, double y, double width, double height, JsonObject jsonObject) {

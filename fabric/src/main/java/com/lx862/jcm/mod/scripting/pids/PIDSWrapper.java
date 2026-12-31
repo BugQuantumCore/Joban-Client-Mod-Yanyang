@@ -1,6 +1,7 @@
 package com.lx862.jcm.mod.scripting.pids;
 
 import com.lx862.jcm.mod.block.entity.PIDSBlockEntity;
+import com.lx862.jcm.mod.data.pids.preset.PIDSPresetBase;
 import com.lx862.mtrscripting.core.annotation.ApiInternal;
 import com.lx862.mtrscripting.core.annotation.ValueNullable;
 import com.lx862.mtrscripting.core.util.ScriptVector3f;
@@ -27,6 +28,11 @@ public class PIDSWrapper {
     public final int rows;
     public final int width;
     public final int height;
+
+    @ApiInternal
+    public PIDSWrapper(PIDSPresetBase.PIDSDrawContext context) {
+        this(context.blockEntity(), context.targetPlatformIds(), context.arrivals(), context.width(), context.height());
+    }
 
     @ApiInternal
     public PIDSWrapper(PIDSBlockEntity be, LongImmutableList targetPlatformIds, ObjectArrayList<ArrivalResponse> arrivalsResponse, int width, int height) {

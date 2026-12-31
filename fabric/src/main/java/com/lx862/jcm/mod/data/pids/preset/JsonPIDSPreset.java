@@ -108,36 +108,35 @@ public class JsonPIDSPreset extends PIDSPresetBase {
             ThreadLocal.withInitial(() -> net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(256)));
 
     @Override
-    public void render(PIDSBlockEntity be, GraphicsHolder graphicsHolder, StoredMatrixTransformations storedMatrixTransformations, Level world, BlockPos pos, Direction facing, LongImmutableList targetPlatformIds, ObjectArrayList<ArrivalResponse> arrivals, boolean[] rowHidden, float tickDelta, int x, int y, int width, int height, int light) {
+    public void draw(PIDSPresetBase.PIDSDrawContext context) {
         MainRenderer.scheduleTextRender((poseStack, offset) -> {
-            storedMatrixTransformations.transform(poseStack, offset);
+            context.transformation().transform(poseStack, offset);
             final net.minecraft.client.renderer.MultiBufferSource.BufferSource immediate = jcm$TEXT_IMMEDIATE.get();
             final GraphicsHolder graphicsHolderNew = new GraphicsHolder(poseStack, immediate);
             try {
                 graphicsHolderNew.scale(PIDSPresetBase.BASE_SCALE, PIDSPresetBase.BASE_SCALE, PIDSPresetBase.BASE_SCALE);
-            int headerHeight = topPadding ? HEADER_HEIGHT : 0;
-            int startX = PIDS_MARGIN;
-            int contentWidth = width - (PIDS_MARGIN * 2);
-            int contentHeight = height - headerHeight - 3;
+                int headerHeight = topPadding ? HEADER_HEIGHT : 0;
+                int startX = PIDS_MARGIN;
+                int contentWidth = context.width() - (PIDS_MARGIN * 2);
+                int contentHeight = context.height() - headerHeight - 3;
 
-            // Draw Background
-            graphicsHolderNew.createVertexConsumer(RenderType.text(background));
-            RenderHelper.drawTexture(graphicsHolderNew, background, x, y, 0, width, height, facing, ARGB_WHITE, MAX_RENDER_LIGHT);
+                // Draw Background
+                graphicsHolderNew.createVertexConsumer(RenderType.text(background));
+                RenderHelper.drawTexture(graphicsHolderNew, background, context.x(), context.y(), 0, context.width(), context.height(), context.facing(), ARGB_WHITE, MAX_RENDER_LIGHT);
 
-            graphicsHolderNew.translate(startX, 0, -0.05);
+                graphicsHolderNew.translate(startX, 0, -0.05);
 
-            List<PIDSComponent> components = getComponents(arrivals, be.getCustomMessages(), rowHidden, x, y, contentWidth, contentHeight, be.getRowAmount(), be.platformNumberHidden());
-            PIDSContext pidsContext = new PIDSContext(world, pos, be.getCustomMessages(), arrivals, tickDelta);
+                List<PIDSComponent> components = getComponents(context.arrivals(), context.blockEntity().getCustomMessages(), rowHidden, context.x(), context.y(), contentWidth, contentHeight, context.blockEntity().getRowAmount(), context.blockEntity().platformNumberHidden());
 
-            // Texture
-            graphicsHolderNew.push();
-            for(PIDSComponent component : components) {
-                graphicsHolderNew.translate(0, 0, -0.02);
+                // Texture
                 graphicsHolderNew.push();
-                component.render(graphicsHolderNew, null, facing, pidsContext);
+                for(PIDSComponent component : components) {
+                    graphicsHolderNew.translate(0, 0, -0.02);
+                    graphicsHolderNew.push();
+                    component.render(graphicsHolderNew, context.facing(), context);
+                    graphicsHolderNew.pop();
+                }
                 graphicsHolderNew.pop();
-            }
-            graphicsHolderNew.pop();
             } finally {
                 immediate.endBatch();
                 poseStack.popPose();

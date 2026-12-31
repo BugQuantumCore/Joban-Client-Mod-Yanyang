@@ -71,7 +71,9 @@ public class PIDSProjectorRenderer extends PIDSRenderer<PIDSProjectorBlockEntity
             poseStack.scale(appliedScale, appliedScale, appliedScale);
         });
 
-        pidsPreset.render(blockEntity, graphicsHolder, newMatrices.copy(), world, blockEntity.getBlockPos(), facing, targetPlatformIds, arrivals, rowHidden, tickDelta, 0, 0, 136, 76, light);
+        PIDSPresetBase.PIDSDrawContext drawContext = new PIDSPresetBase.PIDSDrawContext(blockEntity, graphicsHolder, newMatrices.copy(), world, blockEntity.getBlockPos(), facing, targetPlatformIds, arrivals, rowHidden, tickDelta, 0, 0, 136, 76, light);
+        pidsPreset.update(drawContext);
+        pidsPreset.draw(drawContext);
 
         // Border
         if(showOutline) {

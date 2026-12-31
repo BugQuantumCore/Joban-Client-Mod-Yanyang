@@ -1,5 +1,16 @@
 # 更新日志 / Changelog
 
+## 2.3.2-1.0.16-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.2-1.0.16）
+
+- **【同步上游 JCM v2.3.2】**：
+  - **PIDS 预设渲染管线重构**：`PIDSPresetBase` 新增 `update(PIDSDrawContext)` / `draw(PIDSDrawContext)` 两阶段接口及 `PIDSDrawContext` record（port 线使用 `Level` / `GraphicsHolder` / `BlockPos` / `Direction` 类型）；内置 JSON 与脚本 PIDS 预设及全部 PIDS 渲染器（LCD / PIDS 1A / RVP / RVP-SIL / Projector）改为 `update` 一次、`draw` 一次或多次；`PIDSComponent` 及全部组件的 `render` 签名改为 `(GraphicsHolder, Direction, PIDSDrawContext)`，移除 2D `GuiDrawing` 分支；保留已弃用的旧 `render(...)` 作为 `update` + `draw` 的兼容委托。port 线保持混合脚本路径：`update` 先运行 C++ 原生驱动（`NativeContentDriver.pids`）再执行 JS 渲染函数，`draw` 负责回放 JS 捕获的绘制/声音。
+  - **GlobalRegister 对 PIDS 脚本开放**：`GlobalRegisterJS` 从 `mtrscripting.mod.impl.mtr.util.ante` 迁移到 `mtrscripting.core.util`，改由 `ScriptManager` 统一暴露给全部脚本（含 PIDS），MTR 预设的重复注册移除；资源重载与世界退出时重置全局注册表（`GlobalRegisterJS.reset()` 纳入安全步骤管线与 `MtrScriptingResourceManager.reload`）。
+  - **坐姿高度修复**：`JCMPatchForMTR.tick` 在禁用镜头下移时重置 `isSitting`；port 线将原 `PlayerEntityMixin` 归并重命名为 `EntityMixin`（保留 1.21.1/1.21.4 的 `Entity#getEyeHeight` / `getEyeY` 注入与仅本地玩家守卫，与上游新 `EntityMixin` 结构一致）并同步 `jsblock.mixins.json`。
+  - **脚本 API 修复**：`MTRWrapperJS.Data.getConnectedRails` 的 front/back 端点改用 MTR 4.1 的 `RailMath.getPosition(railLength, reversePositions)` 与 `getPosition(0, reversePositions)` 后构造 `Position`（对应上游 4.0 的 `PathData.getPosition(...)` 修复，4.1 无该 `PathData#getPosition` 重载）；PIDS 文本非换行分支复用已格式化文本 `originalText`，避免重复格式化。
+  - **界面与配置**：数值文本框改为通过 `EditBox.setResponder` 监听全部文本编辑（修复退格后上层值不更新的问题，并保留 "-" 中间态与上下限校验）；`JCMClientConfig` 同步移除 `railCullingImprovement` 的 `Experimental` 标记。
+  - **与 4.1 移植保留项的说明**：4.1 移植时已移除的 `RenderRailsMixin` 轨道剔除改进/渐坡调试钩子与 `RenderLiftsMixin` 之外的旧 `lambda$render$` 目标维持原样（MTR 4.1 自带渲染管线）；依赖仍为 MTR-Yanyang `4.1.0-beta-2.yanyang.28`（`gradle/mtr41-lock.json` 未改）。
+- **【验证】**：`MTR 4.1 Port Build`（1.21.1 / 1.21.4 × Fabric / NeoForge）编译打包通过；`Release Build`（带内置编译器与 `-no-compiler` 变体）及 `Aggregate Release` 通过；Native C++ 编译/回归测试通过。
+
 ## 2.3.1-1.0.15-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.1-1.0.15）
 
 - **【补丁 / 2026-12-26 重打包 + MTR yanyang.28 适配】**：修复内置 `DisplayHelper` 脚本（`assets/mtrsteamloco/scripts/display_helper.js`）：未配置 `offsets` 时误写 `slotCfg.offset` 导致 `slotCfg.offsets` 仍为 undefined 抛错；配置 `paintingSize` 时纵向缩放误用不存在的 `texArea[4]`（应为 `texArea[3]`）导致缩放为 NaN、绘制错位/空白；`create()` 错误分支引用未定义的 `cfg`；`graphicsFor()` 未知槽位给出明确异常。`VehicleWrapper.getThisRouteStops()` 在停靠数据为空或索引越界时提前返回空列表，避免传入负索引。port 线依赖升级至 MTR-Yanyang `4.1.0-beta-2.yanyang.28`（`gradle/mtr41-lock.json`、`gradle.properties` 的 tag/source_revision/tsc_revision/四个产物 SHA-256），并按各加载器条件编译 Mixin 目标：`RenderVehiclesMixin` 车辆级 lambda（fabric `lambda$render$10` / NeoForge `lambda$render$7`，carNumber 改用 `@Local(argsOnly=true, ordinal=0)`）与转向架 lambda（fabric `lambda$render$3` / NeoForge `lambda$render$1`）；`RenderLiftsMixin` 每梯 lambda（fabric `lambda$render$0` / NeoForge `lambda$render$7`）；`SignResourceMixin` 的 `lambda$render$0` 经字节码确认在 .28 仍有效。

@@ -2,7 +2,7 @@ package com.lx862.jcm.mod.data.pids.preset.components;
 
 import com.google.gson.JsonObject;
 import com.lx862.jcm.mod.data.KVPair;
-import com.lx862.jcm.mod.data.pids.preset.PIDSContext;
+import com.lx862.jcm.mod.data.pids.preset.PIDSPresetBase;
 import com.lx862.jcm.mod.data.pids.preset.components.base.PIDSComponent;
 import com.lx862.jcm.mod.data.pids.preset.components.base.TextComponent;
 import com.lx862.jcm.mod.render.text.TextInfo;
@@ -12,7 +12,6 @@ import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.MutableComponent;
 import com.lx862.jcm.mod.render.GraphicsHolder;
-import com.lx862.jcm.mod.render.GuiDrawing;
 import org.mtr.data.ArrivalsCacheClient;
 
 import java.text.SimpleDateFormat;
@@ -30,8 +29,8 @@ public class ArrivalETAComponent extends TextComponent {
     }
 
     @Override
-    public void render(GraphicsHolder graphicsHolder, GuiDrawing guiDrawing, Direction facing, PIDSContext context) {
-        ObjectArrayList<ArrivalResponse> arrivals = context.arrivals;
+    public void render(GraphicsHolder graphicsHolder, Direction facing, PIDSPresetBase.PIDSDrawContext context) {
+        ObjectArrayList<ArrivalResponse> arrivals = context.arrivals();
         if(arrivalIndex >= arrivals.size()) return;
 
         ArrivalResponse arrival = arrivals.get(arrivalIndex);
@@ -53,7 +52,7 @@ public class ArrivalETAComponent extends TextComponent {
             }
         }
 
-        drawText(graphicsHolder, guiDrawing, facing, new TextInfo(etaText));
+        drawText(graphicsHolder, facing, new TextInfo(etaText));
     }
 
     public static PIDSComponent parseComponent(double x, double y, double width, double height, JsonObject jsonObject) {

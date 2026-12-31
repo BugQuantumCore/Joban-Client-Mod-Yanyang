@@ -3,6 +3,7 @@ package com.lx862.jcm.mod.registry;
 import com.lx862.jcm.mod.JCMClient;
 import com.lx862.jcm.mod.config.JCMClientConfig;
 import com.lx862.jcm.mod.data.JCMServerStats;
+import com.lx862.mtrscripting.core.util.GlobalRegisterJS;
 import com.lx862.jcm.mod.extra.JCMPatchForMTR;
 import com.lx862.mtrscripting.mod.gui.hud.MTRScriptDebugOverlay;
 import com.lx862.jcm.mod.resource.JCMResourceManager;
@@ -111,7 +112,7 @@ public class Events {
                 ServerDoorDirections.reset();
                 /* Script global state must not cross worlds either — a script
                    on server B would otherwise read values cached from server A. */
-                com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.clear();
+                GlobalRegisterJS.reset();
                 com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTESoundHelperJS.resetAll();
             }
             /* Peripheral tick work last and each step isolated: a failure
@@ -246,6 +247,7 @@ public class Events {
         safeStep("JCMScripting.reset", JCMScripting::reset);
         safeStep("MTRContentScripting.reset", MTRContentScripting::reset);
         safeStep("ModelManagerJS.reset", ModelManagerJS::reset);
+        safeStep("GlobalRegisterJS.reset", GlobalRegisterJS::reset);
         safeStep("MtrScriptingResourceManager.reload", MtrScriptingResourceManager::reload);
         safeStep("JCMResourceManager.reload", JCMResourceManager::reload);
     }

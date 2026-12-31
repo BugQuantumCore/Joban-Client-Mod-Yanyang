@@ -209,7 +209,7 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
     }
 
     @Override
-    public void render(PIDSBlockEntity be, GraphicsHolder graphicsHolder, StoredMatrixTransformations storedMatrixTransformations, Level world, BlockPos pos, Direction facing, LongImmutableList targetPlatformIds, ObjectArrayList<ArrivalResponse> arrivals, boolean[] rowHidden, float tickDelta, int x, int y, int width, int height, int light) {
+    public void update(PIDSDrawContext context) {
         /* Yanyang: mixed entries run the C++ modules first, then the JS part
            below — each side captures into its own replay managers, so their
            draw calls never collide. A failed or platform-skipped native part
@@ -218,21 +218,21 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
            path (replay managers keep the last frame's calls). */
         if(!JCMPatchForMTR.isRenderingShadow()) {
             if (com.lx862.jcm.nativeapi.NativeScriptManager.isLoaded(getId())) {
-                PIDSWrapper pidsWrapper = new PIDSWrapper(be, targetPlatformIds, arrivals, width, height);
-                com.lx862.jcm.nativeapi.NativeContentDriver.pids(getId(), pidsWrapper, world, storedMatrixTransformations, facing, light);
+                PIDSWrapper pidsWrapper = new PIDSWrapper(context.blockEntity(), context.targetPlatformIds(), context.arrivals(), context.width(), context.height());
+                com.lx862.jcm.nativeapi.NativeContentDriver.pids(getId(), pidsWrapper, context.world(), context.transformation(), context.facing(), context.light());
             }
         }
         if (parsedScripts == null) {
             return;
         }
-        ScriptInstance<PIDSWrapper> scriptInstance = JCMScripting.getScriptManager().getInstanceManager().getInstance(new UniqueKey("pids", getId(), pos.getX(), pos.getY(), pos.getZ()), () -> new PIDSScriptInstance(be, parsedScripts));
+        ScriptInstance<PIDSWrapper> scriptInstance = JCMScripting.getScriptManager().getInstanceManager().getInstance(new UniqueKey("pids", getId(), context.pos().getX(), context.pos().getY(), context.pos().getZ()), () -> new PIDSScriptInstance(context.blockEntity(), parsedScripts));
 
         if(scriptInstance instanceof PIDSScriptInstance) {
             PIDSScriptInstance pidsScriptInstance = (PIDSScriptInstance) scriptInstance;
             PIDSScriptContext scriptContext = (PIDSScriptContext)scriptInstance.getContextObject();
 
             if(!JCMPatchForMTR.isRenderingShadow()) {
-                PIDSWrapper pidsWrapper = new PIDSWrapper(be, targetPlatformIds, arrivals, width, height);
+                PIDSWrapper pidsWrapper = new PIDSWrapper(context);
                 scriptInstance.setWrapperObject(pidsWrapper);
                 scriptInstance.getScript().invokeRenderFunctions(scriptInstance, () -> {
                     pidsScriptInstance.saveRenderCalls(scriptContext.renderManager());
@@ -240,10 +240,19 @@ public class ScriptPIDSPreset extends PIDSPresetBase {
                     scriptContext.resetForNextRun();
                 });
             }
+        }
+    }
 
-            graphicsHolder.translate(0, 0, -0.005);
-            pidsScriptInstance.getRenderManager().invoke(world, storedMatrixTransformations, facing, light);
-            pidsScriptInstance.getSoundManager().invoke(world, new ScriptVector3f(pos));
+    @Override
+    public void draw(PIDSDrawContext context) {
+        ScriptInstance<PIDSWrapper> scriptInstance = JCMScripting.getScriptManager().getInstanceManager().getInstance(new UniqueKey("pids", getId(), context.pos().getX(), context.pos().getY(), context.pos().getZ()), () -> new PIDSScriptInstance(context.blockEntity(), parsedScripts));
+        StoredMatrixTransformations transform = context.transformation().copy();
+
+        if(scriptInstance instanceof PIDSScriptInstance) {
+            context.graphicsHolder().translate(0, 0, -0.005);
+            PIDSScriptInstance pidsScriptInstance = (PIDSScriptInstance) scriptInstance;
+            pidsScriptInstance.getRenderManager().invoke(context.world(), transform, context.facing(), context.light());
+            pidsScriptInstance.getSoundManager().invoke(context.world(), new ScriptVector3f(context.pos()));
         }
     }
 

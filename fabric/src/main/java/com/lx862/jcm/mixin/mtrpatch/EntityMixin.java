@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * every other entity (and the integrated server's player copy) untouched.</p>
  */
 @Mixin(Entity.class)
-public class PlayerEntityMixin {
+public class EntityMixin {
 
     @Inject(method = "getEyeHeight()F", at = @At("HEAD"), cancellable = true)
     private void jsblock$sitPlayerOnVehicle(CallbackInfoReturnable<Float> cir) {

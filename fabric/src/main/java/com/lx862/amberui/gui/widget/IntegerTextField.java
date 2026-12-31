@@ -30,6 +30,15 @@ public class IntegerTextField extends AlwaysRenderedTextField implements GuiHelp
         this.max = max;
         this.prefix = prefix;
         this.defaultValue = defaultValue;
+        setResponder(newStr -> {
+            if(!newStr.equals("-")) {
+                try {
+                    long value = Long.parseLong(newStr);
+                    if(this.changeListener != null) this.changeListener.accept(value);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        });
     }
 
     public IntegerTextField(int x, int y, int width, int height, int min, int max, int defaultValue, MutableComponent prefix) {
@@ -46,7 +55,7 @@ public class IntegerTextField extends AlwaysRenderedTextField implements GuiHelp
         boolean bl = super.charTyped(chr, modifiers);
 
         String newString = getValue();
-        if(newString.equals("-")) return bl;
+        if(newString.equals("-")) return true;
         try {
             int val = Integer.parseInt(newString);
             if(val < min || val > max) {
@@ -77,19 +86,6 @@ public class IntegerTextField extends AlwaysRenderedTextField implements GuiHelp
 
     public void onChange(Consumer<Long> callback) {
         this.changeListener = callback;
-    }
-
-    @Override
-    public void setValue(String s) {
-        super.setValue(s);
-        if(this.changeListener == null) return;
-        try {
-            this.changeListener.accept(Long.parseLong(s));
-        } catch (NumberFormatException e) {
-            /* Intermediate edit states (e.g. a lone "-") are not numbers
-             * yet — leave the listener at the last valid value instead of
-             * crashing the screen. */
-        }
     }
 
     protected void drawPrefix(GraphicsHolder graphicsHolder) {

@@ -7,7 +7,7 @@ import com.lx862.jcm.nativeapi.NativeScriptManager;
 import com.lx862.mtrscripting.core.rhinojs.RhinoParsedScript;
 import com.lx862.mtrscripting.core.util.ScriptResourceUtil;
 import com.lx862.mtrscripting.mod.impl.mtr.eyecandy.config.ante.ConfigResponderStorage;
-import com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS;
+import com.lx862.mtrscripting.core.util.GlobalRegisterJS;
 import com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTESoundHelperJS;
 import com.lx862.mtrscripting.mod.impl.mtr.MTRContentScripting;
 import com.lx862.mtrscripting.mod.MTRScriptingModClient;
@@ -62,7 +62,7 @@ public class MtrScriptingResourceManager {
         /* Script global state must not survive a resource reload — a script
            on the reloaded pack would read stale values from the pre-reload
            universe. Looping legacy-ANTE sounds keep playing without this. */
-        ANTEGlobalRegisterJS.clear();
+        GlobalRegisterJS.reset();
         ANTESoundHelperJS.resetAll();
 
         MTRContentScripting.getScriptManager().scriptErrorNotifier.reset();
