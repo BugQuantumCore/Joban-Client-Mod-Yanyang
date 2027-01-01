@@ -1,5 +1,15 @@
 # 更新日志 / Changelog
 
+## 2.3.3-1.0.17-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.3-1.0.17）
+
+- **【同步上游 JCM v2.3.3】**：
+  - **重要修复 / JSON PIDS 预设崩溃（自 2.3.2 引入）**：`JsonPIDSPreset.draw` 误用预设自身的 `hideRow` 字段作为 `rowHidden` 传入 `getComponents`（预设未配置 `hideRow` 时长度为 0，PIDS 方块行数通常为 4，渲染时直接 `rowHidden[i]` 越界崩溃）。现改用 `context.rowHidden()`（`PIDSRenderer` 按行数合并预设隐藏配置与方块实体隐藏行的数组），并在 `getComponents`、`isRowHidden`、`PIDSWrapper.isRowHidden/getCustomMessage` 增加边界防护（符合 MTR 4.1 的 `Level`/`GraphicsHolder` 类型与本地 PSDScriptRenderer 语法）。
+  - **脚本 API**：`QuadDrawCall.corner1/2/3/4` 新增 `(float x, float y, float z)` 重载，`quad()` 使用 `this.cornerX`；`JSUtil.parseId` 增加 `../` 相对路径分支并修正本地 `./` 分支截断末尾字符的问题。
+  - **翻译**：同步 `ja_jp.json` 的 2.3.3 更新并补齐缺失的 `use_vanilla_font` / `hide_players_in_vehicle` 键。
+  - **与 4.1 移植项说明**：port 线当前不启用 4.0 的 `RenderLiftsMixin` 剔除/`WidgetMapMixin` 侧线提示 mixin（MTR 4.1 渲染与 Dashboard 接口不同，活动 `jsblock.mixins.json` 未挂载这两个类）；遗留 `forge/src` 参考副本已按上游 2.3.3 同步并保留乘坐跳过逻辑。活动 `fabric/src/main/java/com/lx862/jcm/mixin/mtrscripting/RenderLiftsMixin.java`（电梯脚本绘制钩子）未变更。
+- **【ABI / API 审查】**：port 原生 ABI 仍为 13，结构布局与既有对齐测试不变；PIDS 快照 `row_hidden_bits` 位图与 C++ `Pids::is_row_hidden` 已有 0..31 范围检查；本次补齐 Java `PIDSWrapper` 负数/越界索引守卫（与 C++ 行为一致），并消除 JSON PIDS 预设渲染越界。结合本地 MTR-Yanyang `4.1.0-beta-2.yanyang.28` 依赖重新编译验证。
+- **【验证】**：`MTR 4.1 Port Build`（1.21.1 / 1.21.4 × Fabric / NeoForge）与 `Release Build`（含 natives / API coverage audit / verify_jar）通过。
+
 ## 2.3.2-1.0.16-mtr4.1.x 系列（与 main 的 mtr4.0.x 系列同一 Release：v2.3.2-1.0.16）
 
 - **【同步上游 JCM v2.3.2】**：

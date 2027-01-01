@@ -6,7 +6,10 @@ import net.minecraft.resources.ResourceLocation;
 public class JSUtil {
     public static ResourceLocation parseId(String str) {
         if(str.startsWith("./")) {
-            return ScriptResourceUtil.idr(str.substring(2, str.length()-1));
+            return ScriptResourceUtil.idr(str.substring(2));
+        }
+        if(str.startsWith("../")) {
+            return ScriptResourceUtil.idr(str);
         }
         return ScriptResourceUtil.id(str);
     }

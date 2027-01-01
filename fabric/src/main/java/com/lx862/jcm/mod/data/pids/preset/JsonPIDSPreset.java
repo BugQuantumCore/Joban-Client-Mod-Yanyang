@@ -126,7 +126,7 @@ public class JsonPIDSPreset extends PIDSPresetBase {
 
                 graphicsHolderNew.translate(startX, 0, -0.05);
 
-                List<PIDSComponent> components = getComponents(context.arrivals(), context.blockEntity().getCustomMessages(), rowHidden, context.x(), context.y(), contentWidth, contentHeight, context.blockEntity().getRowAmount(), context.blockEntity().platformNumberHidden());
+                List<PIDSComponent> components = getComponents(context.arrivals(), context.blockEntity().getCustomMessages(), context.rowHidden(), context.x(), context.y(), contentWidth, contentHeight, context.blockEntity().getRowAmount(), context.blockEntity().platformNumberHidden());
 
                 // Texture
                 graphicsHolderNew.push();
@@ -184,20 +184,26 @@ public class JsonPIDSPreset extends PIDSPresetBase {
                 totalWidth -= (14 * ARRIVAL_TEXT_SCALE);
             }
 
-            boolean canShowArrival = arrivalIndex < arrivals.size() && !rowHidden[i];
-            boolean haveCustomMessage = customMessages[i] != null && !customMessages[i].isEmpty();
+            /* Both arrays come from the render context / block entity and are
+               expected to be sized to `rows`; keep every access bounds-checked
+               so a shorter array (3rd-party preset or context) can never crash
+               the render thread the way the pre-2.3.3 field lookup did. */
+            boolean hidden = rowHidden != null && i < rowHidden.length && rowHidden[i];
+            String customMessage = customMessages != null && i < customMessages.length ? customMessages[i] : null;
+            boolean canShowArrival = arrivalIndex < arrivals.size() && !hidden;
+            boolean haveCustomMessage = customMessage != null && !customMessage.isEmpty();
 
-            if(rowHidden[i]) {
+            if(hidden) {
                 if(haveCustomMessage) {
-                    components.add(new StaticCustomMessageComponent(x, rowY, screenWidth - (PIDS_MARGIN * 3), 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, getTextColor(), ARRIVAL_TEXT_SCALE).with("text", customMessages[i])));
+                    components.add(new StaticCustomMessageComponent(x, rowY, screenWidth - (PIDS_MARGIN * 3), 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, getTextColor(), ARRIVAL_TEXT_SCALE).with("text", customMessage)));
                 }
             } else {
                 if(!canShowArrival) {
                     if(haveCustomMessage) {
-                        components.add(new StaticCustomMessageComponent(x, rowY, screenWidth - (PIDS_MARGIN * 3), 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, getTextColor(), ARRIVAL_TEXT_SCALE).with("text", customMessages[i])));
+                        components.add(new StaticCustomMessageComponent(x, rowY, screenWidth - (PIDS_MARGIN * 3), 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, getTextColor(), ARRIVAL_TEXT_SCALE).with("text", customMessage)));
                     }
                 } else {
-                    DestinationMessageComponent destinationMessageComponent = new DestinationMessageComponent(x, rowY, totalWidth, 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, textColor, ARRIVAL_TEXT_SCALE).with("arrivalIndex", arrivalIndex).with("customMessageOverride", customMessages[i]));
+                    DestinationMessageComponent destinationMessageComponent = new DestinationMessageComponent(x, rowY, totalWidth, 10, TextComponent.of(TextAlignment.LEFT, textOverflowMode, fontId, textColor, ARRIVAL_TEXT_SCALE).with("arrivalIndex", arrivalIndex).with("customMessageOverride", customMessage));
                     components.add(destinationMessageComponent);
 
                     ArrivalResponse thisArrival = arrivals.get(arrivalIndex);
@@ -245,6 +251,6 @@ public class JsonPIDSPreset extends PIDSPresetBase {
 
     @Override
     public boolean isRowHidden(int row) {
-        return rowHidden.length - 1 < row ? false : rowHidden[row];
+        return row < 0 || row >= rowHidden.length ? false : rowHidden[row];
     }
 }

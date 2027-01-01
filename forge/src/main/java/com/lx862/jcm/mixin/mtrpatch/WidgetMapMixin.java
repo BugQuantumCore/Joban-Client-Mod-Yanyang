@@ -79,12 +79,18 @@ public class WidgetMapMixin {
         final MutableComponent valueMaxVehicles = TextUtil.literal(siding.getIsUnlimited() ? "Unlimited" : String.valueOf(siding.getMaxVehicles())).withStyle(siding.getIsUnlimited() ? TextFormatting.GREEN : TextFormatting.WHITE);
         final MutableComponent keyManual = TextUtil.literal("Manual: ").withStyle(TextFormatting.GOLD);
         final MutableComponent valueManual = TextUtil.literal("Yes").withStyle(TextFormatting.GREEN);
+        final MutableComponent keyAccel = TextUtil.literal("Acceleration: ").withStyle(TextFormatting.GOLD);
+        final MutableComponent valueAccel = TextUtil.literal(String.format("%.1f km/h/s", siding.getAcceleration()*1000*1000*3.6)).withStyle(TextFormatting.WHITE);
+        final MutableComponent keyDecel = TextUtil.literal("Deceleration: ").withStyle(TextFormatting.GOLD);
+        final MutableComponent valueDecel = TextUtil.literal(String.format("%.1f km/h/s", siding.getDeceleration()*1000*1000*3.6)).withStyle(TextFormatting.WHITE);
 
         final List<MutableComponent> tooltipComponents = new ArrayList<>();
         tooltipComponents.add(platformText);
         tooltipComponents.add(TextHelper.append(keyVehicleLength, valueVehicleLength));
         tooltipComponents.add(TextHelper.append(keyRailLength, valueRailLength));
         tooltipComponents.add(TextHelper.append(keyMaxVehicles, valueMaxVehicles));
+        tooltipComponents.add(TextHelper.append(keyAccel, valueAccel));
+        tooltipComponents.add(TextHelper.append(keyDecel, valueDecel));
 
         if(siding.getIsManual()) {
             tooltipComponents.add(TextHelper.append(keyManual, valueManual));
